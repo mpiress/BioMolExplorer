@@ -1327,8 +1327,17 @@ class PipelineService:
             software=implementation_digest()+':'+str(self.worker_python or os.sys.executable)
             key=self._cache_key(project_id,user_id,variant,results,software,pipeline=execution_context(stages))
             cached=next((dict(batch,reused_from_run=run_id) for batch in completed_batches if batch.get('cache_key')==key and batch.get('status')=='succeeded' and manifest_matches(batch.get('artifact_manifest',{}))),None)
+            from . import reuse_decisions
+            source='run' if cached is not None else None
+            enabled=state.get('reuse_results',True)
             if cached is None:
-                cached=self._cached_batch(project_id,stage['id'],key,user_id,software,variant,results) if state.get('reuse_results',True) else None
+                cached=self._cached_batch(project_id,stage['id'],key,user_id,software,variant,results) if enabled else None
+            # The reason a unit was recomputed is recorded with it: F-11
+            # counted 13 recomputations of an identical signature and could not
+            # say why any of them happened.
+            decision=reuse_decisions.classify(key,completed_batches,enabled=enabled,cached=cached,source=source)
+            if cached is None and enabled:decision=reuse_decisions.historical(decision)
+            started=time.monotonic()
             try:
                 if cached:
                     produced=cached['artifacts']
@@ -1351,6 +1360,8 @@ class PipelineService:
                        reuse_kind=cached.get('reuse_kind') if cached else None,
                        reuse_provenance=copy.deepcopy(cached.get('reuse_provenance')) if cached else None,
                        skip_reason=item.get('skip_reason'),
+                       reuse_decision=decision,
+                       seconds=None if cached else round(time.monotonic()-started,3),
                        excluded_records=item.get('excluded_records',0),redocking_failures=item.get('redocking_failures',0),redocking_reused=item.get('redocking_reused',0),docking_failures=item.get('docking_failures',0))
             processed_batches.append(batch)
             processed_keys={b['cache_key'] for b in processed_batches}
@@ -1380,6 +1391,29 @@ class PipelineService:
         item['docking_failures']=docking_failures
         item.pop('current_batch',None)
         return artifacts
+
+    def _report_reuse(self,run_id,stages):
+        """Publish the reuse account of a run: the two metrics and the reasons.
+
+        A recomputation whose signature matched a completed unit is the case
+        F-11 measured without an explanation, so it is logged by name.
+        """
+        from . import reuse_decisions
+        try:
+            summary=reuse_decisions.summary(stages)
+        except (KeyError,TypeError,ValueError):
+            return
+        if not summary['units']:return
+        event(get_logger('backend'),'run.reuse_summary',
+              'Reuso da execução: {0} de {1} unidades reaproveitadas.'.format(summary['reused'],summary['units']),
+              run_id=run_id,cache_hit_rate=summary['chr'],avoided_computation_ratio=summary['acr'],
+              avoided_seconds=summary['avoided_seconds'],spent_seconds=summary['spent_seconds'],
+              unknown_units=summary['unknown_units'],reasons=summary['reasons'])
+        for operation,unit in reuse_decisions.units(stages):
+            decision=unit['reuse_decision']
+            if decision.get('reason')=='content_changed':
+                event(get_logger('backend'),'stage.recomputed_same_signature',decision['detail'],
+                      run_id=run_id,operation=operation,unit=unit.get('label'),cache_key=unit.get('cache_key'))
 
     def _cached_batch(self,project_id,stage_id,key,user_id=None,software=None,unit=None,results=None):
         """Completed batches survive later failures, cancellation and restarts."""
@@ -2001,6 +2035,7 @@ class PipelineService:
                 else:results[stage['id']] = artifacts
                 self._update(run_id,'running',stages)
             for entry in stages:entry.pop('pause_requested',None)
+            self._report_reuse(run_id,stages)
             failed = [item for item in stages if item['status'] == 'failed']
             if failed:
                 error = '\n'.join(f'{item["name"]}: {item["error"]}' for item in failed)

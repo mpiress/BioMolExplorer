@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from .catalog_schema import CATALOG_VERSION
 
-SIGNATURE_VERSION=1
+SIGNATURE_VERSION=2
 
 MEDIA_TYPES={'.pdb':'chemical/x-pdb','.ent':'chemical/x-pdb','.pdbqt':'chemical/x-pdbqt',
     '.cif':'chemical/x-cif','.mmcif':'chemical/x-cif','.mol2':'chemical/x-mol2',
@@ -79,8 +79,12 @@ def _input_digests(group):
 
 
 def signature(operation_type,parameters_digest,software_digest,input_digests):
-    """Provisional operation signature; ADR-004 fixes the definitive model."""
-    return digest(['signature',SIGNATURE_VERSION,operation_type,parameters_digest,software_digest,input_digests])
+    """The operation signature, built from the declared model of ADR-004."""
+    from .cache_signature import components,signature as build
+    return build(components(operation=operation_type,operation_version=software_digest,
+        parameters={'digest':parameters_digest},
+        inputs={str(index):value for index,value in enumerate(input_digests)},
+        tools={},implementation=software_digest,schema_version=SIGNATURE_VERSION))
 
 
 def _edges(group):

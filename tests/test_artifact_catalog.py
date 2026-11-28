@@ -16,7 +16,7 @@ from biomolexplorer import artifact_catalog as catalog
 from biomolexplorer.artifact_registry import register_run
 from biomolexplorer.artifacts import index_run
 from biomolexplorer.catalog import new_stage
-from biomolexplorer.catalog_schema import MIGRATIONS,apply,pending,schema_version
+from biomolexplorer.catalog_schema import CATALOG_VERSION,MIGRATIONS,apply,pending,schema_version
 from biomolexplorer.stage_cache import artifact_manifest
 from biomolexplorer.workspace import WorkspaceStore
 
@@ -383,8 +383,10 @@ class CatalogBackfillTests(CatalogFixture):
         WorkspaceStore(self.tmp.name)
         with self.store.connect() as db:
             self.assertEqual(len(catalog.operations_of_run(db,self.pid,'run-opened')),2)
+            # The marker carries the derivation version, which is raised when
+            # the signature model changes, not the migration number.
             self.assertEqual(db.execute('''SELECT version FROM catalog_indexed_runs
-                WHERE project_id=? AND run_id=?''',(self.pid,'run-opened')).fetchone()[0],MIGRATIONS[-1][0])
+                WHERE project_id=? AND run_id=?''',(self.pid,'run-opened')).fetchone()[0],CATALOG_VERSION)
 
     def test_the_backfill_never_holds_every_run_descriptor_at_once(self):
         """One run's descriptors can be hundreds of megabytes of JSON.
