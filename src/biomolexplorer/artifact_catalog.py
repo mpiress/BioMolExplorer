@@ -190,23 +190,47 @@ def index_operations(db,project_id,run_id,stages,sizes=None):
         (project_id,run_id,CATALOG_VERSION,now))
 
 
-def backfill_operations(db):
+def backfill_operations(db,budget=None):
     """Derive the operations of runs indexed before the catalog recorded them.
 
     Idempotent and resumable: a run is processed once per catalog version, and
-    an interrupted pass leaves the runs it had finished marked.
+    each one is committed as it finishes, so an interruption keeps the work
+    already done.
+
+    The descriptors of one run can be hundreds of megabytes of JSON — the
+    largest run of a real project measured 675 MB — so the runs are listed
+    without their descriptors and each one is read, derived and released before
+    the next.  Selecting the descriptors with the list would hold every run's
+    JSON in memory at once.  ``budget`` bounds how many runs one pass derives,
+    for a caller that prefers to spread the work over several opens.
     """
-    rows=db.execute('''SELECT r.id,r.project_id,r.stages FROM runs r
+    pending=[(row[0],row[1]) for row in db.execute('''SELECT r.id,r.project_id FROM runs r
         WHERE NOT EXISTS (SELECT 1 FROM catalog_indexed_runs c
-            WHERE c.project_id=r.project_id AND c.run_id=r.id AND c.version>=?)''',(CATALOG_VERSION,)).fetchall()
-    for row in rows:
+            WHERE c.project_id=r.project_id AND c.run_id=r.id AND c.version>=?)
+        ORDER BY r.created''',(CATALOG_VERSION,))]
+    if budget is not None:pending=pending[:budget]
+    processed=0
+    for run_id,project_id in pending:
+        row=db.execute('SELECT stages FROM runs WHERE id=?',(run_id,)).fetchone()
+        stages=None
         try:
-            stages=json.loads(row['stages'])
+            stages=json.loads(row[0]) if row else None
         except (TypeError,ValueError):
-            _issue(db,row['project_id'],row['id'],'','unreadable_run',{})
-            continue
-        index_operations(db,row['project_id'],row['id'],stages)
-    return len(rows)
+            stages=None
+        if stages is None:
+            # Recorded and marked: a descriptor that cannot be read will not be
+            # read on the next open either, and the issue row is the account.
+            _issue(db,project_id,run_id,'','unreadable_run',{})
+            db.execute('INSERT OR REPLACE INTO catalog_indexed_runs VALUES (?,?,?,?)',
+                (project_id,run_id,CATALOG_VERSION,time.time()))
+        else:
+            index_operations(db,project_id,run_id,stages)
+        # The descriptors are released before the next run is read, so the peak
+        # follows the largest run rather than the length of the history.
+        stages=None;row=None
+        db.commit()
+        processed+=1
+    return processed
 
 
 def _instances(db,project_id,occurrences):
