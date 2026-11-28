@@ -354,7 +354,7 @@ etapa. Veja o [guia do frontend](frontend.md) para interpretação e limites.
 
 ## Revisão de contratos e localização
 
-`flow.input_types` compartilha o contrato variável de redocking entre canvas, seletor e formulário. O consenso mantém o alias Vina sincronizado e reúne todas as seleções antes da interseção por receptor e código molecular. `docking_inputs.py` restringe DOCK6 aos candidatos e referências correspondentes. A materialização preserva auxiliares preparados e filtra centros/metadados pela mesma referência. Scores degenerados no consenso recebem normalização finita.
+`flow.input_types` compartilha o contrato variável de redocking entre canvas, seletor e formulário. `artifact_contracts.INTERNAL_PORTS` declara as portas que publicam resultados sem serem entrada de outro bloco — hoje as poses do redocking, cujo controle de RMSD não é um conjunto de dados — e `flow` as exclui dos tipos conectáveis, mantendo a proveniência e o papel de cada artefato intactos. O consenso mantém o alias Vina sincronizado e reúne todas as seleções antes da interseção por receptor e código molecular. `docking_inputs.py` restringe DOCK6 aos candidatos e referências correspondentes. A materialização preserva auxiliares preparados e filtra centros/metadados pela mesma referência. Scores degenerados no consenso recebem normalização finita.
 
 `ui/localization.py` usa um tradutor por sessão e catálogos JSON empacotados. Traduz controles e mensagens conhecidas ao renderizar/atualizar, sem alterar valores editáveis, chaves de seleção ou dados persistidos. `verbatim` protege conteúdos fornecidos pelo usuário e identificadores científicos. A escolha fica no login e o idioma inicial em `--language`; não há estado global compartilhado entre usuários. Logs científicos permanecem na linguagem original.
 
@@ -497,7 +497,36 @@ antigos. `artifact_contracts.py` é a definição compartilhada de tipos,
 cardinalidade e compatibilidade usada pelo canvas, validador e executor.
 
 O registry SQLite registra manifestos, ocorrências imutáveis, hashes,
-dependências, proveniência e entidades. A publicação indexa automaticamente
+dependências, proveniência e entidades. `artifact_catalog.py` separa as quatro
+identidades de um artefato em linhas consultáveis: o conteúdo em
+`content_objects`, identificado pelo SHA-256 dos bytes; o artefato lógico em
+`artifact_instances`, inalterado; a entidade científica em `artifact_entities`;
+e a operação — uma execução de um bloco — em `operations`, com suas entradas e
+saídas como arestas. Uma execução que reaproveita um resultado em cache aponta
+para a operação que o produziu, de modo que o reuso é referência e não cópia. As
+consultas por entidade, conteúdo, produtor, montante e jusante respondem apenas
+pelos índices, sem percorrer diretórios. `catalog_schema.py` aplica as mudanças
+de esquema em ordem, uma vez, de forma idempotente e não destrutiva, registradas
+em `schema_migrations`; o modelo está em
+[ADR-001](adr/0001-artifact-identity-model.md) e
+[ADR-002](adr/0002-catalog-technology.md).
+
+`content_store.py` é a única implementação do armazenamento endereçado por
+conteúdo: publica em temporário, verifica o digest dos bytes escritos, marca o
+objeto como somente-leitura e só então renomeia. `objects/<prefixo>/<digest>` é
+o layout que `calculation_cache` já usava, que passa a delegar a ele sem mudar
+tabelas, leitores nem endereços. `artifact_manager.py` é a fronteira entre o
+catálogo e os bytes: registra um artefato publicado, resolve conteúdo com o
+digest verificado, entrega-o a um job compartilhado e somente-leitura — um hard
+link, que não custa bytes onde não há copy-on-write — ou como cópia isolada e
+gravável para um motor que reescreve a própria entrada, e explica a procedência
+a partir das operações. `artifact_validation.py` aplica o contrato de conteúdo
+de cada tipo, declarado em `artifact_contracts.CONTENT_CONTRACTS`: conteúdo que
+falha nele não é publicado nem reusado. Os bytes chegam ao armazenamento antes
+de qualquer linha os referenciar, de modo que uma interrupção pode deixar bytes
+inertes, nunca uma referência pendente; as decisões estão em
+[ADR-003](adr/0003-content-addressable-storage.md) e
+[ADR-008](adr/0008-transactional-publication.md). A publicação indexa automaticamente
 compostos, estruturas/cadeias, receptores, poses, comunidades e pares. Uma
 seleção como `pdb:4M0E, chain:A` pode ser configurada antes da recuperação; após
 a publicação, ela é conferida contra o índice e materializada apenas na

@@ -43,6 +43,23 @@ TYPES = {
 }
 
 
+# The content contract of each type, implemented in ``artifact_validation``.
+# Declared here, beside the types, and named rather than imported: this module
+# is read by the canvas, the validator and the executor, and must stay free of
+# scientific dependencies.  ``other`` is the untyped import, which is checked
+# for presence only — a file whose type the user did not declare has no schema
+# to check it against.
+CONTENT_CONTRACTS = {
+    'compounds': 'table', 'chembl': 'table', 'fingerprints': 'table',
+    'similarity': 'table', 'scores': 'table',
+    'structures': 'structure', 'receptor_pdb': 'structure',
+    'prepared_structures': 'prepared',
+    'molecular_poses': 'pose', 'vina': 'pose', 'dock6': 'pose',
+    'zinc_urls': 'download_list',
+    'dynamics': 'present', 'other': 'present',
+}
+
+
 OUTPUT_PORTS = {
     'retrieve_pubchem': {'compounds': ('compounds',)},
     'retrieve_compounds': {'compounds': ('compounds','chembl')},
@@ -135,8 +152,23 @@ ROLE_PORTS = {
 }
 
 
-def output_types(operation):
-    return {kind for kinds in OUTPUT_PORTS.get(operation,{}).values() for kind in kinds}
+INTERNAL_PORTS = {
+    # Redocking repositions the crystal ligand of each pair to measure the RMSD
+    # of its own protocol.  That pose is the control of the measurement, not a
+    # dataset: the handoff is the receptor the redocking validated, so docking,
+    # Amber Score and dynamics reuse it instead of preparing it again.  The
+    # pose files stay published, downloadable and listed with their RMSD; only
+    # the canvas connection is refused, as artifact_choices.redocking_receptors
+    # has always done for the file selectors.
+    'redocking': ('redocking_results',),
+}
+
+
+def output_types(operation, connectable=False):
+    """Declared output types; ``connectable`` drops the internal ports."""
+    internal=INTERNAL_PORTS.get(operation,()) if connectable else ()
+    return {kind for port,kinds in OUTPUT_PORTS.get(operation,{}).items()
+            if port not in internal for kind in kinds}
 
 
 def output_port(operation, accepted_types):
