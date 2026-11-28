@@ -1,0 +1,182 @@
+# ADR-004 — Modelo de assinatura do cache computacional
+
+- **Status:** Aceita
+- **Data:** 2026-11-28
+- **Fase:** PHASE-03 (#10)
+- **Requisitos:** REQ-CACHE-001, REQ-CACHE-002, REQ-ID-004, REQ-REUSE-002, REQ-REUSE-003, AC-03-05
+- **Autores e revisores:** Michel
+
+## Contexto
+
+A plataforma tinha **cinco** assinaturas, cada uma correta no seu escopo:
+
+| Assinatura | Onde | O que cobre |
+| --- | --- | --- |
+| `stage_cache.stage_key` | Etapa do pipeline | `version: 2`, operação, parâmetros efetivos, bindings reduzidos a origem + ativo, manifestos de conteúdo das entradas, `operation_digest`, assinatura de runtime (pacotes + ferramentas), templates, modo de entrada |
+| `preparation_cache.receptor_key` | Receptor preparado | `schema: 1`, digest da estrutura de origem, cadeia, opções de receptor, cofatores, pH, templates Chimera, manifesto de ferramentas, digest de `chimera_preparation`, AST de quatro funções do protocolo |
+| `ligand_cache.preparation_identity` | Adaptador de preparo de ligantes | Digests de oito arquivos do adaptador e das ferramentas instaladas, com os módulos internos do Chimera |
+| `vina_batch` (identidade por cálculo) | Pose de um composto | `identity(recipe)` sobre a receita, mais um digest do adaptador |
+| `dock6_cache.site_key` / `compound_key` | Grade e composto DOCK6 | Receptor, settings, ferramentas (`bin` + `parameters`), adaptador, ligantes, templates; o `compound_key` acrescenta só as dependências daquele composto |
+
+Elas **concordam em substância**: JSON canônico, digests de conteúdo das
+entradas, digests das ferramentas e um digest de implementação. Divergem na
+forma, e daí vem o problema que a PHASE-00 mediu:
+
+- **F-08** — sete caches com raízes e formatos de chave próprios. Nada compara
+  duas assinaturas de escopos diferentes.
+- **F-11** — **13 recálculos de unidades cuja chave era a mesma de uma unidade
+  concluída, custando 0,92 h, sem registrar o motivo da recusa.** Uma chave
+  responde "diferente"; nunca responde "o modelo de cargas difere".
+
+O segundo achado é o que decide esta ADR. O valor que falta não é um hash novo:
+é a capacidade de dizer **qual componente divergiu**.
+
+## Alternativas consideradas
+
+| Alternativa | Vantagens | Desvantagens | Evidência |
+| --- | --- | --- | --- |
+| A — Declarar um modelo, mapear as cinco assinaturas nele e construir as novas por ele *(selecionada)* | Uma forma comparável; recusa com motivo; nenhum resultado já calculado é invalidado | As cinco continuam existindo; a unificação é de forma, não de implementação | F-08, F-11 |
+| B — Reescrever as cinco para usarem o modelo | Uma só implementação | Toda chave muda, e as chaves **são** a identidade de resultados científicos já calculados do usuário: preparações, grades, poses e docagens seriam recalculadas | 01.3, REQ-MIG-004 |
+| C — Manter como está e apenas registrar o motivo | Mudança mínima | Sem uma forma comum, "o motivo" não é computável entre escopos; voltaria a ser texto livre | F-11 |
+| D — Uma assinatura única e global por operação | Simples de descrever | Perde a granularidade que faz o `compound_key` do DOCK6 não invalidar um composto quando outro entra | `dock6_cache.compound_key` |
+
+## Solução selecionada
+
+### Os componentes declarados
+
+`cache_signature.COMPONENTS`, na ordem em que um relatório os lê:
+
+| Componente | Conteúdo |
+| --- | --- |
+| `operation` | Tipo da operação |
+| `operation_version` | Versão da operação |
+| `parameters` | Parâmetros **efetivos**, resolvidos; campos cosméticos como posição e título do bloco ficam de fora, como já ficavam |
+| `inputs` | Digest do conteúdo de cada entrada — nunca um caminho, para que relocar um projeto não mude a assinatura |
+| `tools` | Identidade das ferramentas: versão e digest do binário |
+| `implementation` | Digest da implementação |
+| `schema_version` | Versão do esquema |
+
+A assinatura é o SHA-256 do JSON canônico desses componentes, prefixado por
+`signature_version`. A serialização canônica é uma só para toda a plataforma:
+`sort_keys`, `ensure_ascii=False`, `allow_nan=False` — um `NaN` é recusado em
+vez de virar um hash.
+
+### O que a decisão realmente entrega
+
+`cache_signature.difference(disponível, solicitado)` percorre os componentes na
+ordem declarada e compara mapeamentos **chave por chave**, porque "os parâmetros
+diferem" não é um motivo sobre o qual o usuário possa agir, enquanto
+`parameters.charge_type: "gas" ≠ "am1bcc"` é. É isso que fecha a F-11 e atende
+REQ-REUSE-002 e REQ-REUSE-003.
+
+### O mapeamento das cinco
+
+Nenhuma é reescrita. Cada uma é lida no modelo:
+
+| Assinatura | `operation` | `parameters` | `inputs` | `tools` | `implementation` | `schema_version` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `stage_key` | `operation` | `parameters` menos bindings e caminhos | `inputs` + `path:<campo>` | `runtime.tools` | `processing_version` | `version: 2` |
+| `receptor_key` | preparo de receptor | `receptor`, `cofactors`, `ph` | `source` (digest) | `tools` | `implementation` + `protocol` | `schema: 1` |
+| `preparation_identity` | preparo de ligante | — | — | ferramentas instaladas | digests dos oito arquivos do adaptador | implícita |
+| `vina_batch` | `docking_vina` | `recipe` | `recipe` (digests) | `vina` | `adapter` | implícita |
+| `dock6_cache` | `docking_dock6` | `settings` | `receptor`, `ligands`, `grid` | `tools` | `adapter`, `site_adapter` | implícita |
+
+**Diferenças intencionais**, que o modelo não apaga:
+
+- `preparation_identity` não tem entradas nem parâmetros: ela identifica o
+  *adaptador e as ferramentas*, não um cálculo. É um componente de outras
+  assinaturas, não uma assinatura de operação.
+- `dock6_cache.compound_key` cobre só as dependências do composto em questão,
+  de propósito: acrescentar outro ligante não invalida uma minimização
+  concluída. O modelo admite granularidade por unidade.
+- `receptor_key` inclui o AST de quatro funções do protocolo. É um digest de
+  implementação mais fino que o do arquivo inteiro, e continua sendo um
+  `implementation`.
+- Três das cinco não têm `schema_version` explícito. O modelo o exige para
+  assinaturas novas; as existentes mantêm a sua versão implícita até que uma
+  mudança de esquema as obrigue a declará-la.
+
+### A assinatura provisória da PHASE-01
+
+`artifact_catalog.signature` foi declarada provisória em ADR-001, com a coluna
+`signature_version` existindo exatamente para isto. Ela passa a ser construída
+pelo modelo, e `SIGNATURE_VERSION` vai a 2. Como ela ainda não é usada como
+chave de cache, a mudança não invalida nada; a versão do catálogo é elevada
+para que as operações já derivadas sejam refeitas com a assinatura nova.
+
+### As regras de compatibilidade de receptor
+
+`receptor_compatibility` declara as onze dimensões de um receptor preparado como
+**valores**, não como hash: estrutura de origem, cadeia, modelo, solvente,
+cofatores, protonação, pH, modelo de cargas, minimização, ferramentas e formatos
+exigidos pelo consumidor. Dez são igualdade; `formats` é continência — um
+receptor que carrega mais formatos do que o consumidor pede continua servindo,
+e um que carrega menos não serve, porque o arquivo que falta teria de ser
+produzido de todo modo e um reuso parcial é como começa uma inconsistência
+silenciosa.
+
+A publicação passa a gravar o descritor ao lado dos arquivos. Uma entrada
+publicada antes dele continua utilizável pela própria chave exata e **não** é
+elegível para reuso por outro módulo: procedência insuficiente não é reusada
+automaticamente (REQ-PROV-002).
+
+## Justificativa
+
+A alternativa B é a leitura ingênua de "unifique as assinaturas", e seria
+destrutiva: as chaves são a identidade de horas de cálculo científico já feito.
+A C não computa motivos entre escopos. A D perderia a granularidade que o
+`compound_key` do DOCK6 tem por boas razões.
+
+Declarar a forma e mapear as implementações entrega o que os requisitos pedem —
+determinismo, cobertura dos componentes, um modelo compartilhado e o motivo de
+uma recusa — sem invalidar um único resultado.
+
+## Compromissos
+
+- As cinco implementações continuam existindo. REQ-CACHE-002 é atendido por
+  mapeamento documentado, não por uma única função.
+- O modelo não é imposto retroativamente: uma assinatura existente só migra
+  quando uma mudança de esquema a obrigar.
+- `difference` compara um nível de aninhamento. Um parâmetro que seja um
+  objeto profundo é reportado inteiro.
+- A estimativa de tempo evitado (ACR) usa a mediana das unidades da mesma
+  operação que executaram. Uma operação cujas unidades foram todas
+  reaproveitadas não tem essa medida, e o relatório diz `unknown`.
+
+## Implicações científicas
+
+Nenhum algoritmo, protocolo ou tolerância muda. Nenhuma chave existente muda, de
+modo que nenhuma preparação, grade, pose ou docagem já calculada é invalidada.
+O que muda é o que a plataforma consegue **dizer**: um reuso recusado passa a ter
+motivo, e um receptor incompatível passa a ser recusado pela dimensão que
+difere, em vez de silenciosamente recalculado.
+
+A recusa por `formats` é mais restritiva do que o comportamento anterior, de
+propósito: ela impede um reuso parcial.
+
+## Implicações de migração
+
+Aditiva. O descritor é uma chave nova no manifesto da entrada, e `restore_valid`
+verifica `key` e `files`, de modo que entradas antigas continuam válidas. Uma
+versão anterior da aplicação lê o manifesto e ignora o descritor.
+
+A assinatura do catálogo muda de versão, e as operações derivadas são refeitas
+na primeira abertura — trabalho de índice, nunca de ciência.
+
+## Requisitos de validação
+
+| Critério | Verificação |
+| --- | --- |
+| Determinismo e cobertura dos componentes | `test_receptor_reuse.SignatureModelTests` |
+| `difference` nomeia o campo | `test_the_difference_names_the_field_that_diverged` |
+| Uma dimensão por recusa | `test_receptor_reuse.ReceptorCompatibilityTests`, um teste por dimensão |
+| Motivo de uma recusa de reuso | `test_reuse_decisions`, incluindo o caso que F-11 contava |
+| CHR e ACR | `test_reuse_decisions.MetricTests` |
+| Validação científica | `docs/validation/phase_03_receptor_reuse_2026-11-28/README.md`, com motores reais |
+
+## Desvios da especificação de referência
+
+| Desvio | Razão |
+| --- | --- |
+| As cinco assinaturas são mapeadas, não reescritas | Reescrevê-las invalidaria resultados científicos já calculados; a #10 pede mapeamento e documentação das diferenças intencionais, e é isso que está aqui |
+| `schema_version` permanece implícito em três delas | Torná-lo explícito mudaria a chave, com o mesmo custo acima |

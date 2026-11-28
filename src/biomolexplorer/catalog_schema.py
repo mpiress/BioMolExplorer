@@ -14,7 +14,11 @@ legacy data is read by the new tables, never replaced by them.
 """
 import time
 
-CATALOG_VERSION=1
+# The derivation version of the catalog, independent of the migration numbers:
+# raising it makes ``backfill_operations`` derive the operations again, which is
+# index work and never scientific work.  Raised to 2 when ADR-004 replaced the
+# provisional signature of PHASE-01.
+CATALOG_VERSION=2
 
 MIGRATIONS=(
     (1,'content objects, operation identity and dependency edges',(

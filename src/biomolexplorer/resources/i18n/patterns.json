@@ -394,5 +394,9 @@
   "O arquivo mmCIF não declara posições atômicas: {0}": "The mmCIF file declares no atomic positions: {0}",
   "O arquivo MOL2 não contém a seção de átomos: {0}": "The MOL2 file has no atom section: {0}",
   "O arquivo não contém registros atômicos: {0}": "The file contains no atom records: {0}",
-  "Contrato de conteúdo desconhecido: {0}": "Unknown content contract: {0}"
+  "Contrato de conteúdo desconhecido: {0}": "Unknown content contract: {0}",
+  "A assinatura não declara os componentes: {0}": "The signature does not declare the components: {0}",
+  "Reuso da execução: {0} de {1} unidades reaproveitadas.": "Run reuse: {0} of {1} units reused.",
+  "{0} não está entre os publicados: falta {1}.": "{0} is not among those published: {1} is missing.",
+  "{0} difere: publicado {1}, solicitado {2}.": "{0} differs: published {1}, requested {2}."
 }

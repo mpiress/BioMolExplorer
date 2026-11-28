@@ -243,3 +243,23 @@ Reported in
 | REQ-MIG-004 | `IN_PROGRESS` | 16 identities moved by routing `calculation_cache`, registered as an audited equivalence and measured back to their previous values |
 | REQ-TEST-003 | `IMPLEMENTED` for this phase | Crash injection at four points and concurrent publication |
 | REQ-TEST-001, REQ-TEST-002 | `IMPLEMENTED` for this phase | Suite green with 28 new tests, no new failure and no tracked item turned into an unexpected success |
+
+## Status at the end of PHASE-03
+
+Reported in
+[phase_03_receptor_reuse_2026-11-28](../phase_03_receptor_reuse_2026-11-28/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-03-01, AC-03-02, AC-03-04, AC-03-05 | `IMPLEMENTED` | `tests/test_receptor_reuse.py`, `tests/test_reuse_decisions.py`; 37 pairs of one receptor occupy 97.3% less; ADR-004 in both languages |
+| AC-03-03 | `IMPLEMENTED` | Real DOCK6: the native `.dms` and `.sph` files are byte-identical between a receptor directory of hard links and one of copies, and the engine does not modify the directory |
+| REQ-CACHE-001, REQ-CACHE-002 | `IMPLEMENTED` | One declared model; the five existing signatures mapped onto it, with the intentional differences documented |
+| REQ-ID-004 | `IMPLEMENTED` | The provisional signature of PHASE-01 now comes from the ADR-004 model |
+| REQ-REUSE-001 | `IMPLEMENTED` for this phase | Compatible prepared receptors reused across redocking, Vina and DOCK6 |
+| REQ-REUSE-002, REQ-REUSE-003 | `IMPLEMENTED` | Refusal by dimension with the reason recorded; F-11's unexplained case is now `content_changed` |
+| REQ-STO-003 | `IMPLEMENTED` for this phase | Receptor inputs are shared read-only; a writer is refused by the kernel |
+| REQ-STO-006 | `IN_PROGRESS` | Receptor materialization no longer copies; published results stay in the run folders (ADR-010) |
+| REQ-DEP-001 | `IN_PROGRESS` | The pilot operations' edges verified; runs without output belong to PHASE-04 |
+| REQ-PERF-002 | `IN_PROGRESS` | Reuse metrics (CHR, ACR) and the receptor occupancy measured; the full set is PHASE-08 |
+| REQ-ARCH-004 | `IN_PROGRESS` | Five of the twelve ADRs accepted (ADR-001 to ADR-004, ADR-008) |
+| REQ-TEST-001, REQ-TEST-002, REQ-TEST-004 | `IMPLEMENTED` for this phase | Suite green with 35 new tests; the scientific validation used real engines, reported separately from the mock-based tests |

@@ -87,9 +87,10 @@ def run_pairs(source, output, records, *, dock6_app_path, density=.5, radius=1.4
             try:
                 kind=crystal_reference(ligands/(prefix+'.lig.mol2'),source/(record[0]+'.pdb'),record,reference)
                 validate_mol2(reference)
-                receptor_files=stage/'receptor';receptor_files.mkdir()
-                for suffix in ('.dockprep.mol2','.noH.pdb'):
-                    shutil.copy2(prepared/(receptor+suffix),receptor_files/(receptor+suffix))
+                # Every pair of this receptor used to receive its own copy of
+                # the prepared files; F-06 measured 36 to 37 identical copies.
+                from .preparation_cache import materialize_receptor
+                receptor_files=materialize_receptor(prepared,receptor,stage/'receptor')
                 dock=Dock6(dock6_path=dock6_app_path,ligand_input_path=str(ligands),
                     receptor_input_path=str(receptor_files),base_output_path=str(stage/'protocol'),pdb_code=receptor,
                     density=density,radius=radius,distance=distance,conformer_search_type=conformer_search_type,
