@@ -263,3 +263,19 @@ Reported in
 | REQ-PERF-002 | `IN_PROGRESS` | Reuse metrics (CHR, ACR) and the receptor occupancy measured; the full set is PHASE-08 |
 | REQ-ARCH-004 | `IN_PROGRESS` | Five of the twelve ADRs accepted (ADR-001 to ADR-004, ADR-008) |
 | REQ-TEST-001, REQ-TEST-002, REQ-TEST-004 | `IMPLEMENTED` for this phase | Suite green with 35 new tests; the scientific validation used real engines, reported separately from the mock-based tests |
+
+## Status at the end of PHASE-04
+
+Reported in
+[phase_04_incremental_2026-11-29](../phase_04_incremental_2026-11-29/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-04-01, AC-04-02, AC-04-03, AC-04-04 | `IMPLEMENTED` | `tests/test_execution_plan.py`, `tests/test_operation_claims.py`, `tests/test_incremental_execution.py`; ADR-005 accepted in both languages, with the approved behaviour change documented |
+| REQ-CACHE-004 | `IMPLEMENTED` | Per-block cache bypass and forced recomputation with a cascade, through the service |
+| REQ-CACHE-005 | `IMPLEMENTED` | A single-flight claim per operation signature, with orphan recovery; a verifiably live holder is never dispossessed |
+| REQ-DEP-002, REQ-DEP-003 | `IMPLEMENTED` | Invalidation marks and never deletes; the plan is deterministic and persisted with the run |
+| REQ-DEP-001 | `IN_PROGRESS` | Operations that publish artifacts record their edges; operations that publish nothing stay outside the graph, because recording them requires observing the execution rather than reconstructing it |
+| REQ-INT-003 | `IMPLEMENTED` for this phase | A continued run adopts only outputs whose content verifies by hash |
+| REQ-ARCH-004 | `IN_PROGRESS` | Six of the twelve ADRs accepted (ADR-001 to ADR-005, ADR-008) |
+| REQ-TEST-001, REQ-TEST-002, REQ-TEST-003 | `IMPLEMENTED` for this phase | Suite green with 26 new tests, including concurrency and the recovery of an interrupted run |

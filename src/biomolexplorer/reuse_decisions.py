@@ -23,6 +23,7 @@ REASONS={
     'content_changed':'Existe um resultado concluído com esta assinatura, mas o conteúdo publicado dele mudou desde então.',
     'no_historical_match':'Nenhuma execução anterior ofereceu um resultado reaproveitável para esta assinatura.',
     'incompatible':'O resultado disponível não é compatível com a solicitação.',
+    'configuration_changed':'A configuração deste bloco mudou desde a última execução concluída.',
 }
 
 

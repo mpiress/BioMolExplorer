@@ -86,7 +86,9 @@ docs/                 arquitetura, limites e uso</code></pre>
 <pre><code class="language-text">queued → running → succeeded
                  → failed
 queued / running → cancelled
-queued / running após parada inesperada → interrupted</code></pre>
+queued / running após parada inesperada → interrupted
+interrupted → (ação explícita do usuário) → nova execução que adota as saídas validadas</code></pre>
+<p>Uma execução interrompida permanece interrompida: o padrão não mudou. Por ação explícita, <code>PipelineService.continue_interrupted</code> inicia uma <strong>nova</strong> execução que adota apenas as etapas cujo conteúdo publicado ainda verifica por hash e recomputa o resto, forçando os blocos não adotados para que o que depende deles também seja refeito. O plano de retomada registra, bloco por bloco, o que foi adotado e por que o restante não foi (<a href="../adr/0005-dependency-invalidation.md">ADR-005</a>).</p>
 <p>Cada tarefa possui um UUID e arquivos próprios em <code>&lt;workspace&gt;/.biomolexplorer/jobs/&lt;uuid&gt;/</code>:</p>
 <ul><li><code>request.json</code>: parâmetros originais da operação.</li><li><code>execution.log</code>: stdout e stderr do worker.</li><li><code>logs/</code>: logs das bibliotecas científicas.</li><li><code>artifacts/</code>: resultados e estruturas de trabalho.</li><li><code>result.json</code>: resultado serializável ou erro da operação.</li></ul>
 <p>O histórico fica em <code>.biomolexplorer/jobs.sqlite3</code>. Conexões são curtas e fechadas por chamada. Há um supervisor por workspace, garantido por lock do sistema operacional. <code>max_jobs</code>, <code>max_queued_jobs</code> e <code>cpu_workers</code> limitam os recursos. <code>job_timeout=None</code> não limita a duração; valores positivos são opcionais e explícitos. <code>cancel</code> termina o grupo do processo, incluindo comandos e pools que permaneçam no mesmo grupo. O gerenciador deve permanecer vivo durante a sessão e ser fechado ao encerrar a aplicação.</p>

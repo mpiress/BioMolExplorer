@@ -83,6 +83,18 @@ MIGRATIONS=(
             project_id TEXT NOT NULL,run_id TEXT NOT NULL,version INTEGER NOT NULL,updated REAL NOT NULL,
             PRIMARY KEY(project_id,run_id))''',
     )),
+    (2,'single-flight claims per operation signature',(
+        # One computation per signature at a time.  The holder identifies the
+        # process so a claim left by a killed worker can be told apart from one
+        # a live worker still holds; the heartbeat covers the case where the
+        # process id was reused.  One host, by ADR-002.
+        '''CREATE TABLE IF NOT EXISTS operation_claims(
+            signature TEXT PRIMARY KEY,project_id TEXT NOT NULL,run_id TEXT,
+            holder TEXT NOT NULL,host TEXT NOT NULL,process INTEGER NOT NULL,
+            operation TEXT,claimed REAL NOT NULL,heartbeat REAL NOT NULL)''',
+        'CREATE INDEX IF NOT EXISTS operation_claims_project ON operation_claims(project_id,run_id)',
+        'CREATE INDEX IF NOT EXISTS operation_claims_heartbeat ON operation_claims(heartbeat)',
+    )),
 )
 
 
