@@ -83,7 +83,8 @@
     "152154bd0e9dbc80493dc1f1c31100a4e5b8fec8891041d0e549a3ff641e8eee": "77d159a981b81b010debd1d7e50436c0364e4233dab853859c6fbe0d543344a3",
     "279253685e81e0e6a0f4e7cbf2de6663789439674d6f3a6ed3c09238195cd115": "c056cfae46653b087e506a3c2d64acb308ea8a37d50d6d8845d03acd9ecc80fe",
     "42b7e54ed5c07a63b28e3e6d0a5d438d6a523fab2be6123a592830b395dbfa11": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155",
-    "aa0d4937d85af39175c6c210d87dd1be20d11f4738cb15acb796b0da4a91f4da": "f051d5a358d049a66a44ae646c5d1750c5e76a4cc55e8bca788235d47fd67de6"
+    "aa0d4937d85af39175c6c210d87dd1be20d11f4738cb15acb796b0da4a91f4da": "f051d5a358d049a66a44ae646c5d1750c5e76a4cc55e8bca788235d47fd67de6",
+    "993c0dd586b57ada71e647e73d15de1bbb0bbac1ea6150d802ed8e2e69b75d9c": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155"
   },
   "operations": [
     "prepare_structures",
@@ -641,6 +642,17 @@
         "operation": "consensus",
         "current": "aa0d4937d85af39175c6c210d87dd1be20d11f4738cb15acb796b0da4a91f4da",
         "previous": "f051d5a358d049a66a44ae646c5d1750c5e76a4cc55e8bca788235d47fd67de6"
+      }
+    ]
+  },
+  "audit_2026_11_29_incremental_execution": {
+    "reason": "PHASE-04 (#11) records the plan a run will follow, records why a unit was reused or recomputed, adds a per-block cache bypass and forced recomputation, and adds a single-flight claim per operation signature. pipeline.py is read directly by stage_cache.implementation_digest, which is why that identity moved. Nothing about the computation changes: a unit already completed in the current run is still adopted, the stage key is untouched, invalidation marks instead of deleting, and the exclusion accounting rules are unchanged. The opt-in continuation of an interrupted run adopts only outputs whose content verifies by hash, which is the verification the stage cache already performed.",
+    "entries": [
+      {
+        "scope": "implementation",
+        "operation": "implementation_digest",
+        "current": "993c0dd586b57ada71e647e73d15de1bbb0bbac1ea6150d802ed8e2e69b75d9c",
+        "previous": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155"
       }
     ]
   }

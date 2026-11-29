@@ -166,7 +166,16 @@ queued → running → succeeded
                  → failed
 queued / running → cancelled
 queued / running após parada inesperada → interrupted
+interrupted → (ação explícita do usuário) → nova execução que adota as saídas validadas
 ```
+
+Uma execução interrompida permanece interrompida: o padrão não mudou. Por ação
+explícita, `PipelineService.continue_interrupted` inicia uma **nova** execução
+que adota apenas as etapas cujo conteúdo publicado ainda verifica por hash e
+recomputa o resto, forçando os blocos não adotados para que o que depende deles
+também seja refeito. O plano de retomada registra, bloco por bloco, o que foi
+adotado e por que o restante não foi
+([ADR-005](adr/0005-dependency-invalidation.md)).
 
 Cada tarefa possui um UUID e arquivos próprios em
 `<workspace>/.biomolexplorer/jobs/<uuid>/`:

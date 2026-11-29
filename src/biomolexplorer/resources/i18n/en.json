@@ -3162,5 +3162,13 @@
   "Existe um resultado com esta assinatura, mas ele não foi concluído com sucesso.": "A result with this signature exists, but it did not complete successfully.",
   "Existe um resultado concluído com esta assinatura, mas o conteúdo publicado dele mudou desde então.": "A completed result with this signature exists, but its published content has changed since then.",
   "Nenhuma execução anterior ofereceu um resultado reaproveitável para esta assinatura.": "No earlier run offered a reusable result for this signature.",
-  "O resultado disponível não é compatível com a solicitação.": "The available result is not compatible with the request."
+  "O resultado disponível não é compatível com a solicitação.": "The available result is not compatible with the request.",
+  "Recomputação pedida para este bloco.": "Recomputation requested for this block.",
+  "O cache deste bloco foi ignorado nesta execução.": "The cache of this block was bypassed for this run.",
+  "Um bloco do qual este depende será recomputado, então as entradas dele ainda não são conhecidas.": "A block this one depends on will be recomputed, so its inputs are not known yet.",
+  "Um bloco do qual este depende não está no pipeline.": "A block this one depends on is not in the pipeline.",
+  "Um bloco do qual este depende está bloqueado.": "A block this one depends on is blocked.",
+  "Somente uma execução interrompida pode ser continuada.": "Only an interrupted run can be continued.",
+  "A configuração deste bloco mudou desde a última execução concluída.": "The configuration of this block has changed since the last completed run.",
+  "Os blocos sem reaproveitamento devem ser informados como uma lista de identificadores.": "The blocks without reuse must be given as a list of identifiers."
 }

@@ -25,7 +25,7 @@ deviations from the reference specification.
 | ADR-002 | [Persistent metadata catalog technology](adr/0002-catalog-technology.md) | PHASE-01 | Accepted |
 | ADR-003 | [Content-addressable storage strategy](adr/0003-content-addressable-storage.md) | PHASE-02 | Accepted |
 | ADR-004 | [Computational cache signature model](adr/0004-cache-signature-model.md) | PHASE-03 | Accepted |
-| ADR-005 | Dependency tracking and invalidation | PHASE-04 | Not started |
+| ADR-005 | [Dependency tracking and invalidation](adr/0005-dependency-invalidation.md) | PHASE-04 | Accepted |
 | ADR-006 | Analytical dataset storage | PHASE-05 | Not started |
 | ADR-007 | Unified data access interfaces | PHASE-05 | Not started |
 | ADR-008 | [Transactional publication and recovery](adr/0008-transactional-publication.md) | PHASE-02 | Accepted |

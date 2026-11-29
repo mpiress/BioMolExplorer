@@ -331,7 +331,8 @@ class CatalogMigrationTests(CatalogFixture):
         for statement in statements[:3]:db.execute(statement)
         db.commit()
         self.assertEqual(schema_version(db),0)
-        self.assertEqual([name for _,name in pending(db)],[MIGRATIONS[0][1]])
+        # A database with no version table has every migration pending.
+        self.assertEqual([name for _,name in pending(db)],[name for _,name,_ in MIGRATIONS])
         self.assertEqual(apply(db),MIGRATIONS[-1][0])
         self.assertEqual(pending(db),[])
         tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}

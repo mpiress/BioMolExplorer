@@ -166,7 +166,16 @@ queued → running → succeeded
                  → failed
 queued / running → cancelled
 queued / running after an unexpected shutdown → interrupted
+interrupted → (explicit user action) → a new run that adopts the validated outputs
 ```
+
+An interrupted run stays interrupted: the default has not changed. By explicit
+action, `PipelineService.continue_interrupted` starts a **new** run that adopts
+only the stages whose published content still verifies by hash and recomputes
+the rest, forcing the blocks it could not adopt so that whatever depends on them
+is redone as well. The resume plan records, block by block, what was adopted and
+why the rest was not
+([ADR-005](adr/0005-dependency-invalidation.md)).
 
 Each job has a UUID and its own files under
 `<workspace>/.biomolexplorer/jobs/<uuid>/`:

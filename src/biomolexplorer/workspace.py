@@ -105,6 +105,10 @@ class WorkspaceStore:
             backfill(db)
             from .artifact_catalog import backfill_operations
             backfill_operations(db)
+            # A claim left by a worker that was killed must not block its
+            # signature for the next run.
+            from .operation_claims import recover as recover_claims
+            recover_claims(db)
             from .semantic_references import migrate_project_references
             for row in db.execute('SELECT id,pipeline FROM projects WHERE deleted=0').fetchall():
                 migrate_project_references(db,row['id'],json.loads(row['pipeline']))
