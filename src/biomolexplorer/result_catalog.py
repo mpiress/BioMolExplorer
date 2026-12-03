@@ -245,7 +245,7 @@ def _read_run(store,run_id):
         db.execute('BEGIN')
         row=db.execute('''SELECT r.rowid AS sqlite_row_id,r.id,r.project_id,r.user_id,r.status,r.created,r.updated,r.error,
             coalesce(v.revision,0) AS source_revision,c.revision AS catalog_revision,c.schema_version,c.stages AS review_stages,c.overlay
-            FROM runs r LEFT JOIN result_read_versions v ON v.run_id=r.id
+            FROM runs r INDEXED BY runs_metadata LEFT JOIN result_read_versions v ON v.run_id=r.id
             LEFT JOIN result_read_catalog c ON c.run_id=r.id WHERE r.id=?''',(run_id,)).fetchone()
         if row is None:return None
         result={key:row[key] for key in ('id','project_id','user_id','status','created','updated','error')}
@@ -278,3 +278,37 @@ def _read_run(store,run_id):
 def _project_blob(blob):
     reader=ProjectionReader(blob)
     return reader.array(reader.stage)
+
+
+def missing_projections(store):
+    """Runs whose read projection is absent or behind their current revision."""
+    with store.connect() as db:
+        return [row[0] for row in db.execute('''SELECT r.id FROM runs r
+            LEFT JOIN result_read_versions v ON v.run_id=r.id
+            LEFT JOIN result_read_catalog c ON c.run_id=r.id
+            WHERE c.run_id IS NULL OR c.revision!=coalesce(v.revision,0) OR c.schema_version!=?
+            ORDER BY r.created''',(VERSION,))]
+
+
+def backfill_projections(store,*,budget=None):
+    """Build the read projection of runs that were never opened (F-14).
+
+    A projection is otherwise built by the first read of a run, so a run that
+    nobody has opened since the projection existed pays the cold decoding of
+    its whole JSON on that first open — 6.83 s for the largest run measured.
+
+    Idempotent and resumable: each run goes through ``read_run``, which saves
+    the projection only if the run's revision did not move meanwhile, and in
+    its own transaction.  The authoritative JSON is only read.  Active runs are
+    left to the execution, which writes their projection as it advances.
+    ``budget`` bounds how many runs one call builds.
+    """
+    pending=missing_projections(store)
+    with store.connect() as db:
+        active={row[0] for row in db.execute("SELECT id FROM runs WHERE status IN ('queued','running','awaiting_input')")}
+    built=[]
+    for run_id in pending:
+        if budget is not None and len(built)>=budget:break
+        if run_id in active:continue
+        if read_run(store,run_id) is not None:built.append(run_id)
+    return built

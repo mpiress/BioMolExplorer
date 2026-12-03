@@ -9,8 +9,9 @@ class ResultTables(CompoundTables):
 
     def tables(self,token,pid,rid,sid):
         _,stage=self._stage(token,pid,rid,sid)
+        root=self.store.project_dir(pid).resolve()
         return [dict(path=str(path),name=path.name,integrated=False) for value in stage.get('artifacts',[])
-                if (path:=self.store.scoped_path(pid,value)).suffix.lower()=='.csv' and path.is_file()]
+                if (path:=self.store.scoped_path(pid,value,root)).suffix.lower()=='.csv' and path.is_file()]
 
     def page(self,*args,**kwargs):
         result=super().page(*args,**kwargs);result['can_edit']=False

@@ -26,8 +26,8 @@ deviations from the reference specification.
 | ADR-003 | [Content-addressable storage strategy](adr/0003-content-addressable-storage.md) | PHASE-02 | Accepted |
 | ADR-004 | [Computational cache signature model](adr/0004-cache-signature-model.md) | PHASE-03 | Accepted |
 | ADR-005 | [Dependency tracking and invalidation](adr/0005-dependency-invalidation.md) | PHASE-04 | Accepted |
-| ADR-006 | Analytical dataset storage | PHASE-05 | Not started |
-| ADR-007 | Unified data access interfaces | PHASE-05 | Not started |
+| ADR-006 | [Analytical dataset storage](adr/0006-analytical-dataset-storage.md) | PHASE-05 | Accepted |
+| ADR-007 | [Unified data access interfaces](adr/0007-unified-data-access.md) | PHASE-05 | Accepted |
 | ADR-008 | [Transactional publication and recovery](adr/0008-transactional-publication.md) | PHASE-02 | Accepted |
 | ADR-009 | Project migration and backward compatibility | PHASE-07 | Not started |
 | ADR-010 | Artifact lifecycle and retention | PHASE-07 | Not started |

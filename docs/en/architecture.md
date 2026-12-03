@@ -35,6 +35,7 @@ src/
     stage_cache.py    output integrity and incremental stage reuse
     result_catalog.py compact read models derived from authoritative runs
     result_index.py   disposable SQLite indexes for large CSV tables
+    data_access.py    queries by occurrence and by entity over the existing readers
     calculation_cache.py verified scientific checkpoints
     consensus_model.py compound-level target-balanced ECR
     structure_sanitation.py biological-role-aware execution-local cleanup
@@ -246,6 +247,17 @@ and a `compound_edits` audit record. Manifests of stages sharing that CSV are
 updated: retrieval remains reusable while input hashes invalidate dependent
 analyses. Table queries use streaming reads and pagination; the 3D representation
 generates an RDKit conformer rendered on a local Flet canvas.
+
+`data_access.QueryService` addresses tables by catalog occurrence or by
+scientific entity, rather than by run, stage and file. It reads no CSV: it
+translates the logical address to the reader the interface already uses for the
+stage (`DockingResults`, `CompoundTables` or `ResultTables`) and adds column
+projection, exact batch lookup and a cursor pinned to the content version, which
+reports a change between pages instead of absorbing it. `locate` is the only
+place that knows the physical address. CSV stays authoritative, and
+`ResultIndex` stays restricted to tables of 512 KiB or more
+([ADR-006](adr/0006-analytical-dataset-storage.md),
+[ADR-007](adr/0007-unified-data-access.md)).
 
 This is a **local Linux backend**, suited to the existing scientific stack and
 the desktop Flet interface or Flet served by a Python backend. SQLite, subprocesses

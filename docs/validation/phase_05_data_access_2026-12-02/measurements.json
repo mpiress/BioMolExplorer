@@ -1,0 +1,317 @@
+{
+ "elapsed_seconds": 11366.821079161004,
+ "generated_unix": 1796318158.7935808,
+ "projects": {
+  "large": {
+   "baseline": {
+    "indexed_content_lookup_x50": 0.0016643649996694876,
+    "indexed_entity_lookup_x50": 0.0032451939996462897,
+    "indexed_stage_artifacts": 0.016007758999876387
+   },
+   "copy": {
+    "csv_bytes": 260445347,
+    "csv_copied": 3771,
+    "csv_missing": 0
+   },
+   "elapsed_seconds": 11366.820198912996,
+   "equivalence": {
+    "by_reader": {
+     "CompoundTables": 12,
+     "DockingResults": 5,
+     "ResultTables": 3737
+    },
+    "indexed_tables": 54,
+    "mismatches": [],
+    "not_exposed": 17,
+    "pages": 19264,
+    "source_mismatches": [],
+    "tables": 3754
+   },
+   "equivalence_seconds": 11309.837293755998,
+   "latency": {
+    "docking_scores": {
+     "complete": true,
+     "compound": "PUBCHEM9966051",
+     "rows": 6,
+     "seconds": 2.3750934739946388
+    },
+    "in_memory": {
+     "bytes": 502403,
+     "locate_seconds": 0.002253733007819392,
+     "overhead_seconds": 0.0026033409958472475,
+     "reader_seconds": 0.007176066996180452,
+     "service_cold_seconds": 2.337156412002514,
+     "service_seconds": 0.0097794079920277
+    },
+    "indexed": {
+     "bytes": 9268954,
+     "locate_seconds": 0.002277200997923501,
+     "overhead_seconds": 0.002625705994432792,
+     "reader_seconds": 0.008336226004757918,
+     "service_cold_seconds": 2.3695252710022032,
+     "service_seconds": 0.01096193199919071
+    }
+   },
+   "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+   "projection": {
+    "dad6b1f34c0545149cb8cbf45d839c19": {
+     "with_projection_seconds": 0.08508703299594345,
+     "without_projection_seconds": 9.978002037001716
+    }
+   },
+   "query_plans": {
+    "compound_stages": [
+     "SEARCH artifact_instances USING COVERING INDEX artifacts_project_stage (project_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "entity": [
+     "SEARCH artifact_entities USING COVERING INDEX artifact_entities_entity (project_id=? AND entity_type=? AND entity_id=?)"
+    ],
+    "entity_instances": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "locate": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "stage_occurrences": [
+     "SEARCH artifact_instances USING INDEX artifacts_project_stage (project_id=? AND stage_id=? AND indexed_run_id=?)"
+    ]
+   },
+   "reproduce_seconds": 5.418889707005292,
+   "runs": [
+    "dad6b1f34c0545149cb8cbf45d839c19"
+   ]
+  },
+  "medium": {
+   "baseline": {
+    "indexed_content_lookup_x50": 0.0004461570006242255,
+    "indexed_stage_artifacts": 0.00022437200004787883
+   },
+   "copy": {
+    "csv_bytes": 574519157,
+    "csv_copied": 236,
+    "csv_missing": 0
+   },
+   "elapsed_seconds": 46.52964439000061,
+   "equivalence": {
+    "by_reader": {
+     "CompoundTables": 8,
+     "ResultTables": 223
+    },
+    "indexed_tables": 8,
+    "mismatches": [],
+    "not_exposed": 5,
+    "pages": 1179,
+    "source_mismatches": [],
+    "tables": 231
+   },
+   "equivalence_seconds": 44.84176842599845,
+   "latency": {
+    "in_memory": {
+     "bytes": 318272,
+     "locate_seconds": 0.0014268710001488216,
+     "overhead_seconds": 0.0017322839921689592,
+     "reader_seconds": 0.003464539004198741,
+     "service_cold_seconds": 0.039830906003771815,
+     "service_seconds": 0.0051968229963677
+    },
+    "indexed": {
+     "bytes": 40749726,
+     "locate_seconds": 0.0013987060010549612,
+     "overhead_seconds": 0.0018893770029535517,
+     "reader_seconds": 0.004021552995254751,
+     "service_cold_seconds": 0.021848226999281906,
+     "service_seconds": 0.005910929998208303
+    }
+   },
+   "project_id": "44701cb596e04a4ea017b806e7f44994",
+   "projection": {
+    "12ce7fcb309d4fbdbfc9ba2338a1a406": {
+     "with_projection_seconds": 0.002897632999520283,
+     "without_projection_seconds": 0.03299518799758516
+    },
+    "ec8ef590e153465fa8e9647d3af81ec7": {
+     "with_projection_seconds": 0.0029206530016381294,
+     "without_projection_seconds": 0.035788806999335065
+    }
+   },
+   "query_plans": {
+    "compound_stages": [
+     "SEARCH artifact_instances USING COVERING INDEX artifacts_project_stage (project_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "entity": [
+     "SEARCH artifact_entities USING COVERING INDEX artifact_entities_entity (project_id=? AND entity_type=? AND entity_id=?)"
+    ],
+    "entity_instances": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "locate": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "stage_occurrences": [
+     "SEARCH artifact_instances USING INDEX artifacts_project_stage (project_id=? AND stage_id=? AND indexed_run_id=?)"
+    ]
+   },
+   "reproduce_seconds": 0.7436666810026509,
+   "runs": [
+    "ec8ef590e153465fa8e9647d3af81ec7",
+    "12ce7fcb309d4fbdbfc9ba2338a1a406"
+   ]
+  },
+  "medium-history": {
+   "baseline": {
+    "indexed_content_lookup_x50": 0.0008181810007954482,
+    "indexed_stage_artifacts": 0.0003466989992375602
+   },
+   "copy": {
+    "csv_bytes": 76059926,
+    "csv_copied": 240,
+    "csv_missing": 0
+   },
+   "elapsed_seconds": 74.20196844400198,
+   "equivalence": {
+    "by_reader": {
+     "CompoundTables": 7,
+     "ResultTables": 231
+    },
+    "indexed_tables": 4,
+    "mismatches": [],
+    "not_exposed": 2,
+    "pages": 1210,
+    "source_mismatches": [],
+    "tables": 238
+   },
+   "equivalence_seconds": 71.78790854300314,
+   "latency": {
+    "in_memory": {
+     "bytes": 347722,
+     "locate_seconds": 0.001422661000106018,
+     "overhead_seconds": 0.0016303549928124994,
+     "reader_seconds": 0.016340894006134477,
+     "service_cold_seconds": 0.06486662899988005,
+     "service_seconds": 0.017971248998946976
+    },
+    "indexed": {
+     "bytes": 39075559,
+     "locate_seconds": 0.001443790999474004,
+     "overhead_seconds": 0.001722062996122986,
+     "reader_seconds": 0.016976152001006994,
+     "service_cold_seconds": 0.06398322199675022,
+     "service_seconds": 0.01869821499712998
+    }
+   },
+   "project_id": "ba933e6af6dc48ecabc566977d4a9e90",
+   "projection": {
+    "5bf047099d18432babef7044c562959b": {
+     "with_projection_seconds": 0.0024649120023241267,
+     "without_projection_seconds": 0.03290995799761731
+    }
+   },
+   "query_plans": {
+    "compound_stages": [
+     "SEARCH artifact_instances USING COVERING INDEX artifacts_project_stage (project_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "entity": [
+     "SEARCH artifact_entities USING COVERING INDEX artifact_entities_entity (project_id=? AND entity_type=? AND entity_id=?)"
+    ],
+    "entity_instances": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "locate": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "stage_occurrences": [
+     "SEARCH artifact_instances USING INDEX artifacts_project_stage (project_id=? AND stage_id=? AND indexed_run_id=?)"
+    ]
+   },
+   "reproduce_seconds": 0.6489483710029162,
+   "runs": [
+    "5bf047099d18432babef7044c562959b"
+   ]
+  },
+  "small": {
+   "baseline": {
+    "indexed_content_lookup_x50": 0.0003531990005285479,
+    "indexed_stage_artifacts": 0.00029612800062750466
+   },
+   "copy": {
+    "csv_bytes": 50267120,
+    "csv_copied": 135,
+    "csv_missing": 0
+   },
+   "elapsed_seconds": 32.073826600004395,
+   "equivalence": {
+    "by_reader": {
+     "CompoundTables": 10,
+     "ResultTables": 119
+    },
+    "indexed_tables": 5,
+    "mismatches": [],
+    "not_exposed": 6,
+    "pages": 667,
+    "source_mismatches": [],
+    "tables": 129
+   },
+   "equivalence_seconds": 30.468299231004494,
+   "latency": {
+    "in_memory": {
+     "bytes": 377112,
+     "locate_seconds": 0.0014029779995325953,
+     "overhead_seconds": 0.0017189099889947101,
+     "reader_seconds": 0.0034436000059940852,
+     "service_cold_seconds": 0.02208857399818953,
+     "service_seconds": 0.005162509994988795
+    },
+    "indexed": {
+     "bytes": 23303153,
+     "locate_seconds": 0.0014179639983922243,
+     "overhead_seconds": 0.0017545120063005015,
+     "reader_seconds": 0.011504206995596178,
+     "service_cold_seconds": 0.046469803994114045,
+     "service_seconds": 0.01325871900189668
+    }
+   },
+   "project_id": "5187a2bd1e2943e0ad59715ffc0407ee",
+   "projection": {
+    "1f25838a5d82405f92c5596c96cafed8": {
+     "with_projection_seconds": 0.003417394997086376,
+     "without_projection_seconds": 0.037544553000770975
+    }
+   },
+   "query_plans": {
+    "compound_stages": [
+     "SEARCH artifact_instances USING COVERING INDEX artifacts_project_stage (project_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "entity": [
+     "SEARCH artifact_entities USING COVERING INDEX artifact_entities_entity (project_id=? AND entity_type=? AND entity_id=?)"
+    ],
+    "entity_instances": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "locate": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "stage_occurrences": [
+     "SEARCH artifact_instances USING INDEX artifacts_project_stage (project_id=? AND stage_id=? AND indexed_run_id=?)"
+    ]
+   },
+   "reproduce_seconds": 0.6759710780024761,
+   "runs": [
+    "1f25838a5d82405f92c5596c96cafed8"
+   ]
+  }
+ },
+ "repeats": 7,
+ "source_read_only": true
+}
