@@ -279,3 +279,23 @@ Reported in
 | REQ-INT-003 | `IMPLEMENTED` for this phase | A continued run adopts only outputs whose content verifies by hash |
 | REQ-ARCH-004 | `IN_PROGRESS` | Six of the twelve ADRs accepted (ADR-001 to ADR-005, ADR-008) |
 | REQ-TEST-001, REQ-TEST-002, REQ-TEST-003 | `IMPLEMENTED` for this phase | Suite green with 26 new tests, including concurrency and the recovery of an interrupted run |
+
+## Status at the end of PHASE-05
+
+Reported in
+[phase_05_data_access_2026-12-02](../phase_05_data_access_2026-12-02/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-05-01 | `IMPLEMENTED` | `tests/test_data_access.py` (`PathIndependenceTests`); the real-project equivalence runs entirely under another root |
+| AC-05-02 | `IMPLEMENTED` | An indexed page reads 0 bytes of the CSV and decodes 0 rows, measured, with a mutation check |
+| AC-05-03 | `IMPLEMENTED` | Golden equivalence with the readers: 4,352 tables and 22,320 pages on 4 real projects, 0 mismatches |
+| AC-05-04 | `IMPLEMENTED` | Plans of the real catalog use indexes; `R_query` compared with the baseline |
+| AC-05-05 | `IMPLEMENTED` | ADR-006 and ADR-007 accepted in both languages |
+| REQ-API-001, REQ-API-002, REQ-API-003, REQ-API-004, REQ-API-005 | `IMPLEMENTED` | `data_access.QueryService`: logical addressing, the physical address only in `locate`, version-pinned cursor, batch lookup, column projection, authorization on every call, delegation to the existing readers |
+| REQ-CAT-003 | `IMPLEMENTED` | Lookup by entity, content and producer without directory traversal |
+| REQ-CAT-004 | `IMPLEMENTED` for this phase | Plans of the service's catalog queries documented |
+| REQ-CAT-005 | `IN_PROGRESS` | F-02 resolved at the access layer, reading no longer depends on the copies; the writing of `artifact_records` still copies. F-14: `backfill_projections` available, not run on the real workspace |
+| REQ-PERF-002 | `IN_PROGRESS` | `R_query` measured for every project size; the full set is PHASE-08 |
+| REQ-ARCH-004 | `IN_PROGRESS` | Eight of the twelve ADRs accepted (ADR-001 to ADR-008) |
+| REQ-TEST-001, REQ-TEST-002 | `IMPLEMENTED` for this phase | Suite green with 39 new tests |

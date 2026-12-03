@@ -35,6 +35,7 @@ src/
     stage_cache.py    integridade e reaproveitamento incremental de etapas
     result_catalog.py projeções compactas derivadas das execuções autoritativas
     result_index.py   índices SQLite descartáveis para tabelas CSV grandes
+    data_access.py    consultas por ocorrência e por entidade sobre os leitores existentes
     calculation_cache.py checkpoints científicos verificados
     consensus_model.py ECR equilibrado entre alvos, por composto
     structure_sanitation.py saneamento local por papel biológico
@@ -248,6 +249,17 @@ e registro em `compound_edits`. Os manifestos das etapas que compartilham o CSV
 são atualizados: a coleta permanece reaproveitável e os hashes das entradas
 invalidam análises dependentes. Consultas usam leitura incremental e paginação;
 a representação 3D gera um conformero RDKit e renderiza com canvas Flet local.
+
+`data_access.QueryService` endereça tabelas por ocorrência do catálogo ou por
+entidade científica, em vez de execução, etapa e arquivo. Ele não lê CSV: traduz
+o endereço lógico para o leitor que a interface já usa na etapa
+(`DockingResults`, `CompoundTables` ou `ResultTables`) e acrescenta projeção de
+colunas, busca exata em lote e um cursor fixado na versão do conteúdo, que
+reporta uma alteração entre páginas em vez de absorvê-la. `locate` é o único
+ponto que conhece o endereço físico. O CSV continua autoritativo, e o
+`ResultIndex` continua restrito a tabelas de 512 KiB ou mais
+([ADR-006](adr/0006-analytical-dataset-storage.md),
+[ADR-007](adr/0007-unified-data-access.md)).
 
 Esta implementação é um backend **local em Linux**, adequado à pilha científica
 existente e à interface Flet desktop ou servida por um backend Python.

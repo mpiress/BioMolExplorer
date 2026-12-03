@@ -677,5 +677,11 @@
   "{0} differs: published {1}, requested {2}.": "{0} difere: publicado {1}, solicitado {2}.",
   "{0} difere: publicado {1}, solicitado {2}.": "{0} difere: publicado {1}, solicitado {2}.",
   "Run continued from {0} validated blocks.": "Execução continuada a partir de {0} blocos validados.",
-  "Execução continuada a partir de {0} blocos validados.": "Execução continuada a partir de {0} blocos validados."
+  "Execução continuada a partir de {0} blocos validados.": "Execução continuada a partir de {0} blocos validados.",
+  "The table does not contain the requested columns: {0}": "A tabela não contém as colunas pedidas: {0}",
+  "A tabela não contém as colunas pedidas: {0}": "A tabela não contém as colunas pedidas: {0}",
+  "Ask for at most {0} identifiers per call.": "Peça até {0} identificadores por chamada.",
+  "Peça até {0} identificadores por chamada.": "Peça até {0} identificadores por chamada.",
+  "Unknown compound source: {0}": "Fonte de compostos desconhecida: {0}",
+  "Fonte de compostos desconhecida: {0}": "Fonte de compostos desconhecida: {0}"
 }

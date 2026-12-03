@@ -26,8 +26,8 @@ desvios da especificação de referência.
 | ADR-003 | [Estratégia de armazenamento endereçado por conteúdo](adr/0003-content-addressable-storage.md) | PHASE-02 | Aceita |
 | ADR-004 | [Modelo de assinatura do cache computacional](adr/0004-cache-signature-model.md) | PHASE-03 | Aceita |
 | ADR-005 | [Rastreamento de dependências e invalidação](adr/0005-dependency-invalidation.md) | PHASE-04 | Aceita |
-| ADR-006 | Armazenamento de conjuntos de dados analíticos | PHASE-05 | Não iniciado |
-| ADR-007 | Interfaces unificadas de acesso a dados | PHASE-05 | Não iniciado |
+| ADR-006 | [Armazenamento de conjuntos de dados analíticos](adr/0006-analytical-dataset-storage.md) | PHASE-05 | Aceita |
+| ADR-007 | [Interfaces unificadas de acesso a dados](adr/0007-unified-data-access.md) | PHASE-05 | Aceita |
 | ADR-008 | [Publicação transacional e recuperação](adr/0008-transactional-publication.md) | PHASE-02 | Aceita |
 | ADR-009 | Migração de projetos e compatibilidade retroativa | PHASE-07 | Não iniciado |
 | ADR-010 | Ciclo de vida e retenção de artefatos | PHASE-07 | Não iniciado |

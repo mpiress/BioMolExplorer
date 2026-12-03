@@ -53,6 +53,12 @@ class WorkspaceStore:
                 CREATE INDEX IF NOT EXISTS runs_project ON runs(project_id,created);
                 CREATE INDEX IF NOT EXISTS runs_active_project ON runs(project_id)
                     WHERE status IN ('queued','running','awaiting_input');
+                -- Every column of a run but its stages.  created, updated and
+                -- error are stored after the stages JSON, so reading them from
+                -- the row walks the whole JSON (about 100 ms for a 733 MB run).
+                -- Queries name this index with INDEXED BY, since the planner
+                -- otherwise prefers the primary key.
+                CREATE INDEX IF NOT EXISTS runs_metadata ON runs(id,project_id,user_id,status,created,updated,error);
                 CREATE INDEX IF NOT EXISTS assets_project ON assets(project_id);
                 CREATE TABLE IF NOT EXISTS project_locations(project_id TEXT PRIMARY KEY REFERENCES projects(id), path TEXT UNIQUE NOT NULL);
                 CREATE TABLE IF NOT EXISTS pending_deletions(id TEXT PRIMARY KEY, owner TEXT NOT NULL,
@@ -700,7 +706,7 @@ class WorkspaceStore:
     def result_revision(self,token,run_id):
         with self.connect() as db:
             row=db.execute('''SELECT r.project_id,r.status,r.updated,coalesce(v.revision,0) AS revision FROM runs r
-                LEFT JOIN result_read_versions v ON v.run_id=r.id WHERE r.id=?''',(run_id,)).fetchone()
+                INDEXED BY runs_metadata LEFT JOIN result_read_versions v ON v.run_id=r.id WHERE r.id=?''',(run_id,)).fetchone()
         if row is None:raise AccessDenied('Execução não encontrada.')
         project=self.project(token,row['project_id'])
         return row['revision'],row['status'],row['updated'],project['revision']

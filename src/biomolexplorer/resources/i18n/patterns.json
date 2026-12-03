@@ -399,5 +399,8 @@
   "Reuso da execução: {0} de {1} unidades reaproveitadas.": "Run reuse: {0} of {1} units reused.",
   "{0} não está entre os publicados: falta {1}.": "{0} is not among those published: {1} is missing.",
   "{0} difere: publicado {1}, solicitado {2}.": "{0} differs: published {1}, requested {2}.",
-  "Execução continuada a partir de {0} blocos validados.": "Run continued from {0} validated blocks."
+  "Execução continuada a partir de {0} blocos validados.": "Run continued from {0} validated blocks.",
+  "A tabela não contém as colunas pedidas: {0}": "The table does not contain the requested columns: {0}",
+  "Peça até {0} identificadores por chamada.": "Ask for at most {0} identifiers per call.",
+  "Fonte de compostos desconhecida: {0}": "Unknown compound source: {0}"
 }

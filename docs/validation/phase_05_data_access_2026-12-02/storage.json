@@ -1,0 +1,75 @@
+{
+ "generated_unix": 1796246269.1288335,
+ "libraries": {
+  "duckdb": null,
+  "pandas": "2.1.4",
+  "polars": null,
+  "pyarrow": null
+ },
+ "min_index_bytes": 524288,
+ "repeats": 5,
+ "tables": {
+  "large": {
+   "bytes": 10400502,
+   "columns": 139,
+   "deep_page_seconds": 0.0008065620002071228,
+   "first_page_seconds": 0.000889458000074228,
+   "index_build_seconds": 0.48824461499998506,
+   "index_bytes": 29515776,
+   "indexed_today": true,
+   "read_and_sort_whole_seconds": 0.07179065200011792,
+   "rows": 2390,
+   "search_page_seconds": 0.0009578209999290266,
+   "sorted_page_seconds": 0.0009680670000307146
+  },
+  "small": {
+   "bytes": 122067,
+   "columns": 49,
+   "deep_page_seconds": 0.0006273859999055276,
+   "first_page_seconds": 0.0006095259998346592,
+   "index_build_seconds": 0.1831150279999747,
+   "index_bytes": 327680,
+   "indexed_today": false,
+   "read_and_sort_whole_seconds": 0.0006055965000086871,
+   "rows": 30,
+   "search_page_seconds": 0.0006101729998135852,
+   "sorted_page_seconds": 0.0007401519999348238
+  },
+  "threshold": {
+   "bytes": 502427,
+   "columns": 100,
+   "deep_page_seconds": 0.0006538899999668502,
+   "first_page_seconds": 0.000613063999935548,
+   "index_build_seconds": 0.19772361800005456,
+   "index_bytes": 1744896,
+   "indexed_today": false,
+   "read_and_sort_whole_seconds": 0.003498849499919743,
+   "rows": 211,
+   "search_page_seconds": 0.0007047120000152063,
+   "sorted_page_seconds": 0.0007318670000131533
+  },
+  "tiny": {
+   "bytes": 20441,
+   "columns": 49,
+   "deep_page_seconds": 0.00026303300001018215,
+   "first_page_seconds": 0.0002444619999550923,
+   "index_build_seconds": 0.18273076600007698,
+   "index_bytes": 90112,
+   "indexed_today": false,
+   "read_and_sort_whole_seconds": 0.00013303250000262778,
+   "rows": 4,
+   "search_page_seconds": 0.0003555460000370658,
+   "sorted_page_seconds": 0.00031968299981599557
+  }
+ },
+ "threshold": {
+  "above_bytes": 1454052186,
+  "above_files": 463,
+  "below_bytes": 199947556,
+  "below_files": 4570,
+  "build_seconds_each": 0.1831150279999747,
+  "estimated_build_seconds": 836.8356779598844,
+  "estimated_index_bytes": 694404740.7368155,
+  "index_to_source_ratio": 3.4729343765362928
+ }
+}

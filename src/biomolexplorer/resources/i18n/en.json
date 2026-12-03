@@ -3170,5 +3170,16 @@
   "Um bloco do qual este depende está bloqueado.": "A block this one depends on is blocked.",
   "Somente uma execução interrompida pode ser continuada.": "Only an interrupted run can be continued.",
   "A configuração deste bloco mudou desde a última execução concluída.": "The configuration of this block has changed since the last completed run.",
-  "Os blocos sem reaproveitamento devem ser informados como uma lista de identificadores.": "The blocks without reuse must be given as a list of identifiers."
+  "Os blocos sem reaproveitamento devem ser informados como uma lista de identificadores.": "The blocks without reuse must be given as a list of identifiers.",
+  "Informe uma entidade, um conteúdo ou um produtor na consulta.": "Give an entity, a content digest or a producer in the query.",
+  "Cursor de paginação inválido.": "Invalid pagination cursor.",
+  "A direção da linhagem deve ser montante ou jusante.": "The lineage direction must be upstream or downstream.",
+  "A ocorrência não está no catálogo do projeto.": "The occurrence is not in the project catalog.",
+  "A tabela mudou desde a página anterior. Recomece a paginação.": "The table changed since the previous page. Start paging again.",
+  "Informe pelo menos um identificador na busca em lote.": "Give at least one identifier in the batch lookup.",
+  "Os filtros devem ser um dicionário de colunas e valores.": "The filters must be a dictionary of columns and values.",
+  "Informe o composto da consulta.": "Give the compound of the query.",
+  "Com um cursor, a busca, a ordenação e a posição vêm dele.": "With a cursor, the search, the sort and the position come from it.",
+  "O cursor pertence a outra tabela.": "The cursor belongs to another table.",
+  "As colunas pedidas devem ser uma lista de nomes.": "The requested columns must be a list of names."
 }
