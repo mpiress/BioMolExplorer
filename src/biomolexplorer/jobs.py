@@ -192,6 +192,8 @@ class JobManager:
                 environment['BIOMOL_CACHE_DIR'] = str(self.config.cache_dir or self.config.state_dir / 'cache')
                 environment['BIOMOL_REUSE_RESULTS'] = '1' if self.config.reuse_results else '0'
                 environment['BIOMOL_PROGRESS_FILE'] = str(job_dir / 'progress.json')
+                from .checkpoint_ledger import ENV as LEDGER
+                environment[LEDGER] = str(job_dir / 'checkpoints.jsonl')
                 if self.config.resource_dir:
                     environment['BIOMOL_RESOURCE_DIR'] = str(self.config.resource_dir)
                 else:
@@ -224,6 +226,9 @@ class JobManager:
                     self._update(job_id, status='failed', error=error, result=json.dumps({'diagnostic': diagnosis}))
                 else:
                     result = json.loads(response.read_text())
+                    from .checkpoint_ledger import summarize
+                    checkpoints = summarize(environment[LEDGER])
+                    if checkpoints:result['checkpoints'] = checkpoints
                     self._update(job_id, status='succeeded', result=json.dumps(result), error=None)
                     event(get_logger('backend'), 'job.succeeded', 'Scientific job completed', duration_ms=round((time.monotonic()-started)*1000), artifacts=len(result.get('artifacts', [])))
         except Exception as exc:

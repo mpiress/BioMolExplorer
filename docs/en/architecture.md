@@ -44,6 +44,8 @@ src/
     lifecycle.py      dry-run cleanup, protected set and retention
     history_compaction.py verified, streaming compaction of full snapshots
     calculation_cache.py verified scientific checkpoints
+    checkpoint_ledger.py per-unit reuse decisions, with reason, CHR and ACR per module
+    admet_descriptors.py per-molecule ADMET descriptors under the ADR-004 signature
     consensus_model.py compound-level target-balanced ECR
     structure_sanitation.py biological-role-aware execution-local cleanup
     md_residue_support.py coherent protein/PTM profiles and topology checks

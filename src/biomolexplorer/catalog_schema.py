@@ -19,7 +19,7 @@ import time
 # index work and never scientific work.  Raised to 2 when ADR-004 replaced the
 # provisional signature of PHASE-01, and to 3 when ADR-012 added the
 # provenance level of each operation.
-CATALOG_VERSION=3
+CATALOG_VERSION=4
 
 MIGRATIONS=(
     (1,'content objects, operation identity and dependency edges',(
@@ -118,6 +118,17 @@ MIGRATIONS=(
             id TEXT PRIMARY KEY,project_id TEXT,action TEXT NOT NULL,plan_digest TEXT NOT NULL,
             summary TEXT NOT NULL,created REAL NOT NULL,finished REAL)''',
         'CREATE INDEX IF NOT EXISTS lifecycle_actions_project ON lifecycle_actions(project_id,created)',
+    )),
+    (4,'stage signature components',(
+        # The signature components of each stage of each run (ADR-004), so a
+        # recomputation can say which component changed since the last run of
+        # the same block without decoding any run JSON.  Derived from the run
+        # JSON (``cache_components``), like the rest of the catalog.
+        '''CREATE TABLE IF NOT EXISTS stage_signatures(
+            project_id TEXT NOT NULL,run_id TEXT NOT NULL,stage_id TEXT NOT NULL,
+            cache_key TEXT,components TEXT NOT NULL,status TEXT,recorded REAL NOT NULL,
+            PRIMARY KEY(project_id,run_id,stage_id))''',
+        'CREATE INDEX IF NOT EXISTS stage_signatures_stage ON stage_signatures(project_id,stage_id,recorded)',
     )),
 )
 

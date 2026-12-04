@@ -171,7 +171,52 @@ on the first open — index work, never scientific work.
 | One dimension per refusal | `test_receptor_reuse.ReceptorCompatibilityTests`, one test per dimension |
 | The reason for a refused reuse | `test_reuse_decisions`, including the case F-11 counted |
 | CHR and ACR | `test_reuse_decisions.MetricTests` |
+| Stage key unchanged; components, difference and decision; ledger, CHR and ACR per module; fingerprint and ADMET migration | `test_module_signatures` |
 | Scientific validation | `docs/validation/phase_03_receptor_reuse_2026-11-28/README.md`, with real engines |
+
+## PHASE-08 integration
+
+Up to PHASE-08 the receptor and the catalog used the model, but no module
+cache did. The integration works at two levels.
+
+**Stage.** `stage_cache.stage_configuration` builds the configuration that
+`stage_key` always used, and `configuration_key` turns it into the same key,
+byte for byte, so no earlier run loses its reuse. `stage_components` reads that
+configuration into the seven components. Values longer than 160 characters
+become `sha256:<digest>`, runtime packages become `package:<name>` and
+templates `template:<name>`. The components are kept in the run JSON
+(`cache_components`) and derived into the catalog table `stage_signatures`
+(migration 4). When a stage is planned, `pipeline._stage_decision` compares the
+key with the latest recorded signature of the same stage and writes the
+`reuse_decision`: `reused_history`, `reuse_disabled`, `no_candidate`,
+`no_historical_match` or `signature_changed`, the last with the difference (up
+to 20 entries) and the explanation.
+
+**Unit.** Inside a stage, each module keeps its own checkpoints (one
+fingerprint per molecule, one set of ADMET descriptors per molecule). The
+`checkpoint_ledger` records each unit in a JSONL file of the job
+(`BIOMOL_CHECKPOINT_LEDGER`), with the outcome (`reused` or `recomputed`), the
+reason (`no_candidate`, `signature_changed`, `content_changed`,
+`reuse_disabled`), the time and, for up to five units per module, the
+difference. Each line is a single write in append mode, below 3.5 KB, so
+parallel workers do not interleave lines. The job supervisor summarizes the
+file, the run keeps the summary with the stage (`checkpoint_decisions`), and
+`reuse_decisions.summary` reports CHR and ACR per module, separate from the
+stage metrics. The avoided time is estimated from the median of the units that
+computed in the same job; a module whose every unit was reused reports it as
+unknown.
+
+**Modules migrated in this PR.**
+
+| Module | Signed key | Earlier entries |
+| --- | --- | --- |
+| Fingerprints (`molecular_cache`) | `fingerprint`: `kind`, `radius`, `bits`; input: SHA-256 of the canonical SMILES; RDKit; digest of the worker and of the parser | Table `entries`, read, verified by SHA-256 and copied into `signed`; never written |
+| ADMET descriptors (`admet_descriptors`) | `admet_descriptors`: alert catalogs, legacy profile; input: SHA-256 of the SMILES; RDKit; digest of the evaluator and of `calculate` | Key of the earlier recipe recomputed for the wrapper of each release that wrote it (`LEGACY_WRAPPERS`) and copied under the signature |
+| Similarity and graphs | Stage components | No unit cache |
+
+The earlier ADMET recipe used the digest of the whole wrapper file, so any edit
+to it discarded every entry. The digest is now that of the calculation
+function, and an edit unrelated to the calculation invalidates nothing.
 
 ## Deviations from the reference specification
 

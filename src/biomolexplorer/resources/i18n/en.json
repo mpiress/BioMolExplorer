@@ -3205,5 +3205,10 @@
   "Os hashes dos arquivos publicados não foram registrados.": "The hashes of the published files were not recorded.",
   "A versão do software que produziu o resultado não foi registrada.": "The version of the software that produced the result was not recorded.",
   "As entradas foram registradas só por caminho, sem hash.": "The inputs were recorded by path only, without a hash.",
-  "Um resultado anterior corresponde à solicitação, mas a sua proveniência é insuficiente para reaproveitá-lo automaticamente.": "An earlier result matches the request, but its provenance is insufficient to reuse it automatically."
+  "Um resultado anterior corresponde à solicitação, mas a sua proveniência é insuficiente para reaproveitá-lo automaticamente.": "An earlier result matches the request, but its provenance is insufficient to reuse it automatically.",
+  "Nenhum checkpoint tem a assinatura desta unidade.": "No checkpoint has the signature of this unit.",
+  "Existe um checkpoint desta unidade com outra assinatura; a diferença indica quais componentes.": "A checkpoint of this unit exists with another signature; the difference names the components.",
+  "Existe um checkpoint com esta assinatura, mas o seu conteúdo não confere com o hash registrado.": "A checkpoint with this signature exists, but its content does not match the recorded hash.",
+  "A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.": "The signature changed since this block last ran; the difference names the components.",
+  "Reaproveitado de um checkpoint verificado.": "Reused from a verified checkpoint."
 }
