@@ -31,7 +31,7 @@ deviations from the reference specification.
 | ADR-008 | [Transactional publication and recovery](adr/0008-transactional-publication.md) | PHASE-02 | Accepted |
 | ADR-009 | Project migration and backward compatibility | PHASE-07 | Not started |
 | ADR-010 | Artifact lifecycle and retention | PHASE-07 | Not started |
-| ADR-011 | Visualization data retrieval | PHASE-06 | Not started |
+| ADR-011 | [Visualization data retrieval](adr/0011-visualization-data-retrieval.md) | PHASE-06 | Accepted |
 | ADR-012 | Scientific metadata authority and provenance | PHASE-07 | Not started |
 
 ## Starting evidence

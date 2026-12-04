@@ -5,6 +5,7 @@ version. It never certifies that an old experiment used the current algorithm.
 """
 import copy
 import json
+import threading
 from collections import Counter
 from pathlib import Path
 
@@ -18,10 +19,38 @@ from .paths import within
 # one run share few directories; resolving each full path walked (lstat) every
 # component of every file. ``verify`` clears it, so nothing outlives one check.
 _PARENTS={}
+# Within one catalog() pass the same file is verified as a stage output and
+# again as an input of every consumer; resolving and hashing it once per pass
+# removes most of the stat/lstat calls of opening the results tab.  Like
+# _PARENTS, these assume the files do not change during one check, and they
+# are cleared when it ends.  They belong to the thread running the pass, so a
+# verification on another thread (the pipeline) never reads them.
+_LOCAL=threading.local()
+
+
+def _pass():
+    state=getattr(_LOCAL,'state',None)
+    if state is None:state=_LOCAL.state=dict(depth=0,resolved={},digests={})
+    return state
+
+
+def _clear():
+    state=_pass()
+    if not state['depth']:_PARENTS.clear();state['resolved'].clear();state['digests'].clear()
+
+
+def _digest(path):
+    state=_pass()
+    if not state['depth']:return input_digest(path)
+    key=str(path);digests=state['digests']
+    if key not in digests:digests[key]=input_digest(path)
+    return digests[key]
 
 
 def _resolve(path):
     """``Path(path).resolve()``, resolving each parent directory only once."""
+    key=str(path);state=_pass()
+    if key in state['resolved']:return state['resolved'][key]
     path=Path(path)
     if path.name in ('','.','..'):return path.resolve()
     parent=_PARENTS.get(path.parent)
@@ -29,7 +58,9 @@ def _resolve(path):
         if len(_PARENTS)>=4096:_PARENTS.clear()
         parent=_PARENTS[path.parent]=path.parent.resolve()
     target=parent/path.name
-    return target.resolve() if target.is_symlink() else target
+    target=target.resolve() if target.is_symlink() else target
+    if state['depth']:state['resolved'][key]=target
+    return target
 
 
 def _scoped(root,path):
@@ -58,7 +89,7 @@ def artifact_integrity(store,pid,entry,*,include_batches=False,root=None):
             if not within(target,root):return False
             resolved.append(target)
         if not include_batches and set(manifest)!={str(path) for path in resolved}:return False
-        return all(input_digest(path)==manifest.get(str(path)) for path in resolved)
+        return all(_digest(path)==manifest.get(str(path)) for path in resolved)
     except (OSError,ValueError):return False
 
 
@@ -111,7 +142,7 @@ def equivalent(stage,previous):
 
 def verify(store,pid,stage,entry,snapshot,results):
     """Prove request, exact files, original inputs and current source equivalence."""
-    _PARENTS.clear()
+    _clear()
     try:
         if not equivalent(stage,entry.get('configuration',{})):return False
         root=store.project_dir(pid).resolve()
@@ -130,10 +161,10 @@ def verify(store,pid,stage,entry,snapshot,results):
                 return all(str(_resolve(p)) in indexed for paths in unit.get('input_files',{}).values() for p in paths)
             hashes=_input_hashes(unit)
             for field,paths in unit.get('input_files',{}).items():
-                actual=Counter(input_digest(_scoped(root,p)) for p in paths)
+                actual=Counter(_digest(_scoped(root,p)) for p in paths)
                 if field in hashes:
                     if actual!=hashes[field]:return False
-                elif any(expected.get(str(_resolve(p)))!=input_digest(_scoped(root,p)) for p in paths):return False
+                elif any(expected.get(str(_resolve(p)))!=_digest(_scoped(root,p)) for p in paths):return False
             return True
         if not original_inputs(entry):return False
         asset_ids=asset_references(stage)
@@ -155,7 +186,7 @@ def verify(store,pid,stage,entry,snapshot,results):
             asset_path=str(_scoped(root,row).resolve())
             sha=entry.get('source_manifest',{}).get(asset)
             if sha is not None:
-                if sha!=input_digest(asset_path):return False
+                if sha!=_digest(asset_path):return False
             elif asset_path not in {str(_resolve(p)) for paths in entry.get('input_files',{}).values() for p in paths}:return False
         represented=set()
         for group in stage.get('bindings',{}).values():
@@ -170,10 +201,10 @@ def verify(store,pid,stage,entry,snapshot,results):
                 if ref.get('selector','auto')!='auto':
                     previous_file=validate_reference(ref,old_files);current_file=validate_reference(ref,new_files)
                     sha=old.get('artifact_manifest',{}).get(str(_resolve(previous_file)))
-                    if not sha or input_digest(_scoped(root,current_file))!=sha:return False
+                    if not sha or _digest(_scoped(root,current_file))!=sha:return False
                 else:
                     original=Counter((locator(owner,p),old.get('artifact_manifest',{}).get(str(_resolve(p)))) for p in old_files)
-                    current=Counter((locator(owner,p),input_digest(_scoped(root,p))) for p in new_files)
+                    current=Counter((locator(owner,p),_digest(_scoped(root,p))) for p in new_files)
                     if any(sha is None for _,sha in original) or original!=current:return False
         # Direct paths need original per-file evidence, not only a path string.
         from .catalog import PATH_FIELDS
@@ -183,12 +214,12 @@ def verify(store,pid,stage,entry,snapshot,results):
             direct=_scoped(root,value)
             from .stage_cache import path_manifest
             actual=Counter(path_manifest(direct).values())
-            recorded=Counter(input_digest(_scoped(root,p)) for p in entry.get('input_files',{}).get(field,[])) or selected_hashes.get(field)
+            recorded=Counter(_digest(_scoped(root,p)) for p in entry.get('input_files',{}).get(field,[])) or selected_hashes.get(field)
             if recorded is None or actual!=recorded:return False
         for owner in dependencies(stage)-represented:
             old=prior.get(owner,{})
             original={str(_resolve(p)):sha for p,sha in old.get('artifact_manifest',{}).items()}
-            if not original or Counter(original.values())!=Counter(input_digest(_scoped(root,p)) for p in results.get(owner,[])):return False
+            if not original or Counter(original.values())!=Counter(_digest(_scoped(root,p)) for p in results.get(owner,[])):return False
     except (OSError,ValueError,KeyError,TypeError,AttributeError):return False
     return True
 
@@ -233,6 +264,13 @@ def histories(store,pid,*,include_active=False,compact=False):
 
 def catalog(store,pid,pipeline,*,include_checkpoints=False,compact=False):
     """Current block results, optionally collecting verified completed checkpoints."""
+    state=_pass();state['depth']+=1
+    try:return _catalog(store,pid,pipeline,include_checkpoints=include_checkpoints,compact=compact)
+    finally:
+        state['depth']-=1;_clear()
+
+
+def _catalog(store,pid,pipeline,*,include_checkpoints=False,compact=False):
     by_id={s['id']:s for s in pipeline};pending={s['id']:dependencies(s) for s in pipeline};order=[]
     while pending:
         ready=[identifier for identifier,owners in pending.items() if owners<=set(order)]
@@ -305,7 +343,7 @@ def _hydrate(store,run_id,entry):
 
 def compatible_configuration(stage,entry,snapshot,results):
     """Restore a prior confirmed selector only when its entire source is unchanged."""
-    _PARENTS.clear()
+    _clear()
     from .pipeline import PipelineService
     previous=entry.get('configuration',{})
     if previous.get('operation')!=stage.get('operation'):return None
@@ -321,7 +359,7 @@ def compatible_configuration(stage,entry,snapshot,results):
             for ref in refs:
                 owner=ref['stage'];original=prior.get(owner,{})
                 expected=Counter((locator(owner,p),original.get('artifact_manifest',{}).get(str(_resolve(p)))) for p in original.get('artifacts',[]))
-                actual=Counter((locator(owner,p),input_digest(p)) for p in results.get(owner,[]))
+                actual=Counter((locator(owner,p),_digest(p)) for p in results.get(owner,[]))
                 if not expected or any(sha is None for _,sha in expected) or expected!=actual:return None
     except (OSError,ValueError,KeyError,TypeError):return None
     return configuration

@@ -36,6 +36,7 @@ src/
     result_catalog.py projeções compactas derivadas das execuções autoritativas
     result_index.py   índices SQLite descartáveis para tabelas CSV grandes
     data_access.py    consultas por ocorrência e por entidade sobre os leitores existentes
+    view_cache.py     cache descartável de visualizações derivadas
     calculation_cache.py checkpoints científicos verificados
     consensus_model.py ECR equilibrado entre alvos, por composto
     structure_sanitation.py saneamento local por papel biológico
@@ -260,6 +261,16 @@ ponto que conhece o endereço físico. O CSV continua autoritativo, e o
 `ResultIndex` continua restrito a tabelas de 512 KiB ou mais
 ([ADR-006](adr/0006-analytical-dataset-storage.md),
 [ADR-007](adr/0007-unified-data-access.md)).
+
+Os painéis de resultados leem pelos mesmos leitores. A origem de cada arquivo é
+nomeada em lote, uma vez por listagem; uma execução recém-decodificada é
+projetada sem cópia profunda; a verificação de reuso da aba de resultados lê
+cada arquivo uma vez por abertura. `QueryService` também serve grafos e pares de
+dinâmica molecular por ocorrência. Imagens derivadas (EGG do ADMET, relatório do
+grafo) ficam em `view_cache.ViewCache`, sob `.biomolexplorer/cache/views`,
+com chave pelo SHA-256 das fontes, pelos parâmetros, pela versão do renderizador
+e pelas revisões da execução e do projeto. Uma entrada corrompida é refeita
+([ADR-011](adr/0011-visualization-data-retrieval.md)).
 
 Esta implementação é um backend **local em Linux**, adequado à pilha científica
 existente e à interface Flet desktop ou servida por um backend Python.

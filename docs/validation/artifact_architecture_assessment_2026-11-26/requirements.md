@@ -299,3 +299,22 @@ Reported in
 | REQ-PERF-002 | `IN_PROGRESS` | `R_query` measured for every project size; the full set is PHASE-08 |
 | REQ-ARCH-004 | `IN_PROGRESS` | Eight of the twelve ADRs accepted (ADR-001 to ADR-008) |
 | REQ-TEST-001, REQ-TEST-002 | `IMPLEMENTED` for this phase | Suite green with 39 new tests |
+
+## Status at the end of PHASE-06
+
+Reported in
+[phase_06_visualization_2026-12-03](../phase_06_visualization_2026-12-03/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-06-01 | `IMPLEMENTED` | `scripts/benchmark_dashboards.py` before and after on the four reference projects, first call and warm median with standard deviation |
+| AC-06-02 | `IMPLEMENTED` | Golden comparison of the old and new code on the large project: every file listing (22 views, up to 15,258 files) and the tables, scenes, models, images and MD pairs, identical |
+| AC-06-03 | `IMPLEMENTED` | No `rglob`, `glob` or `os.walk` in routine dashboard operations, by test (`VisualizationQueryTests`) and by measurement; the remaining scans list user-typed folders or installed software |
+| AC-06-04 | `IMPLEMENTED` | ADR-011 accepted in both languages |
+| REQ-VIS-001 | `IMPLEMENTED` | Priority dashboards chosen by measurement (ADR-011); graph and MD by occurrence in `QueryService`; the results screen keeps physical addressing (deviation recorded in ADR-011) |
+| REQ-VIS-002 | `IMPLEMENTED` | Scenes load one pose or structure on request; no prefetch, measured unnecessary |
+| REQ-VIS-003 | `IMPLEMENTED` | Tables sorted, searched and filtered by the PHASE-05 data layer; unchanged |
+| REQ-VIS-004 | `IMPLEMENTED` | `view_cache.ViewCache`: key by source SHA-256, parameters, renderer version and run/project revision; rebuild after corruption |
+| REQ-PERF-005 | `IMPLEMENTED` | Measured on real projects (report) |
+| REQ-TEST-005 | `IMPLEMENTED` for this phase | Golden comparison above |
+| REQ-ARCH-004 | `IN_PROGRESS` | Nine of the twelve ADRs accepted (ADR-001 to ADR-008, ADR-011) |

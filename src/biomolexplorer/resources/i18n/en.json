@@ -3181,5 +3181,7 @@
   "Informe o composto da consulta.": "Give the compound of the query.",
   "Com um cursor, a busca, a ordenação e a posição vêm dele.": "With a cursor, the search, the sort and the position come from it.",
   "O cursor pertence a outra tabela.": "The cursor belongs to another table.",
-  "As colunas pedidas devem ser uma lista de nomes.": "The requested columns must be a list of names."
+  "As colunas pedidas devem ser uma lista de nomes.": "The requested columns must be a list of names.",
+  "A ocorrência não pertence a este tipo de resultado.": "The occurrence does not belong to this kind of result.",
+  "A visualização em cache deve ser binária.": "A cached visualization must be binary."
 }

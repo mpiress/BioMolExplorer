@@ -641,7 +641,7 @@ class WorkspaceStore:
         project=self.project(token, project_id)
         from .result_visibility import project_run
         with self.connect() as db:
-            return [project_run(self._run_row(row),project['pipeline']) for row in db.execute('SELECT * FROM runs WHERE project_id=? ORDER BY created DESC LIMIT 100', (project_id,))]
+            return [project_run(self._run_row(row),project['pipeline'],fresh=True) for row in db.execute('SELECT * FROM runs WHERE project_id=? ORDER BY created DESC LIMIT 100', (project_id,))]
 
     def has_active_run(self,token,project_id,statuses=('queued','running','awaiting_input')):
         """Status-only check; never loads run stage JSON (hundreds of MB per run)."""
@@ -661,7 +661,7 @@ class WorkspaceStore:
         run=read_run(self,run_id)
         if run is None or run['project_id']!=owner['project_id']:raise AccessDenied('Execução não encontrada.')
         project=self.project(token,owner['project_id'])
-        return project_run(run,project['pipeline'])
+        return project_run(run,project['pipeline'],fresh=True)
 
     def list_result_runs(self,token,project_id,*,limit=20):
         if type(limit) is not int or not 1<=limit<=100:raise ValueError('Limite de execuções inválido.')
@@ -684,7 +684,7 @@ class WorkspaceStore:
         project=self.project(token,row['project_id'])
         from .result_catalog import read_proofs
         from .result_visibility import project_run
-        return project_run(dict(row,id=run_id,stages=read_proofs(self,run_id) or []),project['pipeline'])
+        return project_run(dict(row,id=run_id,stages=read_proofs(self,run_id) or []),project['pipeline'],fresh=True)
 
     def list_review_runs(self,token,project_id,*,limit=100):
         """Block states of the recent executions, without their file descriptors.
@@ -700,7 +700,7 @@ class WorkspaceStore:
         with self.connect() as db:
             rows=[dict(row) for row in db.execute('''SELECT id,user_id,status,created,updated,error FROM runs
                 WHERE project_id=? ORDER BY created DESC LIMIT ?''',(project_id,limit))]
-        return [project_run(dict(row,project_id=project_id,stages=read_proofs(self,row['id']) or []),project['pipeline'])
+        return [project_run(dict(row,project_id=project_id,stages=read_proofs(self,row['id']) or []),project['pipeline'],fresh=True)
                 for row in rows]
 
     def result_revision(self,token,run_id):
@@ -724,4 +724,4 @@ class WorkspaceStore:
             raise AccessDenied('Execução não encontrada.')
         project=self.project(token, row['project_id'])
         from .result_visibility import project_run
-        return project_run(self._run_row(row),project['pipeline'])
+        return project_run(self._run_row(row),project['pipeline'],fresh=True)

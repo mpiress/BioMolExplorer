@@ -32,11 +32,18 @@ def retained(current,previous):
     return True
 
 
-def project_run(run,pipeline):
-    """Hide removed inputs and their derived outputs; archives remain immutable."""
+def project_run(run,pipeline,*,fresh=False):
+    """Hide removed inputs and their derived outputs; archives remain immutable.
+
+    The projection only replaces top-level fields of each stage (artifacts,
+    batches, artifact_records, results_stale).  ``fresh=True`` declares that
+    the caller just decoded ``run`` and keeps no other reference to it, so a
+    shallow copy of each stage replaces the deep copy, which took 2.5 s of
+    every dashboard request on a 675 MB execution.
+    """
     if run['status'] in ('queued','running','awaiting_input'):return run
     original_files={item['id']:set(item.get('artifacts',[])) for item in run['stages']}
-    run=copy.deepcopy(run);current={s['id']:s for s in pipeline};removed=set()
+    run=dict(run,stages=[dict(item) for item in run['stages']]) if fresh else copy.deepcopy(run);current={s['id']:s for s in pipeline};removed=set()
     for item in run['stages']:
         stage=current.get(item['id']);previous=item.get('configuration')
         if not previous:continue

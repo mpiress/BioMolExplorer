@@ -84,8 +84,7 @@ def prepare_selection_data(store,token,run,pending,assets):
         if item['status']!='succeeded':continue
         data['records'][item['id']]=artifact_records(item,run.get('id'))
         data['outputs'][item['id']]=produced_files(item)
-        for record in data['records'][item['id']]:
-            data['origins'].describe(record['path'],item['id'],run.get('id'))
+        data['origins'].describe_many([record['path'] for record in data['records'][item['id']]],item['id'],run.get('id'))
         if operation=='redocking':
             from biomolexplorer.redocking_config import metadata_records
             data['metadata'][item['id']]=metadata_records(item.get('artifacts',[]))

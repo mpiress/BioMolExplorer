@@ -176,7 +176,12 @@ def report_png(model):
     from matplotlib.ticker import MaxNLocator
     graph=nx.Graph();graph.add_nodes_from(n['id'] for n in model['nodes'])
     graph.add_edges_from((e['source'],e['target']) for e in model['edges'])
-    mcc=graph.subgraph(model['mcc']);degrees=dict(mcc.degree())
+    # A subgraph view iterates its node filter (a set) when it is smaller than
+    # the graph, so the drawing order of overlapping nodes changed with the
+    # hash seed. An explicit graph in the model's order renders identically.
+    wanted=set(model['mcc']);order=[n for n in graph if n in wanted]
+    mcc=nx.Graph();mcc.add_nodes_from(order)
+    mcc.add_edges_from((u,v) for u,v in graph.edges(order) if u in wanted and v in wanted);degrees=dict(mcc.degree())
     fig=Figure(figsize=(13,11),facecolor='#F8FAFD');FigureCanvasAgg(fig)
     fig.subplots_adjust(left=.07,right=.96,bottom=.07,top=.88)
     grid=fig.add_gridspec(3,6,height_ratios=[1.65,1,1],hspace=.55,wspace=1.05)

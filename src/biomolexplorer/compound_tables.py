@@ -109,8 +109,7 @@ class CompoundTables:
         result=annotate_files(stage,result,run_id)
         from .result_origins import ResultOrigins
         origins=ResultOrigins(run['stages'],run_id)
-        for item in result:
-            info=origins.describe(item['path'],stage_id,run_id)
+        for item,info in zip(result,origins.describe_many([item['path'] for item in result],stage_id,run_id)):
             item.update(public_name=info['public_name'],display_name=info['public_name'],label=info['public_name'],naming=info['naming'])
         return result
 

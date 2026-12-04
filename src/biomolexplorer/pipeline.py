@@ -1919,7 +1919,7 @@ class PipelineService:
             from .result_visibility import project_run
             with self.store.connect() as db:
                 ids=db.execute('SELECT id,status FROM runs WHERE project_id=? ORDER BY created DESC LIMIT 100',(project_id,)).fetchall()
-            runs=(project_run(dict(id=rid,status=status,stages=read_proofs(self.store,rid) or []),project['pipeline']) for rid,status in ids)
+            runs=(project_run(dict(id=rid,status=status,stages=read_proofs(self.store,rid) or []),project['pipeline'],fresh=True) for rid,status in ids)
         else:runs=self.store.list_runs(token,project_id)
         for run in runs:
             for item in run['stages']:

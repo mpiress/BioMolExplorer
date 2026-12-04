@@ -31,7 +31,7 @@ desvios da especificação de referência.
 | ADR-008 | [Publicação transacional e recuperação](adr/0008-transactional-publication.md) | PHASE-02 | Aceita |
 | ADR-009 | Migração de projetos e compatibilidade retroativa | PHASE-07 | Não iniciado |
 | ADR-010 | Ciclo de vida e retenção de artefatos | PHASE-07 | Não iniciado |
-| ADR-011 | Recuperação de dados para visualização | PHASE-06 | Não iniciado |
+| ADR-011 | [Recuperação de dados para visualização](adr/0011-visualization-data-retrieval.md) | PHASE-06 | Aceita |
 | ADR-012 | Autoridade dos metadados científicos e procedência | PHASE-07 | Não iniciado |
 
 ## Evidência de partida
