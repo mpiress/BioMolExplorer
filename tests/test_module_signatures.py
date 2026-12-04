@@ -246,3 +246,137 @@ class PipelineDecisionTests(unittest.TestCase):
 
 if __name__=='__main__':
     unittest.main()
+
+
+import test_ligand_preparation_performance as preparation_harness
+
+
+class LigandPreparationCheckpointTests(unittest.TestCase):
+    """The ligand cache keeps its key and records each compound with a reason."""
+    _harness=preparation_harness.PreparationPerformanceTests
+    PDBQT,MOL2,_run=_harness.PDBQT,_harness.MOL2,_harness._run
+    convert=staticmethod(_harness.convert)
+    prepare,write,run_batch=_harness.prepare,_harness.write,_harness.run_batch
+
+    def setUp(self):
+        self._harness.setUp(self)
+        self.ledger=self.root/'checkpoints.jsonl'
+        self.stack.enter_context(patch.dict(os.environ,{checkpoint_ledger.ENV:str(self.ledger)}))
+
+    def decisions(self):
+        entries=[entry for entry in ledger(self.ledger) if entry['namespace']=='ligand_preparation']
+        self.ledger.unlink(missing_ok=True)
+        return sorted((entry['subject'],entry['outcome'],entry['reason']) for entry in entries),entries
+
+    def test_the_key_is_the_one_earlier_releases_computed(self):
+        from biomolexplorer.ligand_cache import LigandCache
+        cache=LigandCache(self.root/'out')
+        options=dict(charge_type='gas',minimize=True)
+        request=dict(version=1,code='A',structure=dict(smiles='CCO'),options=options,ph=7.4,
+                     engines='shared-mol2-v1',software=cache.identity)
+        expected=hashlib.sha256(json.dumps(request,sort_keys=True,allow_nan=False).encode()).hexdigest()
+        row=dict(molecule_chembl_id='A',canonical_smiles='CCO')
+        self.assertEqual(cache.shared_key(row,self.dataset,options,7.4),expected)
+        self.assertEqual(cache.components(row,self.dataset,options,7.4)['inputs'],dict(code='A',smiles='CCO'))
+
+    def test_each_compound_is_recorded_and_a_charge_change_is_explained(self):
+        self.run_batch('first')
+        self.assertEqual(self.decisions()[0],[('A','recomputed','no_candidate'),('B','recomputed','no_candidate')])
+        self.run_batch('second')
+        self.assertEqual(self.decisions()[0],[('A','reused','reused'),('B','reused','reused')])
+        self.run_batch('charge',config={'ligand':{'charge_type':'am1'}})
+        summary,entries=self.decisions()
+        self.assertEqual(summary,[('A','recomputed','signature_changed'),('B','recomputed','signature_changed')])
+        self.assertEqual({(d['component'],d['field']) for d in entries[0]['difference']},{('parameters','options')})
+        self.assertEqual(self.runner.call_count,4)
+
+    def test_entries_without_components_are_reused_and_then_explain_later_misses(self):
+        self.run_batch('first');self.decisions()
+        # An entry published by an earlier release: no components, no index.
+        import shutil
+        shutil.rmtree(self.cache/'.subjects')
+        for manifest in self.cache.glob('*/manifest.json'):
+            value=json.loads(manifest.read_text());value.pop('components');manifest.write_text(json.dumps(value))
+        self.run_batch('second')
+        self.assertEqual({outcome for _,outcome,_ in self.decisions()[0]},{'reused'})
+        self.run_batch('ph',ph=6.5)
+        summary,entries=self.decisions()
+        self.assertEqual({reason for _,_,reason in summary},{'signature_changed'})
+        self.assertEqual([(d['component'],d['field'],d['available'],d['requested']) for d in entries[0]['difference']],
+                         [('parameters','ph',7.4,6.5)])
+
+    def test_a_damaged_entry_is_recomputed_and_says_so(self):
+        self.run_batch('first');self.decisions()
+        for path in self.cache.glob('*/ligand.*'):path.write_text('damaged')
+        self.run_batch('second')
+        self.assertEqual({reason for _,_,reason in self.decisions()[0]},{'content_changed'})
+
+
+class ReceptorPreparationCheckpointTests(unittest.TestCase):
+    def setUp(self):
+        self.folder=tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
+        self.root=Path(self.folder.name);self.ledger=self.root/'checkpoints.jsonl'
+        environment=patch.dict(os.environ,{'BIOMOL_CACHE_DIR':str(self.root/'cache'),'BIOMOL_REUSE_RESULTS':'1',
+                                           checkpoint_ledger.ENV:str(self.ledger)})
+        environment.start();self.addCleanup(environment.stop)
+        self.source=self.root/'1ABC.pdb';self.source.write_text('END\n')
+        self.prepared=self.root/'prepared';self.prepared.mkdir()
+        self.record=['1ABC','LIG',1,'A']
+
+    def prepare(self,key):
+        from biomolexplorer import preparation_cache
+        for suffix in ('.dockprep.mol2','.noH.pdb'):(self.prepared/('1ABC_A'+suffix)).write_text('receptor '+suffix)
+        preparation_cache.publish(key,self.prepared,'1ABC_A')
+
+    def test_reuse_and_a_ph_change_are_recorded_and_explained(self):
+        from biomolexplorer import preparation_cache
+        key=preparation_cache.receptor_key(self.source,self.record,{},7.4)
+        self.assertFalse(preparation_cache.restore(key,self.prepared,'1ABC_A'))
+        self.prepare(key)
+        self.assertTrue(preparation_cache.restore(key,self.prepared,'1ABC_A'))
+        changed=preparation_cache.receptor_key(self.source,self.record,{},6.5)
+        self.assertFalse(preparation_cache.restore(changed,self.prepared,'1ABC_A'))
+        self.prepare(changed)
+        entries=ledger(self.ledger)
+        self.assertEqual([(e['namespace'],e['outcome'],e['reason'],e['subject']) for e in entries],
+            [('receptor_preparation','recomputed','no_candidate','1ABC_A'),('receptor_preparation','reused','reused','1ABC_A'),
+             ('receptor_preparation','recomputed','signature_changed','1ABC_A')])
+        self.assertEqual([(d['component'],d['field'],d['available'],d['requested']) for d in entries[2]['difference']],
+                         [('parameters','ph',7.4,6.5)])
+        # Receptors are prepared in one Chimera session; the time is not guessed.
+        self.assertIsNone(checkpoint_ledger.summarize(self.ledger)['receptor_preparation']['avoided_seconds'])
+
+
+class StructurePreparationCheckpointTests(unittest.TestCase):
+    def setUp(self):
+        self.folder=tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
+        self.root=Path(self.folder.name);self.ledger=self.root/'checkpoints.jsonl'
+        environment=patch.dict(os.environ,{checkpoint_ledger.ENV:str(self.ledger)})
+        environment.start();self.addCleanup(environment.stop)
+        self.source=self.root/'source';self.source.mkdir();(self.source/'1ABC.pdb').write_text('END\n')
+        self.prepared=self.root/'prepared';self.prepared.mkdir()
+        self.record=['1ABC','LIG',1,'A']
+
+    def run_preparation(self,ph):
+        import pandas as pd
+        from biomolexplorer.structure_cache import StructureCache
+        cache=StructureCache(self.source,self.prepared,{},'gas',ph)
+        ready=cache.restore(self.record)
+        if not all(ready):
+            for name in ('1ABC_A.dockprep.pdb','1ABC_LIG_1A.dockprep.mol2'):(self.prepared/name).write_text(name)
+            pd.DataFrame({'1ABC_LIG_1A':[1.0,2.0,3.0]}).to_csv(self.prepared/'centers.csv',index=False)
+            cache.remember(self.record)
+        return ready
+
+    def test_receptor_and_reference_ligand_are_recorded_and_a_ph_change_is_explained(self):
+        self.assertEqual(self.run_preparation(7.4),(False,False))
+        self.assertEqual(self.run_preparation(7.4),(True,True))
+        self.assertEqual(self.run_preparation(6.5),(False,False))
+        entries=ledger(self.ledger)
+        self.assertEqual([(e['subject'],e['outcome'],e['reason']) for e in entries],
+            [('1ABC_A','recomputed','no_candidate'),('1ABC|LIG|1|A','recomputed','no_candidate'),
+             ('1ABC_A','reused','reused'),('1ABC|LIG|1|A','reused','reused'),
+             ('1ABC_A','recomputed','signature_changed'),('1ABC|LIG|1|A','recomputed','signature_changed')])
+        self.assertEqual([(d['component'],d['field']) for d in entries[4]['difference']],[('parameters','ph')])
+        # The reference ligand's key includes the receptor key: that is the input that changed.
+        self.assertEqual([(d['component'],d['field']) for d in entries[5]['difference']],[('inputs','receptor')])

@@ -116,3 +116,48 @@ def merge(first,second):
         current['reasons']=reasons
         current['examples']=((current.get('examples') or [])+(value.get('examples') or []))[:EXAMPLES]
     return merged
+
+
+class SubjectIndex:
+    """The components a file-based cache last recorded for each subject.
+
+    ``CalculationCache.explain`` answers why a unit missed from its own
+    tables.  The preparation caches keep their entries as directories keyed
+    by a hash, which cannot say whether the same compound or receptor was
+    prepared under other settings.  This index keeps, per subject, the
+    components of its latest entry in ``<root>/.subjects``, so a miss names
+    the component that changed.  It is derived and disposable: losing it only
+    turns ``signature_changed`` into ``no_candidate``.
+    """
+
+    def __init__(self,root):
+        self.root=Path(root)/'.subjects'
+
+    def _path(self,subject):
+        import hashlib
+        return self.root/(hashlib.sha256(str(subject).encode()).hexdigest()+'.json')
+
+    def components(self,subject):
+        try:
+            stored=json.loads(self._path(subject).read_text(encoding='utf-8'))['components']
+        except (OSError,ValueError,KeyError,TypeError):
+            return None
+        return stored if isinstance(stored,dict) else None
+
+    def remember(self,subject,components):
+        from .cache_signature import canonical
+        stored=self.components(subject)
+        if stored is not None and canonical(stored)==canonical(components):return
+        from .storage import write_json
+        try:
+            write_json(dict(subject=str(subject),components=components),self._path(subject))
+        except OSError:
+            pass  # The index explains misses; it never decides a reuse.
+
+    def explain(self,components,subject,*,exists=False,detail=True):
+        """``(reason, difference)`` for a unit whose entry could not be used."""
+        if exists:return 'content_changed',None
+        from .cache_signature import canonical,difference
+        stored=self.components(subject)
+        if stored is None or canonical(stored)==canonical(components):return 'no_candidate',None
+        return 'signature_changed',(difference(stored,components) if detail else None)

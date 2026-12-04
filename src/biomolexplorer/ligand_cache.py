@@ -51,15 +51,39 @@ def validate_prepared_ligand(path, format):
     return path
 
 
+ADAPTER_FILES=('ligand_cache.py', 'docking_preparation.py', 'docking_data.py',
+               'visualizations.py', 'molecular_parsing.py', 'redocking_config.py', 'chimera_mol2.py', 'chimera_charge_repair.py')
+
+
 def preparation_identity():
     """Fingerprint the adapter and the installed preparation tools once per batch."""
+    return flatten_identity(preparation_groups())
+
+
+def flatten_identity(groups):
+    """The identity the preparation keys hash, from :func:`preparation_groups`.
+
+    The groups only separate what the keys always hashed as one mapping, so
+    every key computed before them is unchanged.
+    """
+    files={}
+    for name in ('implementation','chimera','obabel'):files.update(groups[name])
+    return dict(files=files,versions=groups['versions'])
+
+
+def preparation_groups():
+    """The adapter files and each tool's files, kept apart.
+
+    A signature reads them as separate components, so a miss can say whether
+    the adapter, Chimera (with its bundled Amber tools) or Open Babel changed.
+    """
     from .stage_cache import compatible_processing_digest
-    files = {}
+    groups = dict(implementation={}, chimera={}, obabel={})
     root = Path(__file__).parent
-    for name in ('ligand_cache.py', 'docking_preparation.py', 'docking_data.py',
-                 'visualizations.py', 'molecular_parsing.py', 'redocking_config.py', 'chimera_mol2.py', 'chimera_charge_repair.py'):
-        files[name] = compatible_processing_digest(file_digest(root / name))
+    for name in ADAPTER_FILES:
+        groups['implementation'][name] = compatible_processing_digest(file_digest(root / name))
     for name in ('chimera', 'obabel'):
+        files = groups[name]
         executable = shutil.which(name)
         if not executable:
             files[name] = None
@@ -96,7 +120,23 @@ def preparation_identity():
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
             pass
-    return dict(files=files, versions=versions)
+    groups['versions'] = versions
+    return groups
+
+
+def _digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+def software_components(groups):
+    """``tools`` and ``implementation`` of a preparation signature.
+
+    Each tool is one digest over its files (Chimera alone hashes hundreds),
+    so a difference names the tool without listing every file.
+    """
+    tools = {name: _digest(groups[name]) for name in ('chimera', 'obabel')}
+    tools.update({'package:' + name: version for name, version in groups['versions'].items()})
+    return tools, dict(groups['implementation'])
 
 
 class LigandCache:
@@ -106,29 +146,56 @@ class LigandCache:
         self.root.mkdir(parents=True, exist_ok=True)
         self.reuse = os.environ.get('BIOMOL_REUSE_PREPARATIONS', '1') != '0'
         self.identity=hashlib.sha256(json.dumps(preparation_identity(),sort_keys=True).encode()).hexdigest()
+        # The groups hash the same files again (under half a second), so the
+        # key keeps coming from ``preparation_identity`` alone.
+        self.tools,self.implementation=software_components(preparation_groups())
+        from .checkpoint_ledger import SubjectIndex
+        self.index=SubjectIndex(self.root)
+
+    @staticmethod
+    def structure(row, dataset):
+        pose = row.get('conformer_file') or row.get('pose_file')
+        if not pose:
+            return dict(smiles=row.get('canonical_smiles', ''))
+        source = Path(pose)
+        if not source.is_absolute():
+            source = Path(dataset).parent / source
+        return dict(pose_sha256=file_digest(source), format=source.suffix.lower(),
+                    index=int(row.get('conformer_index') or 1))
 
     def key(self, row, dataset, options, ph, engines):
-        pose = row.get('conformer_file') or row.get('pose_file')
-        structure = dict(smiles=row.get('canonical_smiles', ''))
-        if pose:
-            source = Path(pose)
-            if not source.is_absolute():
-                source = Path(dataset).parent / source
-            structure = dict(pose_sha256=file_digest(source), format=source.suffix.lower(),
-                             index=int(row.get('conformer_index') or 1))
-        request = dict(version=1, code=row['molecule_chembl_id'], structure=structure,
+        request = dict(version=1, code=row['molecule_chembl_id'], structure=self.structure(row, dataset),
                        options=options, ph=float(ph), engines=engines, software=self.identity)
         return hashlib.sha256(json.dumps(request, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+    def components(self, row, dataset, options, ph, engines='shared-mol2-v1'):
+        """The ADR-004 reading of :meth:`key`: the same request, by component.
+
+        The key is not rebuilt from these (ADR-004 maps existing signatures
+        instead of rewriting them), so no prepared ligand is invalidated.
+        """
+        from .cache_signature import components
+        return components(operation='ligand_preparation',
+            parameters=dict(options=options, ph=float(ph), engines=engines),
+            inputs=dict(code=row['molecule_chembl_id'], **self.structure(row, dataset)),
+            tools=self.tools, implementation=self.implementation, schema_version=1)
+
+    def explain(self, key, components, subject):
+        """Why ``key`` missed: ``(reason, difference)``, as in ``checkpoint_ledger``."""
+        if not self.reuse:
+            return 'reuse_disabled', None
+        return self.index.explain(components, subject, exists=(self.root / key / 'manifest.json').is_file())
 
     def shared_key(self,row,dataset,options,ph):
         # Preparation precedes receptor placement and engine-specific export.
         # Keep IDs, geometry, protonation, charge policy and software in the key.
         return self.key(row,dataset,options,ph,'shared-mol2-v1')
 
-    def restore_compatible(self,key,row,destination,formats,legacy_keys=()):
+    def restore_compatible(self,key,row,destination,formats,legacy_keys=(),components=None):
         for candidate in dict.fromkeys((key,*legacy_keys)):
             if self.restore(candidate,row,destination,formats):
-                if candidate!=key:self.save(key,row,formats)
+                if candidate!=key:self.save(key,row,formats,components=components)
+                elif components is not None:self.index.remember(row['molecule_chembl_id'],components)
                 return True
             # MOL2 retains bonds, atom types and charges. Only the missing
             # PDBQT serialization is generated; no charge/minimization repeats.
@@ -138,7 +205,7 @@ class LigandCache:
                 convert_structure(row['prepared_mol2'],output)
                 validate_prepared_ligand(output,'pdbqt')
                 row['prepared_pdbqt']=str(output.resolve())
-                self.save(key,row,('mol2','pdbqt'))
+                self.save(key,row,('mol2','pdbqt'),components=components)
                 return True
         return False
 
@@ -172,7 +239,7 @@ class LigandCache:
         if manifest.get('preparation_metadata'):row['preparation_metadata']=manifest['preparation_metadata']
         return True
 
-    def save(self, key, row, formats,molecular_details=None):
+    def save(self, key, row, formats,molecular_details=None,components=None):
         entry = self.root / key
         entry.mkdir(exist_ok=True)
         # Publish the manifest last; incomplete or corrupt entries are never reused.
@@ -188,5 +255,8 @@ class LigandCache:
                 temporary.replace(entry / ('ligand.' + fmt))
             finally:
                 temporary.unlink(missing_ok=True)
-        write_json(dict(version=1, key=key, software_sha256=self.identity, files=hashes,
-            preparation_metadata=row.get('preparation_metadata'),molecular_details=molecular_details), entry / 'manifest.json')
+        manifest=dict(version=1, key=key, software_sha256=self.identity, files=hashes,
+            preparation_metadata=row.get('preparation_metadata'),molecular_details=molecular_details)
+        if components is not None:manifest['components']=components
+        write_json(manifest, entry / 'manifest.json')
+        if components is not None:self.index.remember(row['molecule_chembl_id'],components)
