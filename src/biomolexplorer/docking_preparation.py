@@ -9,6 +9,8 @@ from .docking_data import read_compounds, convert_structure
 from .redocking_config import DEFAULTS, validate_preparation_settings
 from .visualizations import molecule_sdf
 
+LEDGER='ligand_preparation'
+
 
 def validate_receptor_outputs(prepared, records, engines):
     """Check the reusable receptor bundle before exporting candidate inputs."""
@@ -81,10 +83,15 @@ def _prepare_one(original,dataset,destination,options,ph,engines,formats,cache,o
     pose=row.get('prepared_mol2') or row.get('conformer_file') or row.get('pose_file')
     for key in ('prepared_pdbqt','prepared_mol2','docking_engines','prepared_origin'):row.pop(key,None)
     key=cache.shared_key(row,dataset,options,ph)
+    components=cache.components(row,dataset,options,ph)
+    from .checkpoint_ledger import record
     with cache.locked(key):
         reused=cache.restore_compatible(key,row,destination,formats,
-            [cache.key(row,dataset,options,ph,engine) for engine in (engines,'both','dock6','vina')])
-        if not reused:
+            [cache.key(row,dataset,options,ph,engine) for engine in (engines,'both','dock6','vina')],components=components)
+        if reused:record(LEDGER,key,'reused',subject=code)
+        else:
+            reason,changes=cache.explain(key,components,code)
+            unit_started=time.monotonic()
             with tempfile.TemporaryDirectory(prefix='bme-prepare-') as folder:
                 event(logger,'ligand.preparation.started','Preparando ligante externo (não o receptor).',compound_identifier=code)
                 work=Path(folder)
@@ -128,7 +135,8 @@ def _prepare_one(original,dataset,destination,options,ph,engines,formats,cache,o
                     row['prepared_'+format]=str(output.resolve())
                 import json
                 row['preparation_metadata']=json.dumps(dict(backend='legacy_chimera',charge_method={'gas':'gasteiger','am1':'am1bcc'}.get(method,method),ph=ph,minimization=options['minimize']),sort_keys=True)
-                cache.save(key,row,tuple(dict.fromkeys((*formats,'mol2'))))
+                cache.save(key,row,tuple(dict.fromkeys((*formats,'mol2'))),components=components)
+            record(LEDGER,key,'recomputed',reason=reason,seconds=time.monotonic()-unit_started,difference=changes,subject=code)
         row['conformer_file']=row['prepared_mol2'] if engines!='vina' else row['prepared_pdbqt']
         row.pop('pose_file',None);row.pop('conformer_index',None)
         row['prepared_origin']='library' if pose and row.get('conformer_origin')=='library' else 'pose' if pose else 'smiles'
