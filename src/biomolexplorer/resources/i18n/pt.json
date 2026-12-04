@@ -5711,5 +5711,15 @@
   "The inputs were recorded by path only, without a hash.": "As entradas foram registradas só por caminho, sem hash.",
   "As entradas foram registradas só por caminho, sem hash.": "As entradas foram registradas só por caminho, sem hash.",
   "An earlier result matches the request, but its provenance is insufficient to reuse it automatically.": "Um resultado anterior corresponde à solicitação, mas a sua proveniência é insuficiente para reaproveitá-lo automaticamente.",
-  "Um resultado anterior corresponde à solicitação, mas a sua proveniência é insuficiente para reaproveitá-lo automaticamente.": "Um resultado anterior corresponde à solicitação, mas a sua proveniência é insuficiente para reaproveitá-lo automaticamente."
+  "Um resultado anterior corresponde à solicitação, mas a sua proveniência é insuficiente para reaproveitá-lo automaticamente.": "Um resultado anterior corresponde à solicitação, mas a sua proveniência é insuficiente para reaproveitá-lo automaticamente.",
+  "No checkpoint has the signature of this unit.": "Nenhum checkpoint tem a assinatura desta unidade.",
+  "A checkpoint of this unit exists with another signature; the difference names the components.": "Existe um checkpoint desta unidade com outra assinatura; a diferença indica quais componentes.",
+  "A checkpoint with this signature exists, but its content does not match the recorded hash.": "Existe um checkpoint com esta assinatura, mas o seu conteúdo não confere com o hash registrado.",
+  "The signature changed since this block last ran; the difference names the components.": "A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.",
+  "Reused from a verified checkpoint.": "Reaproveitado de um checkpoint verificado.",
+  "Nenhum checkpoint tem a assinatura desta unidade.": "Nenhum checkpoint tem a assinatura desta unidade.",
+  "Existe um checkpoint desta unidade com outra assinatura; a diferença indica quais componentes.": "Existe um checkpoint desta unidade com outra assinatura; a diferença indica quais componentes.",
+  "Existe um checkpoint com esta assinatura, mas o seu conteúdo não confere com o hash registrado.": "Existe um checkpoint com esta assinatura, mas o seu conteúdo não confere com o hash registrado.",
+  "A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.": "A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.",
+  "Reaproveitado de um checkpoint verificado.": "Reaproveitado de um checkpoint verificado."
 }

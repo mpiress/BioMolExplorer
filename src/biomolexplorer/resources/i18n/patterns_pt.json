@@ -685,5 +685,7 @@
   "Unknown compound source: {0}": "Fonte de compostos desconhecida: {0}",
   "Fonte de compostos desconhecida: {0}": "Fonte de compostos desconhecida: {0}",
   "Unknown cleanup class: {0}": "Classe de limpeza desconhecida: {0}",
-  "Classe de limpeza desconhecida: {0}": "Classe de limpeza desconhecida: {0}"
+  "Classe de limpeza desconhecida: {0}": "Classe de limpeza desconhecida: {0}",
+  "Unknown checkpoint outcome: {0}": "Resultado de checkpoint desconhecido: {0}",
+  "Resultado de checkpoint desconhecido: {0}": "Resultado de checkpoint desconhecido: {0}"
 }

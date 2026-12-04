@@ -44,6 +44,8 @@ src/
     lifecycle.py      limpeza com simulação, conjunto protegido e retenção
     history_compaction.py compactação verificada e em fluxo de snapshots completos
     calculation_cache.py checkpoints científicos verificados
+    checkpoint_ledger.py decisões de reuso por unidade, com motivo, CHR e ACR por módulo
+    admet_descriptors.py descritores ADMET por molécula com assinatura ADR-004
     consensus_model.py ECR equilibrado entre alvos, por composto
     structure_sanitation.py saneamento local por papel biológico
     md_residue_support.py perfis coerentes proteína/PTM e validação topológica

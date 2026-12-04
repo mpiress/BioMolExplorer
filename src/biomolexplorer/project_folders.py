@@ -75,7 +75,8 @@ def plan(store, token, name, parent, db=None):
 # integrity assessment finds them pointing at a project that is gone.
 DERIVED = ('artifact_instances', 'execution_manifests', 'artifact_entities', 'artifact_entity_indexes',
            'artifact_migration_issues', 'catalog_indexed_runs', 'catalog_backfill_issues',
-           'operation_provenance', 'content_observations', 'execution_preferences', 'result_file_transactions')
+           'operation_provenance', 'content_observations', 'execution_preferences', 'result_file_transactions',
+           'stage_signatures')
 
 
 def purge_rows(store, db, project_id):

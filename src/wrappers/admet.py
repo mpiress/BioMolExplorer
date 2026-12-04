@@ -45,15 +45,11 @@ class ADMETWrapper:
         self.csv_files = self.set_input_path(input_file)
 
         self.evaluator = MoleculeEvaluator()
-        from biomolexplorer.calculation_cache import CalculationCache
-        from biomolexplorer.stage_cache import file_digest
-        from rdkit import rdBase
-        import inspect
-        self.structure_cache=CalculationCache('admet-descriptors-v1',self.base_output_path)
-        self.structure_recipe=dict(rdkit=rdBase.rdkitVersion,
-            evaluator=file_digest(inspect.getfile(MoleculeEvaluator)),wrapper=file_digest(__file__),
-            alerts=self.config['alert_catalogs'],legacy=self.config['admet_profile']=='legacy')
-        self.structure_results={}
+        from biomolexplorer.admet_descriptors import DescriptorCache
+        # Descriptors are checkpointed per molecule (ADR-004); subsets, merges
+        # and thresholds are applied outside the cache.
+        self.descriptors=DescriptorCache(self.base_output_path,self.evaluator,self.config['alert_catalogs'],
+                                         self.config['admet_profile']=='legacy')
         self.df_results = None
         self.excluded_count = 0
 
@@ -149,30 +145,12 @@ class ADMETWrapper:
                     'No validated applicability-domain or prediction-interval assessment',
                     'Rules and thresholds are research hypotheses, not efficacy/safety certification'])
             (Path(self.base_output_path)/(filename+'_admet_report.json')).write_text(json.dumps(metadata,ensure_ascii=False,indent=2)+'\n')
+        self.descriptors.flush()
         return self.df_results
 
     def evaluate_structure(self,smiles):
-        """Reuse molecular descriptors across subsets, merges and pipeline runs.
-
-        Input annotations and selection thresholds are deliberately applied
-        outside this cache; they must always reflect the current configuration.
-        """
-        from biomolexplorer.calculation_cache import identity
-        key=identity(dict(self.structure_recipe,smiles=smiles))
-        cached=self.structure_results.get(key) or self.structure_cache.metadata(key)
-        if cached and 'properties' in cached:return dict(cached['properties'])
-        props=self.evaluator.calculate_properties(smiles)
-        if props is None:return None
-        result={k:v for k,v in props.items() if k!='Mol'}
-        result.update(self.evaluator.screening_properties(props,self.config['alert_catalogs']))
-        result.update(BBB=self.evaluator.classify_bbb(props['TPSA'],props['WLOGP'],props['MW'],props['HBD'],props['RB']),
-            HIA=self.evaluator.classify_hia(props['TPSA'],props['WLOGP']),
-            PGP=self.evaluator.predict_pgp(props['MW'],props['TPSA'],props['WLOGP'],props['HBD']) if self.structure_recipe['legacy'] else 'not_evaluated',
-            _legacy_toxic=bool(self.evaluator.is_toxic(props['Mol'])) if self.structure_recipe['legacy'] else False)
-        cached=dict(properties=result)
-        self.structure_cache.remember(key,{},cached)
-        self.structure_results[key]=cached
-        return dict(result)
+        """Descriptors of one molecule, reused across subsets, merges and runs."""
+        return self.descriptors.get(smiles)
 
     def generate_plot(self, results, filename):
         if results is None:

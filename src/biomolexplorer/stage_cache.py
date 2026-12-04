@@ -237,6 +237,17 @@ def request_bindings(bindings):
 
 
 def stage_key(stage, parameters, inputs, software):
+    """The cache key of a stage: the SHA-256 of :func:`stage_configuration`."""
+    return configuration_key(stage_configuration(stage, parameters, inputs, software))
+
+
+def configuration_key(config):
+    encoded = json.dumps(config, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def stage_configuration(stage, parameters, inputs, software):
+    """Everything the stage key covers, before it becomes a hash."""
     config = {'version': 2, 'operation': stage['operation'], 'parameters': dict(parameters),
               'bindings': request_bindings(stage.get('bindings',{})), 'provided_results':stage.get('provided_results'),
               'inputs': dict(inputs), 'processing_version':operation_digest(stage['operation']),
@@ -302,8 +313,52 @@ def stage_key(stage, parameters, inputs, software):
     # Extra valid overlays can influence preparation protocols indirectly.
     config['templates'].update({name:value for name,value in stage.get('templates',{}).items()
                                 if stage['operation']!='redocking' or not name.startswith(ignored)})
-    encoded = json.dumps(config, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()
-    return hashlib.sha256(encoded).hexdigest()
+    return config
+
+
+# A value longer than this is recorded by its digest: the components are kept
+# with every stage, and a template or a list of thousands of inputs would make
+# them larger than the result.  A digest still says *that* it changed.
+_INLINE=160
+
+
+def _compact(value):
+    from .cache_signature import canonical
+    text=canonical(value)
+    return value if len(text)<=_INLINE else 'sha256:'+hashlib.sha256(text.encode()).hexdigest()
+
+
+def stage_components(config):
+    """The stage key in the components of ADR-004, compact enough to keep.
+
+    The mapping is the one ADR-004 declares for ``stage_key``: parameters
+    (including bindings and the input mode, which the key covers), input
+    content digests, the runtime as tools, the implementation digest and the
+    templates as implementation, and the version as the schema.  Every field is
+    kept by value when short and by digest otherwise, so
+    ``cache_signature.difference`` can name the field that changed.
+    """
+    from .cache_signature import components
+    parameters={key:_compact(value) for key,value in (config.get('parameters') or {}).items()}
+    for key in ('bindings','provided_results','input_processing','selection_scope'):
+        if config.get(key) is not None:parameters['@'+key]=_compact(config[key])
+    implementation={'processing_version':config.get('processing_version')}
+    implementation.update({'template:'+name:_compact(value) for name,value in (config.get('templates') or {}).items()})
+    schema={'version':config.get('version')}
+    schema.update({key:config[key] for key in config if key.endswith('_schema')})
+    runtime=config.get('runtime')
+    tools={}
+    if isinstance(runtime,dict):
+        for key,value in runtime.items():
+            if key in ('packages','tools') and isinstance(value,dict):
+                tools.update({key.rstrip('s')+':'+name:_compact(entry) for name,entry in value.items()})
+            else:tools[key]=_compact(value)
+    elif runtime is not None:tools['runtime']=_compact(runtime)
+    return components(operation=config.get('operation'),
+        parameters=parameters,
+        inputs={key:_compact(value) for key,value in (config.get('inputs') or {}).items()},
+        tools=tools,
+        implementation=implementation,schema_version=schema)
 
 
 def selected_identity(path):

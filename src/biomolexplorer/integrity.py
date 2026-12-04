@@ -126,7 +126,7 @@ def _orphan_rows(db,tables,known,report):
     """Catalog rows of a project the workspace no longer has."""
     for table in ('artifact_instances','execution_manifests','artifact_entities','artifact_entity_indexes',
                   'operations','catalog_indexed_runs','catalog_backfill_issues','operation_provenance',
-                  'content_observations','runs','assets','project_locations'):
+                  'content_observations','stage_signatures','runs','assets','project_locations'):
         if table not in tables:continue
         for project,count in db.execute(f'SELECT project_id,COUNT(*) FROM {table} GROUP BY project_id'):
             if project not in known:

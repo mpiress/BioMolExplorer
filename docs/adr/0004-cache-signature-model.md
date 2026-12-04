@@ -172,7 +172,53 @@ na primeira abertura — trabalho de índice, nunca de ciência.
 | Uma dimensão por recusa | `test_receptor_reuse.ReceptorCompatibilityTests`, um teste por dimensão |
 | Motivo de uma recusa de reuso | `test_reuse_decisions`, incluindo o caso que F-11 contava |
 | CHR e ACR | `test_reuse_decisions.MetricTests` |
+| Chave de etapa inalterada; componentes, diferença e decisão; ledger, CHR e ACR por módulo; migração de impressões digitais e ADMET | `test_module_signatures` |
 | Validação científica | `docs/validation/phase_03_receptor_reuse_2026-11-28/README.md`, com motores reais |
+
+## Integração da PHASE-08
+
+Até a PHASE-08, o modelo era usado pelo receptor e pelo catálogo, mas nenhum
+cache de módulo o usava. A integração tem dois níveis.
+
+**Etapa.** `stage_cache.stage_configuration` monta a configuração que
+`stage_key` sempre usou, e `configuration_key` a transforma na mesma chave,
+byte a byte: nenhuma execução anterior perde o reuso. `stage_components` lê
+essa configuração nos sete componentes. Valores com mais de 160 caracteres
+viram `sha256:<digest>`; pacotes do runtime viram `package:<nome>`; templates,
+`template:<nome>`. Os componentes ficam no JSON da execução
+(`cache_components`) e são derivados na tabela `stage_signatures` do catálogo
+(migração 4). Ao planejar uma etapa, `pipeline._stage_decision` compara a
+chave com a última assinatura registrada da mesma etapa e grava a
+`reuse_decision`: `reused_history`, `reuse_disabled`, `no_candidate`,
+`no_historical_match` ou `signature_changed`, este com a diferença (até 20
+entradas) e a explicação.
+
+**Unidade.** Dentro de uma etapa, cada módulo mantém os próprios checkpoints
+(uma impressão digital por molécula, um conjunto de descritores ADMET por
+molécula). O `checkpoint_ledger` registra cada unidade num arquivo JSONL do
+job (`BIOMOL_CHECKPOINT_LEDGER`), com o resultado (`reused` ou `recomputed`),
+o motivo (`no_candidate`, `signature_changed`, `content_changed`,
+`reuse_disabled`), o tempo e, para até cinco unidades por módulo, a diferença.
+Cada linha é uma única escrita em modo de acréscimo, abaixo de 3,5 KB, para
+que workers paralelos não intercalem linhas. O supervisor de jobs resume o
+arquivo, a execução guarda o resumo na etapa (`checkpoint_decisions`) e
+`reuse_decisions.summary` publica CHR e ACR por módulo, separados das
+métricas de etapa. O tempo evitado é estimado pela mediana das unidades que
+calcularam no mesmo job; um módulo em que tudo foi reusado o declara
+desconhecido.
+
+**Módulos migrados neste PR.**
+
+| Módulo | Chave assinada | Entradas anteriores |
+| --- | --- | --- |
+| Impressões digitais (`molecular_cache`) | `fingerprint`: `kind`, `radius`, `bits`; entrada: SHA-256 do SMILES canônico; RDKit; digest do worker e do parser | Tabela `entries`, lida, verificada pelo SHA-256 e copiada para `signed`; nunca escrita |
+| Descritores ADMET (`admet_descriptors`) | `admet_descriptors`: catálogos de alertas, perfil legado; entrada: SHA-256 do SMILES; RDKit; digest do avaliador e de `calculate` | Chave da receita anterior recalculada para o wrapper de cada versão que a gravou (`LEGACY_WRAPPERS`) e copiada sob a assinatura |
+| Similaridade e grafos | Componentes da etapa | Não têm cache de unidade |
+
+A receita anterior do ADMET usava o digest do arquivo inteiro do wrapper, de
+modo que qualquer edição dele descartava todas as entradas. O digest agora é
+o da função de cálculo, e uma edição sem relação com o cálculo não invalida
+nada.
 
 ## Desvios da especificação de referência
 

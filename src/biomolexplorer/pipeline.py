@@ -1422,6 +1422,43 @@ class PipelineService:
         item.pop('current_batch',None)
         return artifacts
 
+    def _stage_decision(self,project_id,stage_id,key,components,cached,*,enabled):
+        """Why a stage was reused or recomputed, down to the component (ADR-004).
+
+        A miss is compared with the last recorded signature of the same block,
+        read from the catalog (``stage_signatures``) without decoding a run, and
+        ``cache_signature.difference`` names the fields that changed.  A block
+        never recorded before, or recorded before the components existed, is
+        reported without a difference rather than with a guessed one.
+        """
+        from . import reuse_decisions
+        from .cache_signature import describe,difference
+        if cached:
+            return {'outcome':'reused','reason':'reused_history','detail':reuse_decisions.REASONS['reused_history'],
+                    'from_run':cached.get('reused_from_run')}
+        if not enabled:
+            return {'outcome':'recomputed','reason':'reuse_disabled','detail':reuse_decisions.REASONS['reuse_disabled']}
+        previous=None
+        if components:
+            with self.store.connect() as db:
+                previous=db.execute('''SELECT run_id,cache_key,components FROM stage_signatures
+                    WHERE project_id=? AND stage_id=? ORDER BY recorded DESC LIMIT 1''',(project_id,stage_id)).fetchone()
+        if previous is None:
+            return {'outcome':'recomputed','reason':'no_candidate','detail':reuse_decisions.REASONS['no_candidate']}
+        if previous['cache_key']==key:
+            # Same signature and no reusable result: the lookup refused it for
+            # a reason of its own (status, content), recorded by the walk.
+            return {'outcome':'recomputed','reason':'no_historical_match',
+                    'detail':reuse_decisions.REASONS['no_historical_match'],'from_run':previous['run_id']}
+        try:
+            changed=difference(json.loads(previous['components']),components)
+        except (TypeError,ValueError):
+            changed=[]
+        decision={'outcome':'recomputed','reason':'signature_changed','detail':reuse_decisions.REASONS['signature_changed'],
+                  'from_run':previous['run_id'],'difference':changed[:20]}
+        if changed:decision['explanation']=describe(changed[:5])
+        return decision
+
     def _last_successful_stages(self,project_id):
         """The stages of the most recent successful run, by block."""
         with self.store.connect() as db:
@@ -1523,12 +1560,14 @@ class PipelineService:
             summary=reuse_decisions.summary(stages)
         except (KeyError,TypeError,ValueError):
             return
-        if not summary['units']:return
+        if not summary['units'] and not summary['checkpoints']['units']:return
         event(get_logger('backend'),'run.reuse_summary',
               'Reuso da execução: {0} de {1} unidades reaproveitadas.'.format(summary['reused'],summary['units']),
               run_id=run_id,cache_hit_rate=summary['chr'],avoided_computation_ratio=summary['acr'],
               avoided_seconds=summary['avoided_seconds'],spent_seconds=summary['spent_seconds'],
-              unknown_units=summary['unknown_units'],reasons=summary['reasons'])
+              unknown_units=summary['unknown_units'],reasons=summary['reasons'],
+              checkpoint_hit_rate=summary['checkpoints']['chr'],checkpoint_avoided_ratio=summary['checkpoints']['acr'],
+              checkpoint_units=summary['checkpoints']['units'])
         for operation,unit in reuse_decisions.units(stages):
             decision=unit['reuse_decision']
             if decision.get('reason')=='content_changed':
@@ -1740,6 +1779,9 @@ class PipelineService:
                 item['docking_accounting']=job['result']['details']['docking_accounting']
             for name in ('md_pairs','md_failures','md_reused'):
                 if name in job['result'].get('details',{}):item[name]=job['result']['details'][name]
+            if job['result'].get('checkpoints'):
+                from .checkpoint_ledger import merge
+                item['checkpoint_decisions']=merge(item.get('checkpoint_decisions'),job['result']['checkpoints'])
             if job['result'].get('details',{}).get('skipped_reason'):
                 item['skip_reason']=job['result']['details']['skipped_reason']
             reports=list((stage_dir/'inputs').rglob(REPORT_NAME))
@@ -1760,10 +1802,16 @@ class PipelineService:
                 state['manager'] = None
                 state['job_id'] = None
 
-    def _cache_key(self,project_id,user_id,stage,results,software,pipeline=None):
+    def _cache_key(self,project_id,user_id,stage,results,software,pipeline=None,describe=None):
+        """The stage key; ``describe``, when given, receives its ADR-004 components."""
+        def keyed(parameters,inputs):
+            from .stage_cache import configuration_key,stage_components,stage_configuration
+            config=stage_configuration(stage,parameters,inputs,software)
+            if describe is not None:describe['components']=stage_components(config)
+            return configuration_key(config)
         if stage.get('input_processing') in ('individual','both') and not stage.get('provided_results') and stage['operation'] not in ('import_results','dynamics_dock6'):
             keys=[self._cache_key(project_id,user_id,variant,results,software,pipeline) for variant,_ in self._variants(project_id,stage,results)]
-            return stage_key(stage,{'individual_keys':keys},{},software)
+            return keyed({'individual_keys':keys},{})
         probe={}
         parameters=stage.get('provided_results') or (stage['parameters'] if stage['operation']=='import_results' else self._resolve(project_id,user_id,stage,results,item=probe,cache_only=True,pipeline=pipeline))
         inputs=input_manifests(stage,results,probe.get('input_files'))
@@ -1779,7 +1827,7 @@ class PipelineService:
             inputs['scientific_runtime']=runtime_manifest(stage['operation'],parameters,self.worker_python)
             inputs.update({'bound:'+field:path_manifest(parameters[field])
                 for field in stage.get('bindings',{}) if parameters.get(field)})
-        return stage_key(stage,parameters,inputs,software)
+        return keyed(parameters,inputs)
 
     def _legacy_cache_key(self,project_id,user_id,stage,results,software,pipeline=None):
         from .legacy_cache import legacy_stage_key
@@ -2108,10 +2156,16 @@ class PipelineService:
                 self._update(run_id,'running',stages)
                 try:
                     if not reusable:
-                        key=self._cache_key(project_id,user_id,stage,results,software,pipeline=execution_context(stages))
+                        request={}
+                        key=self._cache_key(project_id,user_id,stage,results,software,pipeline=execution_context(stages),describe=request)
+                        if request.get('components'):item['cache_components']=request['components']
                         refusals=[]
-                        cached=self._cached_stage(project_id,user_id,stage,key,software,refusals) if state.get('reuse_results',True) else None
-                        if not cached and refusals:item['reuse_decision']=refusals[0]
+                        enabled=state.get('reuse_results',True)
+                        cached=self._cached_stage(project_id,user_id,stage,key,software,refusals) if enabled else None
+                        item['reuse_decision']=(refusals[0] if not cached and refusals else
+                            self._stage_decision(project_id,stage['id'],key,request.get('components'),cached,enabled=enabled))
+                    else:
+                        item['reuse_decision']=self._stage_decision(project_id,stage['id'],key,None,cached,enabled=True)
                     if cached:
                         if cached.get('reuse_kind')=='published_result':
                             event(get_logger('backend'),'stage.results_preserved','Resultados concluídos preservados sem reprocessamento.',
