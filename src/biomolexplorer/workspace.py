@@ -344,9 +344,16 @@ class WorkspaceStore:
         from .project_state import rollback
         return rollback(self, token, project_id, event_id)
 
-    def export_project(self, token, project_id):
-        from .project_archive import export_project
-        return export_project(self, token, project_id)
+    def integrity_report(self, token, project_id, *, content=False, history=False):
+        """Read-only integrity assessment of one project (ADR-012); repairs nothing."""
+        from .integrity import assess
+        self.project(token, project_id, 'owner')
+        with self.connect() as db:
+            return assess(db, workspace_root=self.root, project_id=project_id, content=content, history=history)
+
+    def export_project(self, token, project_id, version=None):
+        from .project_archive import FORMAT_VERSION, export_project
+        return export_project(self, token, project_id, version=version or FORMAT_VERSION)
 
     def import_project(self, token, archive, directory):
         from .project_archive import import_project

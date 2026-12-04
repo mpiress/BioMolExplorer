@@ -190,6 +190,14 @@ def infer_output_port(operation, role, path='',legacy=False):
     for prefix,port in ROLE_PORTS.get(operation,{}).items():
         if role.startswith(prefix+'-'):return port
     if not legacy:return None
+    # A worker that names each output after the role that produced it
+    # (``morgan_<input>.csv``) states the role in the filename.  That prefix
+    # is decisive; the substring hints below would read the input's own name
+    # (``compounds``) instead (triage I2).
+    from pathlib import PurePath
+    filename=PurePath(name).name
+    named={port for prefix,port in ROLE_PORTS.get(operation,{}).items() if filename.startswith(prefix+'_')}
+    if len(named)==1:return next(iter(named))
     hints={
         'fingerprints': ('fingerprint',), 'similarity': ('similarity','edges'),
         'prepared_receptors': ('receptor','structure','complex','center'),

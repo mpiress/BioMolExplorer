@@ -15,9 +15,25 @@ def sync(path):
     finally:os.close(fd)
 
 
+def _movable(root,source,destination,scope):
+    """Whether a journal may move ``source`` to ``destination``.
+
+    Result cleanup never touches the history.  A lifecycle cleanup (ADR-010)
+    removes history leftovers too, but never the journals themselves nor a
+    staging folder of another cleanup.
+    """
+    history=root/'.history'
+    if not source.is_relative_to(root) or source==root or not destination.is_relative_to(history) or destination==history:
+        return False
+    if not source.is_relative_to(history):return True
+    if scope!='lifecycle':return False
+    return not (source==history or source.is_relative_to(history/'.result-transactions')
+                or source.is_relative_to(destination.parent) or destination.is_relative_to(source))
+
+
 class ResultTransaction:
-    def __init__(self,store,db,pid):
-        self.store,self.pid=store,pid
+    def __init__(self,store,db,pid,*,scope='results'):
+        self.store,self.pid,self.scope=store,pid,scope
         self.root=store.project_dir(pid,db).resolve();self.id=uuid4().hex;self.moves=[]
         self.planned=set();self.objects=[]
         self.journal=self.root/'.history/.result-transactions'/(self.id+'.json')
@@ -38,7 +54,7 @@ class ResultTransaction:
     def prepare(self,moves):
         for source,destination in moves:
             source,destination=Path(source).resolve(),Path(destination).resolve()
-            if not source.is_relative_to(self.root) or source==self.root or source.is_relative_to(self.root/'.history') or not destination.is_relative_to(self.root/'.history'):
+            if not _movable(self.root,source,destination,self.scope):
                 raise ValueError('Arquivo fora do projeto.')
             pair=(str(source),str(destination))
             if pair not in self.planned:self.moves.append(pair);self.planned.add(pair)
@@ -48,7 +64,7 @@ class ResultTransaction:
         self.journal.parent.mkdir(parents=True,exist_ok=True)
         with NamedTemporaryFile(dir=self.journal.parent,mode='w',encoding='utf-8',delete=False) as stream:
             temp=Path(stream.name)
-            json.dump(dict(id=self.id,project_id=self.pid,moves=self.moves,objects=self.objects),stream)
+            json.dump(dict(id=self.id,project_id=self.pid,moves=self.moves,objects=self.objects,scope=self.scope),stream)
             stream.flush();os.fsync(stream.fileno())
         temp.replace(self.journal);sync(self.journal.parent);sync(self.journal.parent.parent);sync(self.root)
 
@@ -109,7 +125,7 @@ def recover(store):
                 moves=[]
                 for original,saved in value.get('moves',[]):
                     original,saved=Path(original).resolve(),Path(saved).resolve()
-                    if not original.is_relative_to(root) or original==root or original.is_relative_to(root/'.history') or not saved.is_relative_to(root/'.history') or saved==root/'.history':
+                    if not _movable(root,original,saved,value.get('scope','results')):
                         raise ValueError('Arquivo fora do projeto.')
                     moves.append((original,saved))
                 for original,saved in reversed(moves):

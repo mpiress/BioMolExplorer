@@ -1,0 +1,162 @@
+# ADR-010 — Ciclo de vida e retenção de artefatos
+
+- **Status:** Aceita
+- **Data:** 2026-12-04
+- **Fase:** PHASE-07 (#14)
+- **Requisitos:** REQ-MIG-003, REQ-STO-005, REQ-STO-006, REQ-INT-001, AC-07-03
+- **Autores e revisores:** Michel
+
+## Contexto
+
+A PHASE-00 mediu para onde vai o disco do workspace de referência:
+
+- snapshots do histórico com o JSON completo das execuções em cada evento,
+  211,7 GB em 463 arquivos (F-01);
+- projetos excluídos mantidos no disco sem política de retenção, cerca de
+  2,6 GB em quatro projetos (F-09);
+- uma localização de projeto apontando para uma pasta que não existe mais
+  (F-15).
+
+A única exclusão disponível antes desta fase era `clear_results`, que remove os
+resultados de um projeto ou de uma etapa. Caches derivados, objetos órfãos do
+armazenamento por conteúdo e restos de operações interrompidas não tinham
+limpeza nenhuma.
+
+Uma limpeza que apaga uma entrada fornecida, um resultado final ou o conteúdo
+de que um snapshot do histórico precisa destrói trabalho científico que talvez
+não possa ser refeito. Por isso a limpeza precisa saber o que é protegido antes
+de saber o que é recuperável.
+
+## Alternativas consideradas
+
+| Alternativa | Vantagens | Desvantagens |
+| --- | --- | --- |
+| A — Conjunto protegido calculado a cada plano, classes recuperáveis, simulação com digest, aplicação confirmada pelo diário de transações de resultados *(selecionada)* | O usuário vê exatamente o que sai; um projeto que mudou no meio é recusado; seguro contra queda | Cada plano lê todo o JSON das execuções do projeto |
+| B — Contagem de referências guardada no catálogo e decrementada na exclusão | Planos baratos | Um decremento perdido apaga conteúdo protegido; o catálogo é derivado (ADR-012) e não serve de base para apagar |
+| C — Expiração por tempo de tudo que não foi tocado em N dias | Simples | Resultados finais raramente são tocados; seriam apagados |
+| D — Apagar projetos excluídos imediatamente | Recupera o F-09 | Uma exclusão não pode ser desfeita; não há janela de retenção |
+
+## Solução selecionada
+
+### O que nunca é apagado
+
+O conjunto protegido é calculado a cada plano a partir das autoridades
+(ADR-012):
+
+- envios e arquivos fornecidos (`assets`), e resultados fornecidos de versões
+  anteriores que não têm entrada na biblioteca (`lifecycle.protected_originals`,
+  usado também por `clear_results`);
+- todo caminho que qualquer JSON de execução menciona (resultados publicados,
+  entradas obtidas, manifestos de entrada, logs), de toda execução, inclusive
+  as ativas, e todo caminho que o catálogo indexa ou que o indexador de legado
+  observou. Um diretório referenciado protege tudo abaixo dele, e um caminho
+  também é reconhecido pelo trecho após `/runs/<id da execução>/`, de modo que
+  uma pasta de projeto movida por uma versão anterior continua protegida;
+- conteúdo do histórico referenciado por um snapshot;
+- `.exports`, e os checkpoints de cálculo de `calculation_cache` e
+  `preparation_cache`, que são trabalho científico reaproveitável.
+
+### Classes recuperáveis
+
+| Classe | Padrão | O quê |
+| --- | --- | --- |
+| `derived_views` | Sim | `.biomolexplorer/cache/views` e `cache/result-index`, refeitos sob demanda |
+| `input_views` | Sim | Entradas de `.input-cache` que nenhuma execução referencia |
+| `orphaned_objects` | Sim | Objetos do armazenamento por conteúdo que nenhuma linha do catálogo usa nem registra |
+| `interrupted_leftovers` | Sim | Pastas `.clear-*`, `restore-*`, `.cleanup-*` sem diário vivo; temporários `pending-*` e `.compact-*` |
+| `orphaned_history` | Não | Blobs do histórico que nenhum snapshot referencia (lê todos os snapshots) |
+| `history_snapshots` | Não | Snapshots na forma completa reescritos na forma compacta verificada (ADR-009) |
+| `materialized_inputs` | Não | Cópias de entradas nas pastas das execuções que nenhuma execução referencia |
+| `unreferenced_run_files` | Não | Outros arquivos intermediários de execuções concluídas que nenhuma execução referencia |
+
+A política padrão só seleciona dados derivados e restos. As outras classes
+aparecem na simulação com seus tamanhos e só são aplicadas quando o usuário as
+seleciona.
+
+### Duas chamadas
+
+`lifecycle.plan(store, token, project_id, classes)` é a simulação. Só o dono
+pode chamá-la. Ela devolve, por classe, o número de arquivos, os bytes, até 20
+exemplos, o tamanho do conjunto protegido e um SHA-256 da lista exata.
+
+`lifecycle.apply(store, token, project_id, digest, classes)` calcula o plano de
+novo e recusa se o digest diferir ou se houver execução ativa. Depois:
+
+1. compacta os snapshots selecionados um a um (cada troca é atômica e
+   verificada, então não precisa de diário);
+2. move todos os outros arquivos listados para `.history/.cleanup-<id>` por uma
+   `ResultTransaction` com escopo `lifecycle` (ADR-008). O banco confirma e
+   então a pasta temporária é removida. Uma interrupção antes ou depois da
+   confirmação é recuperada na próxima abertura;
+3. registra a ação em `lifecycle_actions` e grava um arquivo de auditoria em
+   `.history/cleanup/<id>.json` com a lista completa.
+
+`clear_results` usa os mesmos originais protegidos e registra suas próprias
+ações (`clear_results`, `remove_results`) em `lifecycle_actions`.
+
+### Projetos excluídos
+
+Versões anteriores ao fluxo de exclusão atual só marcavam o projeto como
+excluído. `lifecycle.deleted_projects` lista os projetos do dono nesse estado,
+com tamanho e idade. Um projeto é elegível após uma retenção de 30 dias,
+contados da última atualização. `purge_deleted_projects` exige o digest dessa
+simulação e remove a pasta e as linhas de cada projeto elegível pelo diário de
+exclusões pendentes de `project_folders`.
+
+### Integridade
+
+`integrity.assess` é a contraparte somente leitura: informa conteúdo ausente,
+hash divergente, objetos órfãos, referências e localizações pendentes,
+divergência do catálogo e transações interrompidas, com uma gravidade para
+cada um. Ela não repara nada. `WorkspaceStore.integrity_report` a oferece ao
+dono do projeto, e `scripts/catalog_maintenance.py assess` a executa sobre um
+banco aberto com `mode=ro`.
+
+## Justificativa
+
+Calcular o conjunto protegido a partir das autoridades a cada plano significa
+que um erro no catálogo não causa uma exclusão. O pior que um erro numa tabela
+derivada pode fazer é proteger demais. O digest fecha a distância entre o que o
+usuário viu e o que é apagado. Passar pelo diário existente reaproveita um
+caminho de recuperação que a PHASE-02 já testa.
+
+## Compromissos
+
+- Um plano lê todo o JSON das execuções do projeto: segundos no projeto grande
+  de referência. A limpeza é ocasional, então isso é aceito.
+- `orphaned_history` e `history_snapshots` leem todos os snapshots. Por isso
+  são opcionais.
+- Projetos excluídos só são eliminados sob pedido; nada roda por temporizador.
+
+## Implicações científicas
+
+Nada que uma execução referencia pode ser apagado. Uma limpeza que remove uma
+visão derivada ou uma visão de entrada só custa tempo na próxima vez que ela
+for necessária.
+
+## Implicações de migração
+
+`lifecycle_actions` é adicionada pela versão 3 do esquema. Diários gravados
+antes desta fase não têm escopo e são lidos como `results`.
+
+## Requisitos de validação
+
+- `tests/test_lifecycle_integrity.py` (`LifecycleTests`): para várias
+  populações aleatórias, os arquivos listados são exatamente os removidos, os
+  protegidos mantêm seus bytes, um digest desatualizado não remove nada, a ação
+  é auditada, um segundo plano vem vazio; planos só pelo dono; execuções
+  ativas bloqueiam a aplicação.
+- `tests/test_lifecycle_integrity.py` (`SnapshotCompactionTests`,
+  `DeletedProjectRetentionTests`).
+- `tests/test_clear_all_results.py`, `tests/test_md_result_deletion.py`.
+- A avaliação somente leitura e a simulação no workspace de referência
+  ([relatório](../validation/phase_07_lifecycle_2026-12-04/README.md)).
+
+## Desvios da especificação de referência
+
+- A proteção é calculada a partir das referências, não guardada como contagem
+  (alternativa B). A issue pedia contagem de referências a partir das arestas
+  do catálogo; as arestas são usadas, mas como parte do conjunto protegido e
+  não como contadores.
+- Aplicar uma limpeza é uma ação do dono na aplicação. O script só imprime a
+  simulação.

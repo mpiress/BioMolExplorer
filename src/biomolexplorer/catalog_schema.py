@@ -17,8 +17,9 @@ import time
 # The derivation version of the catalog, independent of the migration numbers:
 # raising it makes ``backfill_operations`` derive the operations again, which is
 # index work and never scientific work.  Raised to 2 when ADR-004 replaced the
-# provisional signature of PHASE-01.
-CATALOG_VERSION=2
+# provisional signature of PHASE-01, and to 3 when ADR-012 added the
+# provenance level of each operation.
+CATALOG_VERSION=3
 
 MIGRATIONS=(
     (1,'content objects, operation identity and dependency edges',(
@@ -94,6 +95,29 @@ MIGRATIONS=(
             operation TEXT,claimed REAL NOT NULL,heartbeat REAL NOT NULL)''',
         'CREATE INDEX IF NOT EXISTS operation_claims_project ON operation_claims(project_id,run_id)',
         'CREATE INDEX IF NOT EXISTS operation_claims_heartbeat ON operation_claims(heartbeat)',
+    )),
+    (3,'provenance levels, observed legacy content and lifecycle audit',(
+        # The provenance level of each operation (ADR-012).  Derived from the
+        # run JSON, like the operation itself, and replaced with it.
+        '''CREATE TABLE IF NOT EXISTS operation_provenance(
+            operation_id TEXT PRIMARY KEY,project_id TEXT NOT NULL,level TEXT NOT NULL,
+            reasons TEXT NOT NULL,updated REAL NOT NULL)''',
+        'CREATE INDEX IF NOT EXISTS operation_provenance_project ON operation_provenance(project_id,level)',
+        # The digest of a legacy file as the migration found it (ADR-009).  It
+        # is kept apart from ``artifact_instances.content_sha256``, which is
+        # what the run recorded when it published: an observation made later
+        # cannot vouch for what was published, only detect later changes.
+        '''CREATE TABLE IF NOT EXISTS content_observations(
+            project_id TEXT NOT NULL,occurrence_id TEXT NOT NULL,storage_path TEXT NOT NULL,
+            sha256 TEXT,size INTEGER,mtime_ns INTEGER,state TEXT NOT NULL,observed REAL NOT NULL,
+            PRIMARY KEY(project_id,occurrence_id))''',
+        'CREATE INDEX IF NOT EXISTS content_observations_content ON content_observations(sha256)',
+        # One row per confirmed cleanup or migration of stored content
+        # (ADR-010): what was planned, what was confirmed, when it finished.
+        '''CREATE TABLE IF NOT EXISTS lifecycle_actions(
+            id TEXT PRIMARY KEY,project_id TEXT,action TEXT NOT NULL,plan_digest TEXT NOT NULL,
+            summary TEXT NOT NULL,created REAL NOT NULL,finished REAL)''',
+        'CREATE INDEX IF NOT EXISTS lifecycle_actions_project ON lifecycle_actions(project_id,created)',
     )),
 )
 

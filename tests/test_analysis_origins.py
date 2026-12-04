@@ -25,14 +25,14 @@ class AnalysisOriginsIntegrationTests(unittest.TestCase):
     finish_selected=execution.PipelineExecutionTests.finish_selected
     wait=execution.PipelineExecutionTests.wait
 
-    @unittest.expectedFailure
     def test_three_old_pubchem_selections_expand_to_six_real_graphs_with_exact_origins(self):
-        """Known defect (triage I2, 2026-11-27).
+        """Selectors saved before batches moved under ``individual/`` still resolve.
 
-        Legacy PubChem selectors saved before canonical publication are not
-        resolved when the selection is expanded: the reference is reported as
-        missing or ambiguous. Needs investigation; it belongs with the legacy
-        project work of PHASE-07 (#14).
+        Triage I2 (2026-11-27), resolved in PHASE-07 (#14): the fixture's
+        ``001_compounds/morgan_compounds.csv`` now lives at
+        ``individual/001_compounds___morgan/morgan_compounds.csv``, and the
+        legacy port inference read the input's name (``compounds``) instead of
+        the fingerprint role in the filename.
         """
         pipeline=json.loads(FIXTURE.read_text())
         by_op={s['operation']:s for s in pipeline}
@@ -115,9 +115,13 @@ class AnalysisOriginsIntegrationTests(unittest.TestCase):
         self.assertEqual(len({f['origin'] for f in fpfiles}),6)
         from biomolexplorer.ui.file_selection import FileSelection
         chooser=FileSelection(second,dict(configuration=saved['similarity'],name=sim['name']))
-        picker=chooser.pickers['base_input_path'];picker.search.value='CHEMBL220'
+        # Public names carry the target name, not its ChEMBL identifier
+        # (global artifact naming, 2026-10-31): searching one target finds
+        # both of its branches, the direct one and the PubChem expansion.
+        picker=chooser.pickers['base_input_path'];picker.search.value='TG[ACHE]'
         self.assertEqual(len(picker.available_rows()),2)
-        self.assertTrue(all('CHEMBL220' in picker.label(flag) for _,flag,_ in picker.available_rows()))
+        self.assertTrue(all('TG[ACHE]' in picker.label(flag) for _,flag,_ in picker.available_rows()))
+        self.assertEqual({'SRC[ALL-BBB+]' in picker.label(flag) for _,flag,_ in picker.available_rows()},{True,False})
         self.assertEqual(calls.count('retrieve_compounds'),3)
         self.assertEqual(calls.count('admet'),3)
         self.assertEqual(calls.count('retrieve_pubchem'),3)

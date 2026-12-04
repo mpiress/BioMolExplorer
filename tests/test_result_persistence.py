@@ -106,17 +106,37 @@ class PersistentBatchTests(unittest.TestCase):
                 self.assertEqual(second['status'],'succeeded',second['error']);self.assertEqual(len(calls),2)
             finally:service.close()
 
-    # Known defect (triage I1, 2026-11-27): when a new input is added, the
-    # verified version-1 cache batch is recomputed instead of adopted (3 worker
-    # calls instead of 2). Needs investigation; it belongs with the legacy
-    # migration work of PHASE-07 (#14).
-    @unittest.expectedFailure
+    # Triage I1 (2026-11-27), resolved in PHASE-07 (#14).  The adoption of a
+    # version-1 cache is gated by an audited policy that pins the operation
+    # digests and the runtime of the build it was audited against.  Every
+    # operation digest has changed since that audit, so the shipped policy
+    # refuses, correctly: these tests failed for that reason, not because of
+    # the adoption.  They now exercise the mechanism under a policy audited
+    # for the build under test, and the refusal on drift has its own test.
     def test_verified_v1_cache_survives_migration_and_growth_without_recomputation(self):
-        self._exercise_v1_migration(reuse_first=True)
+        with self._audited_policy():self._exercise_v1_migration(reuse_first=True)
 
-    @unittest.expectedFailure
     def test_v1_batches_are_adopted_when_new_sources_are_added_immediately(self):
-        self._exercise_v1_migration(reuse_first=False)
+        with self._audited_policy():self._exercise_v1_migration(reuse_first=False)
+
+    def test_v1_cache_is_recomputed_when_the_operation_changed_after_the_audit(self):
+        # The shipped policy pins the digests of an older build of the
+        # operations: adopting under it would trust results the audit did not
+        # cover.  The batch is recomputed instead (3 calls, not 2).
+        with self.assertRaises(AssertionError) as raised:self._exercise_v1_migration(reuse_first=False)
+        self.assertIn('3 != 2',str(raised.exception))
+
+    def _audited_policy(self):
+        """A copy of the shipped policy, audited for the build under test."""
+        from biomolexplorer import legacy_cache
+        from biomolexplorer.stage_cache import operation_digest,runtime_signature
+        policy=json.loads((legacy_cache.RESOURCE_ROOT/'legacy_cache_compatibility.json').read_text())
+        policy['operations']={operation:operation_digest(operation) for operation in policy['operations']}
+        runtime=runtime_signature('fingerprints',sys.executable,{})
+        policy['runtime']=dict(policy['runtime'],python=runtime['python'],packages=dict(runtime['packages']))
+        folder=Path(tempfile.mkdtemp());self.addCleanup(__import__('shutil').rmtree,folder,True)
+        (folder/'legacy_cache_compatibility.json').write_text(json.dumps(policy))
+        return patch.object(legacy_cache,'RESOURCE_ROOT',folder)
 
     def _exercise_v1_migration(self,reuse_first):
         from biomolexplorer.templates import RESOURCE_ROOT

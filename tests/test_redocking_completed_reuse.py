@@ -4,6 +4,7 @@ import csv
 import json
 import time
 import unittest
+from biomolexplorer.stage_cache import operation_digest
 from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
@@ -40,7 +41,9 @@ class RedockingCompletedReuseTests(unittest.TestCase):
         entry=dict(id=stage['id'],operation='redocking',name=stage['name'],configuration=copy.deepcopy(stage),
                    status='succeeded',redocking_failures=1,artifacts=artifacts,artifact_manifest=artifact_manifest(artifacts),
                    input_files={'base_input_path':[str(pdb)]},
-                   input_manifest={'selected:base_input_path':list(artifact_manifest([pdb]).items())},cache_key='previous-key')
+                   input_manifest={'selected:base_input_path':list(artifact_manifest([pdb]).items())},cache_key='previous-key',
+                   # A completed run records what produced it (ADR-012).
+                   processing_version=operation_digest('redocking'),producer_software='software')
         rid=uuid4().hex
         with self.store.connect() as db:
             db.execute('INSERT INTO runs VALUES (?,?,?,?,?,?,?,?)',(rid,self.project_id,self.store.user(self.token)['id'],

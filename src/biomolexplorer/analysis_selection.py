@@ -26,8 +26,15 @@ def covers(refs, producer, consumer):
     files = candidates(producer, consumer)
     if not files:return False
     catalog = {r['path']: r for r in records(producer)}
+    # A selector saved before batches moved under ``individual/`` names one
+    # file of the whole set, so it is translated once against that set.
+    from .artifact_choices import legacy_batch_selector
+    legacy = {ref['selector']: legacy_batch_selector(ref['selector'], files) for ref in refs
+              if not ref.get('artifact_id') and ref.get('selector', 'auto') != 'auto'
+              and not any(matches_selector(path, ref['selector']) for path in files)}
     return all(any(ref.get('artifact_id') == catalog[path]['artifact_id'] if ref.get('artifact_id') else
-                   ref.get('selector', 'auto') != 'auto' and matches_selector(path, ref['selector'])
+                   ref.get('selector', 'auto') != 'auto' and (matches_selector(path, ref['selector'])
+                                                              or legacy.get(ref['selector']) == path)
                    for ref in refs) for path in files)
 
 

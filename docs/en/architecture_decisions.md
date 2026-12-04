@@ -29,10 +29,10 @@ deviations from the reference specification.
 | ADR-006 | [Analytical dataset storage](adr/0006-analytical-dataset-storage.md) | PHASE-05 | Accepted |
 | ADR-007 | [Unified data access interfaces](adr/0007-unified-data-access.md) | PHASE-05 | Accepted |
 | ADR-008 | [Transactional publication and recovery](adr/0008-transactional-publication.md) | PHASE-02 | Accepted |
-| ADR-009 | Project migration and backward compatibility | PHASE-07 | Not started |
-| ADR-010 | Artifact lifecycle and retention | PHASE-07 | Not started |
+| ADR-009 | [Project migration and backward compatibility](adr/0009-project-migration-and-compatibility.md) | PHASE-07 | Accepted |
+| ADR-010 | [Artifact lifecycle and retention](adr/0010-artifact-lifecycle-and-retention.md) | PHASE-07 | Accepted |
 | ADR-011 | [Visualization data retrieval](adr/0011-visualization-data-retrieval.md) | PHASE-06 | Accepted |
-| ADR-012 | Scientific metadata authority and provenance | PHASE-07 | Not started |
+| ADR-012 | [Scientific metadata authority and provenance](adr/0012-metadata-authority-and-provenance.md) | PHASE-07 | Accepted |
 
 ## Starting evidence
 

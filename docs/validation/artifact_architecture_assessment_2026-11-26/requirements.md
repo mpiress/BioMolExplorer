@@ -318,3 +318,25 @@ Reported in
 | REQ-PERF-005 | `IMPLEMENTED` | Measured on real projects (report) |
 | REQ-TEST-005 | `IMPLEMENTED` for this phase | Golden comparison above |
 | REQ-ARCH-004 | `IN_PROGRESS` | Nine of the twelve ADRs accepted (ADR-001 to ADR-008, ADR-011) |
+
+## Status at the end of PHASE-07
+
+Reported in
+[phase_07_lifecycle_2026-12-04](../phase_07_lifecycle_2026-12-04/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-07-01 | `IMPLEMENTED` | Projects with and without `artifact_records`, legacy `B01__` names and cache v1 reopen and stay accessible (`LegacyIndexingTests`, `test_result_persistence`, `test_analysis_origins`); compatibility statement in ADR-009 |
+| AC-07-02 | `IMPLEMENTED` | `provenance` gate in every reuse path; a `none` result is kept, visible and recorded as `insufficient_provenance` (`test_stage_cache`, `ProvenanceLevelTests`) |
+| AC-07-03 | `IMPLEMENTED` | Protected set computed from the authorities on every plan; property tests over random populations, both policies; real dry run lists no protected file |
+| AC-07-04 | `IMPLEMENTED` | Indexing in place with byte and mtime comparison; rebuild writes no file; snapshot compaction verified by SHA-256 before an atomic replace |
+| AC-07-05 | `IMPLEMENTED` | ADR-009, ADR-010 and ADR-012 accepted in both languages |
+| REQ-MIG-001 | `IMPLEMENTED` | `legacy_index.index_project`: idempotent, resumable (batch commits), progress events, observed digests kept apart |
+| REQ-MIG-002 | `IMPLEMENTED` | `.bme.zip` v2 with `objects/<sha256>`, v1 still imported and exported on request; round trip tested |
+| REQ-MIG-003 | `IMPLEMENTED` | `lifecycle.plan`/`apply` with digest confirmation, audited transactions, protected classes, 30-day retention for deleted projects |
+| REQ-MIG-004 | `IMPLEMENTED` | Compatibility statement (ADR-009); I1 and I2 resolved |
+| REQ-PROV-002 | `IMPLEMENTED` | Levels `full`/`partial`/`none`; 60 of 357 published stages of the reference workspace are `none` |
+| REQ-INT-001 | `IMPLEMENTED` | `integrity.assess`, `WorkspaceStore.integrity_report`, `scripts/catalog_maintenance.py assess` (read-only); run on the reference workspace |
+| REQ-INT-002 | `IMPLEMENTED` | `recovery.rebuild_catalog` replays pending transactions and derives the catalog again; fixed point tested |
+| REQ-STO-006 | `IN_PROGRESS` | Existing full snapshots can be compacted (192 GB measured on the large project); most history events are still written in the full form |
+| REQ-ARCH-004 | `IMPLEMENTED` | All twelve ADRs of the plan accepted in both languages (ADR-001 to ADR-012) |

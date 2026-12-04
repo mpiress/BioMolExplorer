@@ -18,6 +18,52 @@ def matches_selector(path, selector):
     return bool(public and public['scheme']==1 and publication_metadata(physical).get('public_name')==selector)
 
 
+_UNIT=re.compile(r'(\d{3})_(.+)')
+
+
+def legacy_batch_selector(selector, files):
+    """The one current file an old individual-batch selector named, or ``None``.
+
+    Before batches were published under ``individual/`` and before each
+    fingerprint action became its own unit, the n-th input of an individual
+    stage was written to ``NNN_<label>/``.  The same output is now at
+    ``individual/NNN_<label>___<action>/`` (fingerprints) or
+    ``individual/NNN_<label>/`` (every other operation).
+
+    The translation needs the whole set of files, never one path: with several
+    fingerprint actions the unit number counts actions as well as inputs, so
+    the n-th *input* is recovered from the number of actions the stage ran.
+    The answer is accepted only when exactly one file matches the input
+    ordinal, the label and the rest of the path.  Anything else stays
+    unresolved, and the caller reports it as it did before (triage I2).
+    """
+    from .result_state import FINGERPRINTS
+    parts=Path(logical_path(selector)).parts
+    if len(parts)<2 or parts[0]=='individual':return None
+    old=_UNIT.fullmatch(parts[0])
+    if not old:return None
+    ordinal,label,rest=int(old[1]),old[2],parts[1:]
+    units=[]
+    for path in files:
+        logical=Path(logical_path(path)).parts
+        positions=[index for index,value in enumerate(logical[:-1]) if value=='individual']
+        if not positions:continue
+        start=positions[-1]+1
+        unit=_UNIT.fullmatch(logical[start]) if start<len(logical) else None
+        if not unit:continue
+        base,action=unit[2],None
+        for name in FINGERPRINTS:
+            if base.endswith('___'+name):base,action=base[:-len(name)-3],name;break
+        units.append((path,int(unit[1]),base,action,tuple(logical[start+1:])))
+    if not units:return None
+    actions={action for _,_,_,action,_ in units}
+    if None in actions and len(actions)>1:return None  # Mixed layouts are not translated.
+    width=1 if actions=={None} else len(actions)
+    matches=[path for path,number,base,_,tail in units
+             if (number-1)//width+1==ordinal and base==label and tail==rest]
+    return matches[0] if len(matches)==1 else None
+
+
 def selector_for(path, files):
     """Find the shortest unique suffix after removing transient job directories."""
     parts=Path(logical_path(path)).parts

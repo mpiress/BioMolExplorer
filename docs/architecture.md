@@ -37,6 +37,12 @@ src/
     result_index.py   índices SQLite descartáveis para tabelas CSV grandes
     data_access.py    consultas por ocorrência e por entidade sobre os leitores existentes
     view_cache.py     cache descartável de visualizações derivadas
+    provenance.py     níveis de proveniência full/partial/none e o bloqueio de reaproveitamento
+    integrity.py      avaliação somente leitura do catálogo, arquivos e armazenamentos
+    recovery.py       reconstrói o catálogo derivado a partir do JSON das execuções
+    legacy_index.py   indexação no lugar e retomável de projetos anteriores
+    lifecycle.py      limpeza com simulação, conjunto protegido e retenção
+    history_compaction.py compactação verificada e em fluxo de snapshots completos
     calculation_cache.py checkpoints científicos verificados
     consensus_model.py ECR equilibrado entre alvos, por composto
     structure_sanitation.py saneamento local por papel biológico
@@ -336,9 +342,12 @@ original de projetos. `project_state.py` mantém snapshots de metadados, membros
 assets, execuções concluídas, curadoria e arquivos por SHA-256 em `.history/`.
 `project_history` identifica ação, autor e momento. Restaurações preparam os arquivos
 e conferem os blobs antes da substituição; o diretório corrente é conservado para
-recuperação se a operação falhar. Não há expurgo automático das versões.
+recuperação se a operação falhar. Não há expurgo automático das versões; snapshots
+na forma completa de versões anteriores podem ser compactados sob pedido, byte a byte
+([ADR-009](adr/0009-project-migration-and-compatibility.md)).
 
-`project_archive.py` exporta esses estados e arquivos sem credenciais. Importação
+`project_archive.py` exporta esses estados e arquivos sem credenciais; a versão 2
+guarda cada conteúdo distinto uma vez em `objects/`, e a versão 1 ainda é lida. Importação
 verifica manifesto, hashes, limite de expansão, caminhos e identificadores; ajusta
 referências internas e adota resultados anteriores com configuração e integridade
 compatíveis. Convites importados exigem aceite. `project_merge.py` reúne alterações
@@ -577,6 +586,20 @@ somente quando há uma única compatibilidade válida. Casos incompatíveis ou
 ambíguos permanecem intactos para revisão e são registrados em
 `artifact_migration_issues`. O backfill é idempotente e não move, renomeia nem
 reassocia silenciosamente arquivos científicos.
+
+O JSON da execução é a autoridade sobre o que ela fez; o catálogo é derivado dele e
+pode ser reconstruído (`recovery.rebuild_catalog`). Cada resultado publicado tem um
+nível de proveniência (`full`, `partial`, `none`) derivado do que a execução
+registrou; o planejador nunca adota automaticamente um resultado `none`, mas ele
+continua visível e pode ser escolhido explicitamente
+([ADR-012](adr/0012-metadata-authority-and-provenance.md)).
+`legacy_index.index_project` indexa no lugar um projeto de versão anterior e guarda
+os hashes observados separados dos publicados. `integrity.assess` informa falhas sem
+repará-las, e `lifecycle` recupera dados derivados e restos só depois de uma
+simulação confirmada pelo seu digest, sem tocar em envios, em nada que uma execução
+referencie nem no conteúdo do histórico
+([ADR-010](adr/0010-artifact-lifecycle-and-retention.md)).
+`scripts/catalog_maintenance.py` executa a avaliação somente leitura.
 
 
 ## Fluxo estrutural e de resultados atual
