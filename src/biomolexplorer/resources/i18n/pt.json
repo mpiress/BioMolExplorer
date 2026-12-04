@@ -5663,5 +5663,9 @@
   "The cursor belongs to another table.": "O cursor pertence a outra tabela.",
   "O cursor pertence a outra tabela.": "O cursor pertence a outra tabela.",
   "The requested columns must be a list of names.": "As colunas pedidas devem ser uma lista de nomes.",
-  "As colunas pedidas devem ser uma lista de nomes.": "As colunas pedidas devem ser uma lista de nomes."
+  "As colunas pedidas devem ser uma lista de nomes.": "As colunas pedidas devem ser uma lista de nomes.",
+  "The occurrence does not belong to this kind of result.": "A ocorrência não pertence a este tipo de resultado.",
+  "A ocorrência não pertence a este tipo de resultado.": "A ocorrência não pertence a este tipo de resultado.",
+  "A cached visualization must be binary.": "A visualização em cache deve ser binária.",
+  "A visualização em cache deve ser binária.": "A visualização em cache deve ser binária."
 }

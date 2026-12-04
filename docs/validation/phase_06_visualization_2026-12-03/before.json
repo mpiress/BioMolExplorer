@@ -1,0 +1,782 @@
+{
+ "generated_unix": 1796333453.804125,
+ "limit_seconds": 300,
+ "projects": {
+  "large": {
+   "copy": {
+    "csv": {
+     "csv_bytes": 260445347,
+     "csv_copied": 3771,
+     "csv_missing": 0
+    },
+    "other": {
+     "bytes": 753681928,
+     "files": 26539
+    }
+   },
+   "dashboards": {
+    "admet.datasets": {
+     "first_seconds": 2.307420016004471,
+     "scans": {},
+     "warm_median_seconds": 2.263389098996413,
+     "warm_stdev_seconds": 0.07519387418022946
+    },
+    "admet.files": {
+     "first_seconds": 2.4523591640027007,
+     "scans": {},
+     "warm_median_seconds": 2.192729064001469,
+     "warm_stdev_seconds": 0.10139904173815621
+    },
+    "admet.model": {
+     "first_seconds": 9.208859952996136,
+     "scans": {},
+     "warm_median_seconds": 6.913210286991671,
+     "warm_stdev_seconds": 0.43268515032534993
+    },
+    "admet.png": {
+     "first_seconds": 7.212681942997733,
+     "scans": {},
+     "warm_median_seconds": 6.785205320993555,
+     "warm_stdev_seconds": 0.23607742632662151
+    },
+    "consensus.files": {
+     "error": "AccessDenied: Execu\u00e7\u00e3o n\u00e3o encontrada.",
+     "first_seconds": 2.8039462010056013,
+     "scans": {}
+    },
+    "consensus.page": {
+     "first_seconds": 0.2982645610027248,
+     "scans": {},
+     "warm_median_seconds": 0.037975138999172486,
+     "warm_stdev_seconds": 0.0006795968383795523
+    },
+    "consensus.scene": {
+     "first_seconds": 0.030496941995806992,
+     "scans": {},
+     "warm_median_seconds": 0.015304369997465983,
+     "warm_stdev_seconds": 0.00015695142823737176
+    },
+    "consensus.tables": {
+     "first_seconds": 1.0140784300019732,
+     "scans": {},
+     "warm_median_seconds": 0.00462772099126596,
+     "warm_stdev_seconds": 0.0008985594386035706
+    },
+    "docking_dock6.files": {
+     "first_seconds": 300.0423540720076,
+     "scans": {},
+     "timed_out": true
+    },
+    "docking_dock6.page": {
+     "first_seconds": 1.0233579249907052,
+     "scans": {},
+     "warm_median_seconds": 0.042215676003252156,
+     "warm_stdev_seconds": 0.0006341570233431711
+    },
+    "docking_dock6.scene": {
+     "first_seconds": 0.04397891799453646,
+     "scans": {},
+     "warm_median_seconds": 0.023549128003651276,
+     "warm_stdev_seconds": 0.00014006546754750487
+    },
+    "docking_dock6.tables": {
+     "first_seconds": 1.1836294740060112,
+     "scans": {},
+     "warm_median_seconds": 0.013729678001254797,
+     "warm_stdev_seconds": 0.0006684805373643286
+    },
+    "docking_vina.files": {
+     "first_seconds": 300.34793722600443,
+     "scans": {},
+     "timed_out": true
+    },
+    "docking_vina.page": {
+     "first_seconds": 0.02689365799596999,
+     "scans": {},
+     "warm_median_seconds": 0.013370886008488014,
+     "warm_stdev_seconds": 0.00012935773450225906
+    },
+    "docking_vina.scene": {
+     "first_seconds": 0.3045110829989426,
+     "scans": {},
+     "warm_median_seconds": 0.02391520800301805,
+     "warm_stdev_seconds": 0.000305374147944517
+    },
+    "docking_vina.tables": {
+     "first_seconds": 1.0637879980058642,
+     "scans": {},
+     "warm_median_seconds": 0.004711614004918374,
+     "warm_stdev_seconds": 0.0010651212633904857
+    },
+    "dynamics_dock6.files": {
+     "error": "AccessDenied: Execu\u00e7\u00e3o n\u00e3o encontrada.",
+     "first_seconds": 3.089356342999963,
+     "scans": {}
+    },
+    "dynamics_dock6.pairs": {
+     "first_seconds": 1.220292801008327,
+     "scans": {},
+     "warm_median_seconds": 1.0685724939976353,
+     "warm_stdev_seconds": 0.09766634440587572
+    },
+    "fingerprints.files": {
+     "first_seconds": 2.4591684129991336,
+     "scans": {},
+     "warm_median_seconds": 2.446372813996277,
+     "warm_stdev_seconds": 0.08662801077914292
+    },
+    "graphs.datasets": {
+     "first_seconds": 2.6788377899938496,
+     "scans": {},
+     "warm_median_seconds": 2.632491814001696,
+     "warm_stdev_seconds": 0.08816463189551305
+    },
+    "graphs.files": {
+     "first_seconds": 2.7583693640044658,
+     "scans": {},
+     "warm_median_seconds": 2.7715911980048986,
+     "warm_stdev_seconds": 0.034848640150269165
+    },
+    "graphs.model": {
+     "first_seconds": 5.049899787001777,
+     "scans": {},
+     "warm_median_seconds": 2.4170243779954035,
+     "warm_stdev_seconds": 0.08205184029962626
+    },
+    "graphs.png": {
+     "first_seconds": 2.8022307100036414,
+     "scans": {
+      "external:glob": 2
+     },
+     "warm_median_seconds": 2.720198519004043,
+     "warm_stdev_seconds": 0.07835320553138365
+    },
+    "open_block_editor": {
+     "first_seconds": 1.2102756160020363,
+     "scans": {},
+     "warm_median_seconds": 1.0565484889957588,
+     "warm_stdev_seconds": 0.0771984214158432
+    },
+    "open_results_tab": {
+     "first_seconds": 21.958162780996645,
+     "scans": {
+      "external:glob": 28
+     },
+     "warm_median_seconds": 11.370393309000065,
+     "warm_stdev_seconds": 0.25425903005829265
+    },
+    "pose_validation.files": {
+     "first_seconds": 2.4923233599984087,
+     "scans": {},
+     "warm_median_seconds": 2.3179688660020474,
+     "warm_stdev_seconds": 0.0738778471243563
+    },
+    "pose_validation.report": {
+     "first_seconds": 1.2396147690014914,
+     "scans": {},
+     "warm_median_seconds": 1.0582973550044699,
+     "warm_stdev_seconds": 0.09658631722908834
+    },
+    "redocking.files": {
+     "first_seconds": 6.776301702004275,
+     "scans": {},
+     "warm_median_seconds": 6.653066500002751,
+     "warm_stdev_seconds": 0.03588447402460347
+    },
+    "redocking.scene": {
+     "first_seconds": 24.44525294699997,
+     "scans": {},
+     "warm_median_seconds": 15.804997333994834,
+     "warm_stdev_seconds": 0.0337888069373177
+    },
+    "redocking.simulations": {
+     "first_seconds": 8.946525147999637,
+     "scans": {},
+     "warm_median_seconds": 8.921977079007775,
+     "warm_stdev_seconds": 0.035365711364357205
+    },
+    "retrieve_compounds.files": {
+     "first_seconds": 272.6200855909992,
+     "scans": {},
+     "warm_median_seconds": 289.67596307799977,
+     "warm_stdev_seconds": 3.7309183543193387
+    },
+    "retrieve_compounds.page": {
+     "first_seconds": 1.1131884430069476,
+     "scans": {},
+     "warm_median_seconds": 0.22705286600103136,
+     "warm_stdev_seconds": 0.002184229256498797
+    },
+    "retrieve_compounds.tables": {
+     "first_seconds": 1.565980182000203,
+     "scans": {},
+     "warm_median_seconds": 0.2403661069984082,
+     "warm_stdev_seconds": 0.09760062457241114
+    },
+    "retrieve_pubchem.files": {
+     "first_seconds": 2.5284673659916734,
+     "scans": {},
+     "warm_median_seconds": 2.569710080002551,
+     "warm_stdev_seconds": 0.04468592201968427
+    },
+    "retrieve_pubchem.page": {
+     "first_seconds": 0.44606742600444704,
+     "scans": {},
+     "warm_median_seconds": 0.007346194994170219,
+     "warm_stdev_seconds": 0.0002436781361619153
+    },
+    "retrieve_pubchem.tables": {
+     "first_seconds": 1.3295365579979261,
+     "scans": {},
+     "warm_median_seconds": 0.19659749101265334,
+     "warm_stdev_seconds": 0.08433424593198678
+    },
+    "retrieve_structures.files": {
+     "first_seconds": 2.4456768829986686,
+     "scans": {},
+     "warm_median_seconds": 2.4316386239952408,
+     "warm_stdev_seconds": 0.04211408745868323
+    },
+    "similarity.files": {
+     "first_seconds": 2.524402416005614,
+     "scans": {},
+     "warm_median_seconds": 2.4825019929994596,
+     "warm_stdev_seconds": 0.02176182299350406
+    }
+   },
+   "first_full_run": {
+    "docking_dock6.files": {
+     "first_seconds": 6047.408301092,
+     "scans": {},
+     "warm_median_seconds": 6837.067687103001,
+     "warm_stdev_seconds": 3051.5721116373597
+    }
+   },
+   "operations": [
+    "admet",
+    "consensus",
+    "docking_dock6",
+    "docking_vina",
+    "dynamics_dock6",
+    "fingerprints",
+    "graphs",
+    "pose_validation",
+    "redocking",
+    "retrieve_compounds",
+    "retrieve_pubchem",
+    "retrieve_structures",
+    "similarity"
+   ],
+   "plan": [
+    "open_results_tab",
+    "open_block_editor",
+    "admet.files",
+    "admet.datasets",
+    "admet.model",
+    "admet.png",
+    "consensus.files",
+    "consensus.tables",
+    "consensus.page",
+    "consensus.scene",
+    "docking_dock6.files",
+    "docking_dock6.tables",
+    "docking_dock6.page",
+    "docking_dock6.scene",
+    "docking_vina.files",
+    "docking_vina.tables",
+    "docking_vina.page",
+    "docking_vina.scene",
+    "dynamics_dock6.files",
+    "dynamics_dock6.pairs",
+    "fingerprints.files",
+    "graphs.files",
+    "graphs.datasets",
+    "graphs.model",
+    "graphs.png",
+    "pose_validation.files",
+    "pose_validation.report",
+    "redocking.files",
+    "redocking.simulations",
+    "redocking.scene",
+    "retrieve_compounds.files",
+    "retrieve_compounds.tables",
+    "retrieve_compounds.page",
+    "retrieve_pubchem.files",
+    "retrieve_pubchem.tables",
+    "retrieve_pubchem.page",
+    "retrieve_structures.files",
+    "similarity.files"
+   ],
+   "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+   "reproduce_seconds": 18.53569843400328,
+   "runs": [
+    "dad6b1f34c0545149cb8cbf45d839c19"
+   ],
+   "stages": {
+    "admet": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "b3708b232bfd4403a431d314ef5d348e"
+    ],
+    "consensus": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "9c8e516dc6f24386a22f42a2f94d4999"
+    ],
+    "docking_dock6": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "c085679a68fe4853a2988293991a34fc"
+    ],
+    "docking_vina": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "8dea0db86b784476bc2aec6cf5e493e6"
+    ],
+    "dynamics_dock6": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "5be38da044ef4a9b80c121175e2f8a81"
+    ],
+    "fingerprints": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "88506f7c69e4443883db94b8d4ea33df"
+    ],
+    "graphs": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "bddc625f2f994132ac80d96944ab870e"
+    ],
+    "pose_validation": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "005672f86e2e4621980f9b318482153a"
+    ],
+    "redocking": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "86fc7d9642db4913b44b2384971d4f66"
+    ],
+    "retrieve_compounds": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "8a349112ebad4cd2968d8ee8a3d3a97c"
+    ],
+    "retrieve_pubchem": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "af88febb1e3d4e4da13a00df6f5bd5a9"
+    ],
+    "retrieve_structures": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "f6fce81bddb04d6b881d7d11dc453a57"
+    ],
+    "similarity": [
+     "dad6b1f34c0545149cb8cbf45d839c19",
+     "f6c87cd4dc2349b5bf1995a0ba932ae0"
+    ]
+   }
+  },
+  "medium": {
+   "copy": {
+    "csv": {
+     "csv_bytes": 574519157,
+     "csv_copied": 236,
+     "csv_missing": 0
+    },
+    "other": {
+     "bytes": 94854649,
+     "files": 14
+    }
+   },
+   "dashboards": {
+    "fingerprints.files": {
+     "first_seconds": 0.022174828991410322,
+     "scans": {},
+     "warm_median_seconds": 0.016520439996384084,
+     "warm_stdev_seconds": 0.0007514011179558589
+    },
+    "graphs.datasets": {
+     "first_seconds": 0.10350363499310333,
+     "scans": {},
+     "warm_median_seconds": 0.09213347500190139,
+     "warm_stdev_seconds": 0.003219585569695652
+    },
+    "graphs.files": {
+     "first_seconds": 0.022609783001826145,
+     "scans": {},
+     "warm_median_seconds": 0.02229568301117979,
+     "warm_stdev_seconds": 0.0013412264208365653
+    },
+    "graphs.model": {
+     "first_seconds": 0.17801406899525318,
+     "scans": {},
+     "warm_median_seconds": 0.08890144700126257,
+     "warm_stdev_seconds": 0.006667414461975616
+    },
+    "graphs.png": {
+     "first_seconds": 1.316558527003508,
+     "scans": {
+      "glob": 2
+     },
+     "warm_median_seconds": 0.7954155049956171,
+     "warm_stdev_seconds": 0.015233544603066739
+    },
+    "open_block_editor": {
+     "first_seconds": 0.016215526993619278,
+     "scans": {},
+     "warm_median_seconds": 0.014877777997753583,
+     "warm_stdev_seconds": 0.0005964304734607071
+    },
+    "open_results_tab": {
+     "first_seconds": 0.17692611999518704,
+     "scans": {},
+     "warm_median_seconds": 0.03463431900308933,
+     "warm_stdev_seconds": 0.00186831717615573
+    },
+    "retrieve_compounds.files": {
+     "first_seconds": 0.4396606119989883,
+     "scans": {},
+     "warm_median_seconds": 0.4008463080099318,
+     "warm_stdev_seconds": 0.022384506727722808
+    },
+    "retrieve_compounds.page": {
+     "first_seconds": 0.2703711329959333,
+     "scans": {},
+     "warm_median_seconds": 0.012250993997440673,
+     "warm_stdev_seconds": 0.0005590279079466182
+    },
+    "retrieve_compounds.tables": {
+     "first_seconds": 0.01820977199531626,
+     "scans": {},
+     "warm_median_seconds": 0.010724111998570152,
+     "warm_stdev_seconds": 0.0005926084733729324
+    },
+    "similarity.files": {
+     "first_seconds": 0.017438565992051736,
+     "scans": {},
+     "warm_median_seconds": 0.018113120007910766,
+     "warm_stdev_seconds": 0.0017229850065851077
+    }
+   },
+   "operations": [
+    "fingerprints",
+    "graphs",
+    "retrieve_compounds",
+    "similarity"
+   ],
+   "plan": [
+    "open_results_tab",
+    "open_block_editor",
+    "fingerprints.files",
+    "graphs.files",
+    "graphs.datasets",
+    "graphs.model",
+    "graphs.png",
+    "retrieve_compounds.files",
+    "retrieve_compounds.tables",
+    "retrieve_compounds.page",
+    "similarity.files"
+   ],
+   "project_id": "44701cb596e04a4ea017b806e7f44994",
+   "reproduce_seconds": 0.7765020649967482,
+   "runs": [
+    "ec8ef590e153465fa8e9647d3af81ec7",
+    "12ce7fcb309d4fbdbfc9ba2338a1a406"
+   ],
+   "stages": {
+    "fingerprints": [
+     "ec8ef590e153465fa8e9647d3af81ec7",
+     "d320fcfc558c4fc1b70c85275b18d253"
+    ],
+    "graphs": [
+     "ec8ef590e153465fa8e9647d3af81ec7",
+     "5fe3e7b780084a3db9376adb9122d614"
+    ],
+    "retrieve_compounds": [
+     "ec8ef590e153465fa8e9647d3af81ec7",
+     "5bf1d053145c4cd689a31f46ccbb3816"
+    ],
+    "similarity": [
+     "ec8ef590e153465fa8e9647d3af81ec7",
+     "5755052dc41543ce8fa9e935b8789576"
+    ]
+   }
+  },
+  "medium-history": {
+   "copy": {
+    "csv": {
+     "csv_bytes": 76059926,
+     "csv_copied": 240,
+     "csv_missing": 0
+    },
+    "other": {
+     "bytes": 2022000,
+     "files": 13
+    }
+   },
+   "dashboards": {
+    "admet.datasets": {
+     "first_seconds": 0.02253068999561947,
+     "scans": {},
+     "warm_median_seconds": 0.021892667005886324,
+     "warm_stdev_seconds": 0.0011428741915719273
+    },
+    "admet.files": {
+     "first_seconds": 0.032516467006644234,
+     "scans": {},
+     "warm_median_seconds": 0.023425168998073786,
+     "warm_stdev_seconds": 0.0015000832991119812
+    },
+    "admet.model": {
+     "first_seconds": 0.08712503899005242,
+     "scans": {},
+     "warm_median_seconds": 0.06675584400363732,
+     "warm_stdev_seconds": 0.0027792817989507426
+    },
+    "admet.png": {
+     "first_seconds": 0.5661193199921399,
+     "scans": {},
+     "warm_median_seconds": 0.21778502500092145,
+     "warm_stdev_seconds": 0.010445992846221244
+    },
+    "fingerprints.files": {
+     "first_seconds": 0.02135100099258125,
+     "scans": {},
+     "warm_median_seconds": 0.01920577700366266,
+     "warm_stdev_seconds": 0.00022306829391392742
+    },
+    "graphs.datasets": {
+     "first_seconds": 0.0516130079922732,
+     "scans": {},
+     "warm_median_seconds": 0.02561267498822417,
+     "warm_stdev_seconds": 0.0013357189891949745
+    },
+    "graphs.files": {
+     "first_seconds": 0.027306977004627697,
+     "scans": {},
+     "warm_median_seconds": 0.027958821010543033,
+     "warm_stdev_seconds": 0.001351460819039196
+    },
+    "graphs.model": {
+     "first_seconds": 0.04822496899578255,
+     "scans": {},
+     "warm_median_seconds": 0.022993338003288954,
+     "warm_stdev_seconds": 0.0014059252496409346
+    },
+    "graphs.png": {
+     "first_seconds": 0.5277177419920918,
+     "scans": {
+      "glob": 2
+     },
+     "warm_median_seconds": 0.28362829200341366,
+     "warm_stdev_seconds": 0.022877143745641055
+    },
+    "open_block_editor": {
+     "first_seconds": 0.010419115991680883,
+     "scans": {},
+     "warm_median_seconds": 0.010720738006057218,
+     "warm_stdev_seconds": 0.0006269771901638399
+    },
+    "open_results_tab": {
+     "first_seconds": 0.19499651399382856,
+     "scans": {},
+     "warm_median_seconds": 0.07896829501260072,
+     "warm_stdev_seconds": 0.0021569071381370743
+    },
+    "retrieve_compounds.files": {
+     "first_seconds": 1.146695224000723,
+     "scans": {},
+     "warm_median_seconds": 1.1443816270038951,
+     "warm_stdev_seconds": 0.03555243503963142
+    },
+    "retrieve_compounds.page": {
+     "first_seconds": 1.1678086580068339,
+     "scans": {},
+     "warm_median_seconds": 0.019259028005762957,
+     "warm_stdev_seconds": 0.0006227074128324951
+    },
+    "retrieve_compounds.tables": {
+     "first_seconds": 0.026236260993755423,
+     "scans": {},
+     "warm_median_seconds": 0.01717778100282885,
+     "warm_stdev_seconds": 0.0006302737279329562
+    },
+    "similarity.files": {
+     "first_seconds": 0.022494866003398784,
+     "scans": {},
+     "warm_median_seconds": 0.0200962530070683,
+     "warm_stdev_seconds": 0.0012260109774153399
+    }
+   },
+   "operations": [
+    "admet",
+    "fingerprints",
+    "graphs",
+    "retrieve_compounds",
+    "similarity"
+   ],
+   "plan": [
+    "open_results_tab",
+    "open_block_editor",
+    "admet.files",
+    "admet.datasets",
+    "admet.model",
+    "admet.png",
+    "fingerprints.files",
+    "graphs.files",
+    "graphs.datasets",
+    "graphs.model",
+    "graphs.png",
+    "retrieve_compounds.files",
+    "retrieve_compounds.tables",
+    "retrieve_compounds.page",
+    "similarity.files"
+   ],
+   "project_id": "ba933e6af6dc48ecabc566977d4a9e90",
+   "reproduce_seconds": 0.8148726840008749,
+   "runs": [
+    "5bf047099d18432babef7044c562959b"
+   ],
+   "stages": {
+    "admet": [
+     "5bf047099d18432babef7044c562959b",
+     "48d7e704e64d4c5e8cd7adaaf4fe4d5e"
+    ],
+    "fingerprints": [
+     "5bf047099d18432babef7044c562959b",
+     "6b727528b07946eab159ac8d22f68be6"
+    ],
+    "graphs": [
+     "5bf047099d18432babef7044c562959b",
+     "f0f8d70aaab84d1d846485e7f475244a"
+    ],
+    "retrieve_compounds": [
+     "5bf047099d18432babef7044c562959b",
+     "91eaf00aed3f4992abf793b58d2c7e84"
+    ],
+    "similarity": [
+     "5bf047099d18432babef7044c562959b",
+     "75fad0a41bde46ceaceaf0e5462cb141"
+    ]
+   }
+  },
+  "small": {
+   "copy": {
+    "csv": {
+     "csv_bytes": 50267120,
+     "csv_copied": 135,
+     "csv_missing": 0
+    },
+    "other": {
+     "bytes": 2216294,
+     "files": 19
+    }
+   },
+   "dashboards": {
+    "fingerprints.files": {
+     "first_seconds": 0.01809943599801045,
+     "scans": {},
+     "warm_median_seconds": 0.017667633001110516,
+     "warm_stdev_seconds": 0.0006578262360976373
+    },
+    "graphs.datasets": {
+     "first_seconds": 0.05313039799511898,
+     "scans": {},
+     "warm_median_seconds": 0.039600381001946516,
+     "warm_stdev_seconds": 0.0020777819571528165
+    },
+    "graphs.files": {
+     "first_seconds": 0.0437750720011536,
+     "scans": {},
+     "warm_median_seconds": 0.04697271800250746,
+     "warm_stdev_seconds": 0.002254503591127515
+    },
+    "graphs.model": {
+     "first_seconds": 0.06270346000383142,
+     "scans": {},
+     "warm_median_seconds": 0.025911592005286366,
+     "warm_stdev_seconds": 0.003631496446660216
+    },
+    "graphs.png": {
+     "first_seconds": 0.9969677989865886,
+     "scans": {
+      "glob": 2
+     },
+     "warm_median_seconds": 0.33323137401021086,
+     "warm_stdev_seconds": 0.029102790499809725
+    },
+    "open_block_editor": {
+     "first_seconds": 0.008795079003903084,
+     "scans": {},
+     "warm_median_seconds": 0.008258393994765356,
+     "warm_stdev_seconds": 0.0005867081392948941
+    },
+    "open_results_tab": {
+     "first_seconds": 0.16285561000404414,
+     "scans": {},
+     "warm_median_seconds": 0.051206321993959136,
+     "warm_stdev_seconds": 0.0008991112484637533
+    },
+    "retrieve_compounds.files": {
+     "first_seconds": 0.4626027500053169,
+     "scans": {},
+     "warm_median_seconds": 0.464802394999424,
+     "warm_stdev_seconds": 0.024524528229832428
+    },
+    "retrieve_compounds.page": {
+     "first_seconds": 0.8147989369899733,
+     "scans": {},
+     "warm_median_seconds": 0.012646174000110477,
+     "warm_stdev_seconds": 0.0007618501343191922
+    },
+    "retrieve_compounds.tables": {
+     "first_seconds": 0.019791569997323677,
+     "scans": {},
+     "warm_median_seconds": 0.011838289996376261,
+     "warm_stdev_seconds": 0.0009572550610849998
+    },
+    "similarity.files": {
+     "first_seconds": 0.019275779006420635,
+     "scans": {},
+     "warm_median_seconds": 0.019523050999850966,
+     "warm_stdev_seconds": 0.0012160399664012606
+    }
+   },
+   "operations": [
+    "fingerprints",
+    "graphs",
+    "retrieve_compounds",
+    "similarity"
+   ],
+   "plan": [
+    "open_results_tab",
+    "open_block_editor",
+    "fingerprints.files",
+    "graphs.files",
+    "graphs.datasets",
+    "graphs.model",
+    "graphs.png",
+    "retrieve_compounds.files",
+    "retrieve_compounds.tables",
+    "retrieve_compounds.page",
+    "similarity.files"
+   ],
+   "project_id": "5187a2bd1e2943e0ad59715ffc0407ee",
+   "reproduce_seconds": 0.6133028479962377,
+   "runs": [
+    "1f25838a5d82405f92c5596c96cafed8"
+   ],
+   "stages": {
+    "fingerprints": [
+     "1f25838a5d82405f92c5596c96cafed8",
+     "b1f6dca110d545c3816f23e7d250d21f"
+    ],
+    "graphs": [
+     "1f25838a5d82405f92c5596c96cafed8",
+     "89e25c666a0b43f6907c7c78e735cc30"
+    ],
+    "retrieve_compounds": [
+     "1f25838a5d82405f92c5596c96cafed8",
+     "b1f7d8d2cdfe4c75868038d8c88edfe3"
+    ],
+    "similarity": [
+     "1f25838a5d82405f92c5596c96cafed8",
+     "5b811d9472b34a6f93b6eb88856c4b10"
+    ]
+   }
+  }
+ },
+ "repeats": 5,
+ "source_read_only": true
+}

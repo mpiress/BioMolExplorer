@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 from .artifact_choices import selector_for, matches_selector, logical_path
 from collections import Counter
+from functools import lru_cache
 from dataclasses import dataclass,field,asdict
 from .bindings import sources
 
@@ -36,6 +37,13 @@ def slot_id(stage_id, selector):
 
 def locator(stage_id, path):
     """Canonical producer-relative path, independent of run/worker directories."""
+    # Pure in (stage, path); reuse verification asks it for every artifact of
+    # every retained stage each time the results tab opens.
+    return _locator(stage_id,str(path))
+
+
+@lru_cache(maxsize=131072)
+def _locator(stage_id, path):
     parts=Path(logical_path(path)).parts
     if stage_id in parts:
         parts=parts[len(parts)-1-list(reversed(parts)).index(stage_id)+1:]

@@ -23,42 +23,50 @@ class ResultFiles:
         from .clear_results import clear_project_results
         return clear_project_results(self.store,token,pid)
 
-    def origins(self, token, pid, rid):
-        from .result_origins import ResultOrigins
-        def load(run_id):
-            try:run=getattr(self.store,'get_result_run',self.store.get_run)(token,run_id)
-            except ValueError:return None
-            if run['project_id']!=pid:raise AccessDenied('Resultado de outro projeto.')
-            return run
-        run=load(rid)
-        return ResultOrigins(run['stages'],rid,load_run=load)
-
-    def stage(self, token, pid, rid, sid):
+    def _run(self, token, pid, rid):
         run = getattr(self.store,'get_result_run',self.store.get_run)(token, rid)
         if run['project_id'] != pid:
             raise AccessDenied('Resultado de outro projeto.')
+        return run
+
+    def origins(self, token, pid, rid, run=None):
+        """Origin labels for a run; pass ``run`` when it is already loaded,
+        since decoding a large run dominates a dashboard's first paint."""
+        from .result_origins import ResultOrigins
+        def load(run_id):
+            try:return self._run(token,pid,run_id)
+            except ValueError:return None
+        run=run or load(rid)
+        return ResultOrigins(run['stages'],rid,load_run=load)
+
+    def stage(self, token, pid, rid, sid, run=None):
+        run = run or self._run(token, pid, rid)
         stage = next((s for s in run['stages'] if s['id'] == sid), None)
         if stage is None:
             raise ValueError('Etapa não encontrada nesta execução.')
         return stage
 
-    def files(self, token, pid, rid, sid):
+    def files(self, token, pid, rid, sid, run=None):
         from .molecule_quality import is_quality_report
-        stage = self.stage(token, pid, rid, sid)
+        run = run or self._run(token, pid, rid)
+        stage = self.stage(token, pid, rid, sid, run=run)
         from .artifacts import records
-        from .artifact_naming import publication_metadata
-        catalog={r['path']:r for r in records(stage,rid)}
-        origins=self.origins(token,pid,rid)
-        def information(path):
+        # Naming is taken from the origins below (naming, public_name and
+        # display_name override the record's), so it is not computed twice.
+        stage_records=records(stage,rid,decorate=False)
+        catalog={r['path']:r for r in stage_records}
+        root=self.store.project_dir(pid).resolve()
+        paths=[p for name in stage.get('artifacts', [])
+               if (p := self.store.scoped_path(pid, name, root)).is_file()
+               and not (stage['operation']=='retrieve_structures' and p.name in ('pdb_codes.csv','retrieval_report.json'))
+               and not (stage['operation'] == 'admet' and p.suffix.lower() == '.json' and not is_quality_report(p) and not p.name.endswith('_admet_report.json'))]
+        origins=self.origins(token,pid,rid,run=run);origins.prime(stage['id'],rid,stage_records)
+        sources=origins.describe_many(paths,stage['id'],rid)
+        def information(path,source):
             record=catalog[str(path)]
-            source=origins.describe(path,stage['id'],rid)
             return dict(record,**source,size=path.stat().st_size,description='Origem: '+source['origin']+' · '+record['selector'],
                         provenance='Origem: '+source['source_trace']+'\nExecução '+str(record['run_id'] or rid))
-        return [information(p)
-                for name in stage.get('artifacts', [])
-                if (p := self.store.scoped_path(pid, name)).is_file()
-                and not (stage['operation']=='retrieve_structures' and p.name in ('pdb_codes.csv','retrieval_report.json'))
-                and not (stage['operation'] == 'admet' and p.suffix.lower() == '.json' and not is_quality_report(p) and not p.name.endswith('_admet_report.json'))]
+        return [information(path,source) for path,source in zip(paths,sources)]
 
     def export_name(self,token,pid,rid,sid,filename,*,result_type=None,extension=None,qualifier=None):
         stage=self.stage(token,pid,rid,sid)
@@ -350,9 +358,11 @@ class ResultFiles:
                 from .diagnostics import get_logger
                 get_logger('backend').warning('Não foi possível limpar uma cópia temporária de arquivo removido.',exc_info=True)
 
-    def admet_datasets(self, token, pid, rid, sid):
-        stage = self.stage(token, pid, rid, sid)
-        artifacts = [self.store.scoped_path(pid, p) for p in stage.get('artifacts', [])]
+    def admet_datasets(self, token, pid, rid, sid, run=None):
+        run = run or self._run(token, pid, rid)
+        stage = self.stage(token, pid, rid, sid, run=run)
+        root = self.store.project_dir(pid).resolve()
+        artifacts = [self.store.scoped_path(pid, p, root) for p in stage.get('artifacts', [])]
         result = []
         for path in artifacts:
             if path.suffix.lower() != '.csv' or not path.is_file():
@@ -361,9 +371,9 @@ class ResultFiles:
                 columns = set(csv.DictReader(source).fieldnames or [])
             if {'TPSA', 'WLOGP', 'molecule_chembl_id', 'canonical_smiles'} <= columns:
                 result.append({'path': str(path), 'name': path.name})
-        origins=self.origins(token,pid,rid)
-        for item in result:
-            item.update(origins.describe(item['path'],sid,rid))
+        sources=self.origins(token,pid,rid,run=run).describe_many([item['path'] for item in result],sid,rid)
+        for item,source in zip(result,sources):
+            item.update(source)
             item['label']=item['display_name']
         return sorted(result,key=lambda item:(item['name'].endswith('_evaluated.csv'),len(item['name']),item['name']))
 
@@ -408,10 +418,12 @@ class ResultFiles:
                     label=origins.describe(str(path),sid,rid)['display_name'])
 
     def graph_datasets(self,token,pid,rid,sid):
-        stage=self.stage(token,pid,rid,sid)
+        run=self._run(token,pid,rid)
+        stage=self.stage(token,pid,rid,sid,run=run)
+        root=self.store.project_dir(pid).resolve()
         result=[]
         for filename in stage.get('artifacts',[]):
-            path=self.store.scoped_path(pid,filename)
+            path=self.store.scoped_path(pid,filename,root)
             if not path.name.endswith(SUFFIX) or not path.is_file():continue
             if path.stat().st_size>MAX_GRAPH_BYTES:
                 result.append({'path':str(path),'name':path.name+f' · acima do limite de {MAX_GRAPH_BYTES//(1024*1024)} MB','unavailable':True})
@@ -423,9 +435,9 @@ class ResultFiles:
         titles=Counter(choice['name'] for choice in result)
         for index,choice in enumerate(result,1):
             if titles[choice['name']]>1:choice['name']=f"Análise {index:02d} · "+choice['name']
-        origins=self.origins(token,pid,rid)
-        for item in result:
-            item.update(origins.describe(item['path'],sid,rid))
+        sources=self.origins(token,pid,rid,run=run).describe_many([item['path'] for item in result],sid,rid)
+        for item,source in zip(result,sources):
+            item.update(source)
             item['label']=item['origin']+' — '+item['name']
         return result
 
@@ -447,18 +459,16 @@ class ResultFiles:
 
     def graph_sources(self,token,pid,rid):
         from .artifact_sources import records
-        run=getattr(self.store,'get_result_run',self.store.get_run)(token,rid)
-        if run['project_id']!=pid:raise AccessDenied('Resultado de outro projeto.')
+        run=self._run(token,pid,rid)
         result=[]
-        origins=self.origins(token,pid,rid)
+        origins=self.origins(token,pid,rid,run=run)
         for stage in run['stages']:
             if stage.get('status')!='succeeded':continue
-            for record in records(stage,rid):
-                if Path(record['path']).suffix.lower()=='.csv':
-                    item={key:record[key] for key in ('artifact_id','path','name','stage_id','stage_name','run_id','context')}
-                    description=origins.describe(record['path'],stage['id'],rid)
-                    item.update({key:description[key] for key in ('source_label','origin','display_name','source_trace')})
-                    result.append(item)
+            items=[{key:record[key] for key in ('artifact_id','path','name','stage_id','stage_name','run_id','context')}
+                   for record in records(stage,rid) if Path(record['path']).suffix.lower()=='.csv']
+            for item,description in zip(items,origins.describe_many([item['path'] for item in items],stage['id'],rid)):
+                item.update({key:description[key] for key in ('source_label','origin','display_name','source_trace')})
+                result.append(item)
         return result
 
     def graph_enrichment(self,token,pid,rid,sid,filename,source_id,expected_graph_sha256=None):
@@ -482,9 +492,23 @@ class ResultFiles:
         result['source']=dict(source,content_sha256=digest.hexdigest())
         return result
 
+    def _view(self,token,pid,rid,renderer,version,sources,parameters,build):
+        """A derived view from the disposable cache (ADR-011).  Callers
+        authorize the request first; the run and project revisions are part
+        of the key because the run's names label the view."""
+        from .view_cache import ViewCache
+        revision,_,_,project_revision=self.store.result_revision(token,rid)
+        return ViewCache(self.store.project_dir(pid)).get_or_build(renderer,version,sources,parameters,
+            [revision,project_revision],build)
+
     def graph_png(self,token,pid,rid,sid,filename):
         from caad.graph_results import report_png
-        return report_png(self.graph_model(token,pid,rid,sid,filename))
+        stage=self.stage(token,pid,rid,sid)
+        path=self.store.scoped_path(pid,filename)
+        if str(path) not in stage.get('artifacts',[]) or not path.name.endswith(SUFFIX):
+            raise AccessDenied('Grafo não autorizado para esta etapa.')
+        return self._view(token,pid,rid,'graph_report_png',1,[path],dict(stage=sid,path=str(path)),
+            lambda:report_png(self.graph_model(token,pid,rid,sid,filename)))
 
     def graph_mcc_csv(self,token,pid,rid,sid,filename):
         model=self.graph_model(token,pid,rid,sid,filename)
@@ -516,9 +540,10 @@ class ResultFiles:
             raise
         self._cleanup_backup(backup)
 
-    def admet_report(self,token,pid,rid,sid,filename):
-        stage=self.stage(token,pid,rid,sid)
-        if filename not in {c['path'] for c in self.admet_datasets(token,pid,rid,sid)}:
+    def admet_report(self,token,pid,rid,sid,filename,run=None,choices=None):
+        run=run or self._run(token,pid,rid)
+        stage=self.stage(token,pid,rid,sid,run=run)
+        if filename not in {c['path'] for c in (choices or self.admet_datasets(token,pid,rid,sid,run=run))}:
             raise AccessDenied('Tabela ADMET não autorizada.')
         path=self.store.scoped_path(pid,filename)
         from .artifact_naming import publication_metadata
@@ -537,11 +562,14 @@ class ResultFiles:
     def admet_model(self, token, pid, rid, sid, filename, subset='all'):
         if subset not in FILTERS:
             raise ValueError('Filtro ADMET inválido.')
-        choices = self.admet_datasets(token, pid, rid, sid)
+        # One decode of the run serves the authorization, the stage and the
+        # report lookup below.
+        run = self._run(token, pid, rid)
+        choices = self.admet_datasets(token, pid, rid, sid, run=run)
         if filename not in {c['path'] for c in choices}:
             raise AccessDenied('Tabela ADMET não autorizada.')
         path = self.store.scoped_path(pid, filename)
-        stage = self.stage(token, pid, rid, sid)
+        stage = self.stage(token, pid, rid, sid, run=run)
         model_path = str(path.with_name(path.stem+'_egg'+SUFFIX))
         if model_path in stage.get('artifacts', []) and Path(model_path).is_file():
             model = load_view(self.store.read_file(token, pid, model_path, MAX_VIEW_BYTES+1))
@@ -573,7 +601,7 @@ class ResultFiles:
             nodes = [n for n in nodes if n['properties'].get(subset[:3]) == subset]
         return dict(model,nodes=nodes,title=path.stem+' · '+FILTERS[subset],
                     dataset_origin=next(c for c in choices if c['path']==filename),
-                    admet_report=self.admet_report(token,pid,rid,sid,filename))
+                    admet_report=self.admet_report(token,pid,rid,sid,filename,run=run,choices=choices))
 
     def admet_csv(self, token, pid, rid, sid, filename, subset):
         model = self.admet_model(token, pid, rid, sid, filename, subset)
@@ -588,6 +616,15 @@ class ResultFiles:
         return stream.getvalue().encode('utf-8')
 
     def admet_png(self, token, pid, rid, sid, filename, subset):
-        model = self.admet_model(token, pid, rid, sid, filename, subset)
+        if subset not in FILTERS:
+            raise ValueError('Filtro ADMET inválido.')
+        run = self._run(token, pid, rid)
+        if filename not in {c['path'] for c in self.admet_datasets(token, pid, rid, sid, run=run)}:
+            raise AccessDenied('Tabela ADMET não autorizada.')
+        path = self.store.scoped_path(pid, filename)
+        stage = self.stage(token, pid, rid, sid, run=run)
+        model_path = path.with_name(path.stem+'_egg'+SUFFIX)
+        sources = [path]+([model_path] if str(model_path) in stage.get('artifacts', []) and model_path.is_file() else [])
         from .egg_plot import egg_png
-        return egg_png(model)
+        return self._view(token, pid, rid, 'admet_egg_png', 1, sources, dict(stage=sid, path=str(path), subset=subset),
+            lambda: egg_png(self.admet_model(token, pid, rid, sid, filename, subset)))

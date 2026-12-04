@@ -155,18 +155,28 @@ def field_label(operation, key):
     return LABELS.get(key,key)
 
 
+@lru_cache(maxsize=None)
+def _packaged_templates(folder):
+    """Template files shipped with the installation; fixed while it runs.
+
+    Reuse verification asks for them on every open of the results tab, so
+    listing the resource directory each time was a routine directory scan.
+    """
+    return tuple(p.name for p in sorted((SOURCE_ROOT/'biomolexplorer/resources'/folder).glob('*.template')))
+
+
 def template_names(operation):
     names = []
     if operation == 'retrieve_compounds':
         names += [f'crawlers/{name}.json' for name in ('target','bioactivity','molecules','similarmols')]
     if operation in ('prepare_structures','redocking','docking_vina','docking_dock6'):
-        names += [f'chimera/{p.name}' for p in sorted((SOURCE_ROOT / 'biomolexplorer/resources/chimera').glob('*.template'))]
+        names += [f'chimera/{name}' for name in _packaged_templates('chimera')]
     if operation in ('redocking','docking_vina'):
         names += ['vina/config.template']
     if operation=='redocking':
         names += ['dock6/'+name+'.template' for name in ('redocking','min','grid','showbox','INSPH')]
     if operation == 'docking_dock6':
-        names += [f'dock6/{p.name}' for p in sorted((SOURCE_ROOT / 'biomolexplorer/resources/dock6').glob('*.template'))]
+        names += [f'dock6/{name}' for name in _packaged_templates('dock6')]
     return names
 
 

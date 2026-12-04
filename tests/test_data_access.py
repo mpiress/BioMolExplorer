@@ -562,4 +562,78 @@ class RevisionQueryTests(Fixture):
             self.assertIsNotNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='runs_metadata'").fetchone())
 
 
+
+class VisualizationQueryTests(Fixture):
+    """PHASE-06 (#13), ADR-011: graph and MD results addressed by occurrence."""
+
+    def _graph(self):
+        import networkx as nx
+        import pandas as pd
+        from biomolexplorer.visualizations import graph_view
+        graph=nx.Graph([('CHEMBL1','CHEMBL2'),('CHEMBL2','CHEMBL3'),('CHEMBL4','CHEMBL5')])
+        frame=pd.DataFrame({'molecule_chembl_id':['CHEMBL%d'%i for i in range(1,6)],'canonical_smiles':['C','CC','CCC','CCCC','CCCCC']})
+        return self._publish(json.dumps(graph_view(graph,frame,'Morgan')),run_id='run-graph',operation='graphs',
+            relative=('graphs','morgan.biomol-view.json'))
+
+    def test_a_graph_by_occurrence_matches_the_reader(self):
+        from biomolexplorer.result_files import ResultFiles
+        occurrence,path,stage=self._graph()
+        model=self.service.graph(self.token,self.pid,occurrence)
+        self.assertEqual(model,ResultFiles(self.store).graph_model(self.token,self.pid,'run-graph',stage['id'],str(path)))
+        self.assertEqual(sorted(model['mcc']),['CHEMBL1','CHEMBL2','CHEMBL3'])
+        self.assertEqual({n['properties']['component'] for n in model['nodes']},{1,2})
+
+    def test_the_graph_image_is_rendered_once(self):
+        occurrence,_,_=self._graph()
+        with mock.patch('caad.graph_results.report_png',return_value=b'\x89PNG fake') as render:
+            first=self.service.graph_png(self.token,self.pid,occurrence)
+            second=self.service.graph_png(self.token,self.pid,occurrence)
+        self.assertEqual((first,second,render.call_count),(b'\x89PNG fake',b'\x89PNG fake',1))
+        self.assertTrue(any(self.root.joinpath('.biomolexplorer/cache/views').rglob('*.view')))
+
+    def test_a_table_is_not_served_as_a_graph(self):
+        with self.assertRaises(ValueError):self.service.graph(self.token,self.pid,self.occurrence)
+        with self.assertRaises(ValueError):self.service.md_pairs(self.token,self.pid,self.occurrence)
+
+    def test_md_pairs_by_occurrence_follow_the_current_selection(self):
+        keys=['a'*64,'b'*64]
+        occurrence,_,stage=self._publish(json.dumps({'pairs':[{'id':key,'receptor':'R','ligand':'L%d'%i} for i,key in enumerate(keys)]}),
+            run_id='run-md',operation='dynamics_dock6',relative=('md','dynamics_results.json'))
+        current=dict(stage,parameters=dict(stage['parameters'],excluded_pairs=[keys[1]]))
+        with self.store.connect() as db:
+            db.execute('UPDATE projects SET pipeline=? WHERE id=?',(json.dumps([current]),self.pid))
+        pairs=self.service.md_pairs(self.token,self.pid,occurrence)
+        self.assertEqual([pair['id'] for pair in pairs],[keys[0]])
+
+    def test_routine_dashboard_operations_do_not_scan_directories(self):
+        """AC-06-03: the results tab, the listings, the pages and the cached
+        renders find their files through the run and the catalog."""
+        import os
+        from biomolexplorer.result_files import ResultFiles
+        occurrence,path,stage=self._graph()
+        files=ResultFiles(self.store)
+        def routine():
+            self.store.list_result_runs(self.token,self.pid,limit=1)
+            self.store.available_results(self.token,self.pid,include_checkpoints=True,review=True)
+            self.store.list_result_runs(self.token,self.pid,limit=100)
+            files.files(self.token,self.pid,'run-graph',stage['id'])
+            files.graph_datasets(self.token,self.pid,'run-graph',stage['id'])
+            files.files(self.token,self.pid,'run-one',self.stage['id'])
+            self.service.table(self.token,self.pid,self.occurrence,limit=10)
+            self.service.graph(self.token,self.pid,occurrence)
+            self.service.graph_png(self.token,self.pid,occurrence)
+        # The first pass imports the renderers and fills the cache.
+        routine()
+        def forbidden(*args,**kwargs):raise AssertionError('directory scan')
+        with mock.patch.object(Path,'rglob',forbidden),mock.patch.object(Path,'glob',forbidden),\
+                mock.patch.object(os,'walk',forbidden):
+            routine()
+
+    def test_visual_queries_check_membership(self):
+        occurrence,_,_=self._graph()
+        stranger=self.store.register('Stranger','stranger@example.org','stranger-password')
+        for call in (self.service.graph,self.service.graph_png,self.service.md_pairs):
+            with self.assertRaises(AccessDenied):call(stranger,self.pid,occurrence)
+
+
 if __name__=='__main__':unittest.main()

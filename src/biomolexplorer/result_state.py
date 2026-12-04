@@ -127,7 +127,10 @@ def fingerprint_units(batch):
     return units
 
 
-@lru_cache(maxsize=16384)
+# Keyed by the file's stat stamp, so a changed file is hashed again. A large
+# project verifies more than 30,000 artifacts on every open of the results
+# tab; a smaller cache evicted them all each time and re-read every byte.
+@lru_cache(maxsize=131072)
 def _file_digest(path,stamp):
     from .stage_cache import file_digest
     return file_digest(path)

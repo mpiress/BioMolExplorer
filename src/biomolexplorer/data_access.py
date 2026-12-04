@@ -404,3 +404,40 @@ class QueryService:
                     'operation':stage['operation'],'target':term,'name':table['name'],
                     'integrated':table['integrated']})
         return found
+
+    # -- visualizations (ADR-011) ------------------------------------------
+
+    def _visual(self,token,project_id,occurrence_id,operations):
+        """The physical address of an occurrence produced by one of ``operations``."""
+        address=self.locate(token,project_id,occurrence_id)
+        if self._operation(address['run_id'],address['stage_id']) not in operations:
+            raise ValueError('A ocorrência não pertence a este tipo de resultado.')
+        return address
+
+    def graph(self,token,project_id,occurrence_id):
+        """Nodes, edges, components and the MCC of a graph result."""
+        from .result_files import ResultFiles
+        address=self._visual(token,project_id,occurrence_id,('graphs',))
+        return ResultFiles(self.store).graph_model(token,project_id,address['run_id'],address['stage_id'],address['filename'])
+
+    def graph_png(self,token,project_id,occurrence_id):
+        """The graph report image, from the visualization cache."""
+        from .result_files import ResultFiles
+        address=self._visual(token,project_id,occurrence_id,('graphs',))
+        return ResultFiles(self.store).graph_png(token,project_id,address['run_id'],address['stage_id'],address['filename'])
+
+    def md_pairs(self,token,project_id,occurrence_id):
+        """The receptor-ligand pairs of a molecular dynamics stage.
+
+        Any artifact of the stage addresses it; the pairs are those the
+        current block still selects, as the dashboard shows them.
+        """
+        from .md_results import MDResults
+        address=self._visual(token,project_id,occurrence_id,('dynamics_dock6',))
+        return MDResults(self.store).pairs(token,project_id,address['run_id'],address['stage_id'])
+
+    def md_dashboard(self,token,project_id,occurrence_id,pair):
+        """Analysis, protocol and energies of one molecular dynamics pair."""
+        from .md_results import MDResults
+        address=self._visual(token,project_id,occurrence_id,('dynamics_dock6',))
+        return MDResults(self.store).dashboard(token,project_id,address['run_id'],address['stage_id'],pair)
