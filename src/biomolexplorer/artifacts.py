@@ -152,6 +152,9 @@ def validate_reference(ref, files):
     else:
         matching=[p for p in files if matches_selector(p, ref['selector'])]
         if not matching:
+            from .artifact_choices import legacy_batch_selector
+            migrated=legacy_batch_selector(ref['selector'],files)
+            if migrated is not None:return migrated
             from .admet_outputs import legacy_reference
             migrated=legacy_reference(ref,files)
             if migrated is not None:return migrated

@@ -247,16 +247,24 @@ class ProjectPortabilityTests(unittest.TestCase):
 
     def test_corrupted_archive_is_rejected_without_partial_project(self):
         self.upload()
-        exported=self.store.export_project(self.owner,self.pid)
-        damaged=self.root/'damaged.zip'
-        with zipfile.ZipFile(exported) as source,zipfile.ZipFile(damaged,'w') as target:
-            filename=next(n for n in source.namelist() if n.startswith('data/assets/'))
-            for name in source.namelist():target.writestr(name,b'corrupted' if name==filename else source.read(name))
-        before=len(self.store.list_projects(self.owner))
-        with self.assertRaisesRegex(ValueError,'alterado|incompleto'):
-            self.store.import_project(self.owner,damaged,self.root/'damaged-project')
-        self.assertEqual(len(self.store.list_projects(self.owner)),before)
-        self.assertFalse((self.root/'damaged-project').exists())
+        for version in (1,2):
+            with self.subTest(version=version):
+                exported=self.store.export_project(self.owner,self.pid,version=version)
+                damaged=self.root/f'damaged-{version}.zip'
+                with zipfile.ZipFile(exported) as source,zipfile.ZipFile(damaged,'w') as target:
+                    if version==1:
+                        filename=next(n for n in source.namelist() if n.startswith('data/assets/'))
+                    else:
+                        # Version 2 stores contents by digest: damage the one
+                        # an uploaded file names.
+                        files=json.loads(source.read('manifest.json'))['files']
+                        filename='objects/'+next(info['sha256'] for name,info in files.items() if name.startswith('assets/'))
+                    for name in source.namelist():target.writestr(name,b'corrupted' if name==filename else source.read(name))
+                before=len(self.store.list_projects(self.owner))
+                with self.assertRaisesRegex(ValueError,'alterado|incompleto'):
+                    self.store.import_project(self.owner,damaged,self.root/f'damaged-project-{version}')
+                self.assertEqual(len(self.store.list_projects(self.owner)),before)
+                self.assertFalse((self.root/f'damaged-project-{version}').exists())
 
     def test_migrated_completed_dock6_does_not_require_the_old_machine_installation(self):
         import test_pipeline_execution as execution

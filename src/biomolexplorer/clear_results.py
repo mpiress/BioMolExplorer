@@ -73,11 +73,10 @@ def clear_project_results(store,token,pid,*,reset_configuration=True):
                 path=(root/path).resolve() if not path.is_absolute() else path.resolve()
                 return path if path.is_relative_to(root) and path!=root else None
             runs=[(row[0],json.loads(row[1])) for row in db.execute('SELECT id,stages FROM runs WHERE project_id=?',(pid,))]
-            protected={p for row in db.execute('SELECT path FROM assets WHERE project_id=?',(pid,)) if (p:=scoped(row[0]))}
+            # The originals rule is shared with the lifecycle cleanup (ADR-010).
+            from .lifecycle import protected_originals
+            protected=protected_originals(db,root,pid,runs)
             def provided(item):return unregistered_original(item)
-            for _,stages in runs:
-                for item in stages:
-                    if provided(item):protected.update(p for value in item.get('artifacts',[]) if (p:=scoped(value)))
             candidates=set()
             for rid,stages in runs:
                 for item in stages:
@@ -127,6 +126,9 @@ def clear_project_results(store,token,pid,*,reset_configuration=True):
                 register_run(db,pid,rid,stages)
                 db.execute('UPDATE runs SET stages=? WHERE id=?',(json.dumps(stages),rid))
             db.execute('UPDATE projects SET pipeline=?,revision=revision+1,updated=? WHERE id=?',(json.dumps(pipeline),time.time(),pid))
+            from .lifecycle import record_action
+            record_action(db,pid,'clear_results' if reset_configuration else 'remove_results',
+                          dict(files_removed=files_removed,stages_cleared=stages_cleared,links_reset=links_reset))
     except BaseException:
         for path,saved in reversed(moved):
             if saved.exists():path.parent.mkdir(parents=True,exist_ok=True);saved.replace(path)

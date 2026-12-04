@@ -305,6 +305,8 @@ def _catalog(store,pid,pipeline,*,include_checkpoints=False,compact=False):
                     if not previous or incompatible(previous,current) or not retained(current,previous):continue
                     unit_identity=digest([signature(previous),{field:sorted(counts.items()) for field,counts in _input_hashes(unit).items()}])
                     if unit_identity in seen_units:continue
+                    from .provenance import reusable
+                    if not reusable(unit,entry if entry.get('batches') else None):continue  # ADR-012
                     if verify(store,pid,previous,unit,snapshot,results):
                         valid.append(unit);seen_units.add(unit_identity)
                 paths=list(dict.fromkeys(p for unit in valid for p in unit.get('artifacts',[])))

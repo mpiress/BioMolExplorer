@@ -24,6 +24,7 @@ REASONS={
     'no_historical_match':'Nenhuma execução anterior ofereceu um resultado reaproveitável para esta assinatura.',
     'incompatible':'O resultado disponível não é compatível com a solicitação.',
     'configuration_changed':'A configuração deste bloco mudou desde a última execução concluída.',
+    'insufficient_provenance':'Um resultado anterior corresponde à solicitação, mas a sua proveniência é insuficiente para reaproveitá-lo automaticamente.',
 }
 
 

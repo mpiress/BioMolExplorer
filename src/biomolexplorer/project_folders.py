@@ -71,7 +71,22 @@ def plan(store, token, name, parent, db=None):
             'project_id': existing, 'replace': bool(existing or entries), 'signature': signature}
 
 
+# Rows derived from a project's runs.  They are removed with it, or the
+# integrity assessment finds them pointing at a project that is gone.
+DERIVED = ('artifact_instances', 'execution_manifests', 'artifact_entities', 'artifact_entity_indexes',
+           'artifact_migration_issues', 'catalog_indexed_runs', 'catalog_backfill_issues',
+           'operation_provenance', 'content_observations', 'execution_preferences', 'result_file_transactions')
+
+
 def purge_rows(store, db, project_id):
+    tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if 'operations' in tables:
+        for table in ('operation_inputs', 'operation_outputs'):
+            db.execute(f'DELETE FROM {table} WHERE operation_id IN (SELECT operation_id FROM operations WHERE project_id=?)', (project_id,))
+        db.execute('DELETE FROM operations WHERE project_id=?', (project_id,))
+    for table in DERIVED:
+        if table in tables:
+            db.execute(f'DELETE FROM {table} WHERE project_id=?', (project_id,))
     for table in ('members', 'assets', 'uploads', 'runs', 'project_history', 'project_locations','block_ids'):
         db.execute(f'DELETE FROM {table} WHERE project_id=?', (project_id,))
     if db.execute("SELECT 1 FROM sqlite_master WHERE name='compound_edits'").fetchone():

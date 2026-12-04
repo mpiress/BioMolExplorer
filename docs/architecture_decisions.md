@@ -29,10 +29,10 @@ desvios da especificação de referência.
 | ADR-006 | [Armazenamento de conjuntos de dados analíticos](adr/0006-analytical-dataset-storage.md) | PHASE-05 | Aceita |
 | ADR-007 | [Interfaces unificadas de acesso a dados](adr/0007-unified-data-access.md) | PHASE-05 | Aceita |
 | ADR-008 | [Publicação transacional e recuperação](adr/0008-transactional-publication.md) | PHASE-02 | Aceita |
-| ADR-009 | Migração de projetos e compatibilidade retroativa | PHASE-07 | Não iniciado |
-| ADR-010 | Ciclo de vida e retenção de artefatos | PHASE-07 | Não iniciado |
+| ADR-009 | [Migração de projetos e compatibilidade retroativa](adr/0009-project-migration-and-compatibility.md) | PHASE-07 | Aceita |
+| ADR-010 | [Ciclo de vida e retenção de artefatos](adr/0010-artifact-lifecycle-and-retention.md) | PHASE-07 | Aceita |
 | ADR-011 | [Recuperação de dados para visualização](adr/0011-visualization-data-retrieval.md) | PHASE-06 | Aceita |
-| ADR-012 | Autoridade dos metadados científicos e procedência | PHASE-07 | Não iniciado |
+| ADR-012 | [Autoridade dos metadados científicos e proveniência](adr/0012-metadata-authority-and-provenance.md) | PHASE-07 | Aceita |
 
 ## Evidência de partida
 

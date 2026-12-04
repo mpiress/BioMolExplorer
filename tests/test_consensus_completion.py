@@ -127,7 +127,7 @@ class ConsensusCompletionTests(unittest.TestCase):
         service=object.__new__(PipelineService)
         service.store=object()
         previous={'id':stage['id'],'configuration':stage,'status':'succeeded','artifacts':['table.csv'],
-                  'artifact_manifest':{'table.csv':'sha'},'artifact_records':[{'path':'table.csv'}]}
+                  'artifact_manifest':{'table.csv':'sha'},'artifact_records':[{'path':'table.csv'}],'processing_version':'software'}
         with patch('biomolexplorer.result_catalog.read_proofs',return_value=[previous]) as read, \
              patch('biomolexplorer.published_results.retained_configuration',return_value=stage), \
              patch('biomolexplorer.published_results._hydrate',side_effect=lambda store,rid,entry:entry):

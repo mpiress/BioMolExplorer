@@ -255,11 +255,12 @@ class SemanticArtifactResolver:
         return self._pinned(reference) if reference.get('mode')=='pinned' else self._current(reference)
 
 
-def backfill(db):
+def backfill(db,project_id=None):
     """Index legacy runs lazily and preserve their files and configurations."""
     from .artifacts import index_run
     rows=db.execute('''SELECT r.id,r.project_id,r.stages FROM runs r
-        WHERE NOT EXISTS (SELECT 1 FROM execution_manifests m WHERE m.project_id=r.project_id AND m.run_id=r.id)''').fetchall()
+        WHERE NOT EXISTS (SELECT 1 FROM execution_manifests m WHERE m.project_id=r.project_id AND m.run_id=r.id)
+        AND (? IS NULL OR r.project_id=?)''',(project_id,project_id)).fetchall()
     for row in rows:
         stages=json.loads(row['stages'])
         try:

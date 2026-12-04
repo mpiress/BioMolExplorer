@@ -971,6 +971,11 @@ class PipelineService:
                             'prepare_structures','redocking','docking_vina','docking_dock6','dynamics_dock6'):
                         ref['_bundle_paths']=list(dict.fromkeys(results.get(ref['stage'],[])))
                     chosen=validate_reference(ref,files)
+                    if not ref.get('artifact_id') and ref.get('selector','auto')!='auto' and chosen is not None and not matches_selector(chosen,ref['selector']):
+                        # A legacy selector resolved by translation (triage
+                        # I2) is rewritten to the file it named, so every
+                        # later per-path match of this execution agrees.
+                        ref['selector']=selector_for(chosen,files)
                     if ref.get('artifact_id'):
                         from .artifacts import slot_id,locator
                         ref.update(selector=selector_for(chosen,files),artifact_id=slot_id(ref['stage'],locator(ref['stage'],chosen)))
@@ -1558,6 +1563,8 @@ class PipelineService:
                         except (OSError,ValueError,KeyError):pass
                 for batch in batches:
                     if batch.get('status')!='succeeded':continue
+                    from .provenance import reusable
+                    if not reusable(batch,item):continue  # ADR-012
                     if batch.get('redocking_failures'):
                         from .redocking_reuse import accounted_preparation_exclusions
                         if not accounted_preparation_exclusions(batch,self.store.project_dir(project_id)):continue
@@ -1806,7 +1813,8 @@ class PipelineService:
                 except (OSError,ValueError,KeyError):continue
         return verified
 
-    def _cached_stage(self,project_id,user_id,stage,key,software):
+    def _cached_stage(self,project_id,user_id,stage,key,software,refusals=None):
+        from .provenance import refusal
         compact=stage['operation'] in ('consensus','docking_vina','docking_dock6','redocking')
         with self.store.connect() as db:
             if compact:
@@ -1828,6 +1836,14 @@ class PipelineService:
                       and s['status']=='succeeded'
                       and (s.get('artifacts') or stage['operation']=='redocking')),None)
             if old is None:
+                continue
+            # A result whose provenance is insufficient stays visible and can
+            # be chosen as an input, but is never adopted in place of a
+            # computation (ADR-012).  This includes the results the branch
+            # below used to upgrade from file timestamps alone.
+            refused=refusal(old,run_id=run_id)
+            if refused:
+                if refusals is not None:refusals.append(refused)
                 continue
             if stage['operation'] in ('docking_vina','docking_dock6') and old.get('docking_failures'):
                 from .docking_reuse import accounted_preparation_exclusions
@@ -1966,9 +1982,11 @@ class PipelineService:
             history=histories(self.store,project_id,compact=stage['operation'] in ('consensus','docking_vina','docking_dock6','redocking'))
         from .published_results import retained_configuration,compatible_configuration,adopted,ReviewHistory,_hydrate
         from .result_state import digest
+        from .provenance import reusable
         for run_id,snapshot in history:
             for old in snapshot:
                 if old['id']!=stage['id']:continue
+                if not reusable(old):continue  # ADR-012: never adopted automatically.
                 configuration=retained_configuration(self.store,project_id,stage,old,snapshot,results)
                 if configuration is not None:
                     if isinstance(history,ReviewHistory):old=_hydrate(self.store,run_id,old)
@@ -2091,7 +2109,9 @@ class PipelineService:
                 try:
                     if not reusable:
                         key=self._cache_key(project_id,user_id,stage,results,software,pipeline=execution_context(stages))
-                        cached=self._cached_stage(project_id,user_id,stage,key,software) if state.get('reuse_results',True) else None
+                        refusals=[]
+                        cached=self._cached_stage(project_id,user_id,stage,key,software,refusals) if state.get('reuse_results',True) else None
+                        if not cached and refusals:item['reuse_decision']=refusals[0]
                     if cached:
                         if cached.get('reuse_kind')=='published_result':
                             event(get_logger('backend'),'stage.results_preserved','Resultados concluídos preservados sem reprocessamento.',
@@ -2196,7 +2216,9 @@ class PipelineService:
                 if 'stage' in ref:
                     files = results.get(ref['stage'], [])
                     path = validate_reference(ref, files)
-                    if ref.get('artifact_id'):ref['selector'] = selector_for(path, files)
+                    if ref.get('artifact_id') or (path is not None and ref.get('selector','auto')!='auto'
+                                                  and not matches_selector(path,ref['selector'])):
+                        ref['selector'] = selector_for(path, files)
                 else:
                     with self.store.connect() as db:
                         asset = db.execute('SELECT path FROM assets WHERE project_id=? AND id=?',

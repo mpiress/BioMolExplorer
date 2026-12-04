@@ -36,7 +36,14 @@ class GraphInputs:
         selector=reference.get('selector','auto')
         candidates=[p for p in files if p.is_file() and p.suffix.lower()=='.csv' and REQUIRED[kind]<=columns(p)]
         if selector!='auto':
-            candidates=[p for p in candidates if matches_selector(p,selector)]
+            matched=[p for p in candidates if matches_selector(p,selector)]
+            if not matched:
+                # A selector saved before batches moved under ``individual/``
+                # names one file of the set, never one path (triage I2).
+                from .artifact_choices import legacy_batch_selector
+                migrated=legacy_batch_selector(selector,candidates)
+                matched=[migrated] if migrated is not None else []
+            candidates=matched
             if len(candidates)!=1:raise ValueError('Escolha um arquivo de '+kind+' disponível na origem: '+selector)
         elif kind=='compounds':
             candidates.sort(key=lambda p:(p.name!='compounds.csv',p.name!='molecules.csv',len(p.parts),p.name))

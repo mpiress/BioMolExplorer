@@ -683,5 +683,7 @@
   "Ask for at most {0} identifiers per call.": "Peça até {0} identificadores por chamada.",
   "Peça até {0} identificadores por chamada.": "Peça até {0} identificadores por chamada.",
   "Unknown compound source: {0}": "Fonte de compostos desconhecida: {0}",
-  "Fonte de compostos desconhecida: {0}": "Fonte de compostos desconhecida: {0}"
+  "Fonte de compostos desconhecida: {0}": "Fonte de compostos desconhecida: {0}",
+  "Unknown cleanup class: {0}": "Classe de limpeza desconhecida: {0}",
+  "Classe de limpeza desconhecida: {0}": "Classe de limpeza desconhecida: {0}"
 }

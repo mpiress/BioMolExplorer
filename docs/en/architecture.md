@@ -37,6 +37,12 @@ src/
     result_index.py   disposable SQLite indexes for large CSV tables
     data_access.py    queries by occurrence and by entity over the existing readers
     view_cache.py     disposable cache of derived visualizations
+    provenance.py     provenance levels full/partial/none and the reuse gate
+    integrity.py      read-only integrity assessment of catalog, files and stores
+    recovery.py       rebuilds the derived catalog from the run JSON
+    legacy_index.py   in-place, resumable indexing of earlier projects
+    lifecycle.py      dry-run cleanup, protected set and retention
+    history_compaction.py verified, streaming compaction of full snapshots
     calculation_cache.py verified scientific checkpoints
     consensus_model.py compound-level target-balanced ECR
     structure_sanitation.py biological-role-aware execution-local cleanup
@@ -331,9 +337,11 @@ project table. `project_state.py` snapshots metadata, membership, assets, comple
 runs, curation and file contents stored by SHA-256 in `.history/`. `project_history`
 records the actor, action and time. Restoration prepares and verifies files before
 replacement, retaining current files for recovery on failure. Versions are not
-automatically purged.
+automatically purged; full-form snapshots of earlier releases can be compacted on
+request, byte for byte ([ADR-009](adr/0009-project-migration-and-compatibility.md)).
 
-`project_archive.py` exports states and files without credentials. Import verifies
+`project_archive.py` exports states and files without credentials; version 2 stores
+each distinct content once under `objects/`, and version 1 is still read. Import verifies
 the manifest, hashes, expansion limits, paths and identifiers, rebases references
 and adopts compatible completed results. Imported invitations require acceptance.
 `project_merge.py` merges independent edits and reports conflicting fields. The UI
@@ -561,6 +569,19 @@ On startup, save and import, a legacy reference receives a port only when one
 compatible choice exists. Incompatible or ambiguous cases remain unchanged for
 review and are recorded in `artifact_migration_issues`. Backfill is idempotent
 and never silently moves, renames or reassociates scientific files.
+
+The run JSON is the authority on what a run did; the catalog is derived from it
+and can be rebuilt (`recovery.rebuild_catalog`). Each published result has a
+provenance level (`full`, `partial`, `none`) derived from what its run recorded;
+the planner never adopts a `none` result automatically, but it stays visible and
+can be chosen explicitly ([ADR-012](adr/0012-metadata-authority-and-provenance.md)).
+`legacy_index.index_project` indexes a project of an earlier release in place and
+stores observed digests apart from published ones. `integrity.assess` reports
+faults without repairing them, and `lifecycle` reclaims derived data and leftovers
+only after a dry run confirmed by its digest, never touching uploads, anything a run
+refers to or history content
+([ADR-010](adr/0010-artifact-lifecycle-and-retention.md)).
+`scripts/catalog_maintenance.py` runs the assessment read-only.
 
 
 ## Current structural and result flow

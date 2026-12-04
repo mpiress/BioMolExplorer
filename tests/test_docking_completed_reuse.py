@@ -5,6 +5,7 @@ import json
 import tempfile
 import time
 import unittest
+from biomolexplorer.stage_cache import operation_digest
 from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
@@ -104,7 +105,9 @@ class CompletedPipelineReuseTests(unittest.TestCase):
             files={'base_input_path':[str(receptor)],'base_selected_mols':[str(input_file)]}
             entry.update(id=stage['id'],name=stage['name'],configuration=copy.deepcopy(stage),
                          input_files=files,input_manifest={'selected:'+field:list(artifact_manifest(paths).items()) for field,paths in files.items()},
-                         finished_at=time.time())
+                         finished_at=time.time(),
+                         # A completed run records what produced it (ADR-012).
+                         processing_version=operation_digest(stage['operation']),producer_software='software')
             records.append(entry)
         rid=uuid4().hex
         with self.store.connect() as db:
