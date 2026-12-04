@@ -73,7 +73,7 @@ class CompoundTables:
         project=self.store.project(token,project_id)
         with self.store.connect() as db:
             revision=db.execute('''SELECT r.project_id,r.updated,r.status,coalesce(v.revision,0) AS result_revision
-                FROM runs r LEFT JOIN result_read_versions v ON v.run_id=r.id WHERE r.id=?''',(run_id,)).fetchone()
+                FROM runs r INDEXED BY runs_metadata LEFT JOIN result_read_versions v ON v.run_id=r.id WHERE r.id=?''',(run_id,)).fetchone()
         if revision is None or revision['project_id']!=project_id:
             raise AccessDenied('Resultado de outro projeto.')
         key=(project_id,run_id,stage_id,revision['updated'],revision['status'],revision['result_revision'],project.get('revision'))
@@ -91,8 +91,10 @@ class CompoundTables:
     def tables(self,token,project_id,run_id,stage_id):
         run,stage=self._stage(token,project_id,run_id,stage_id)
         result=[]
+        # One project lookup for the whole stage, not one per file.
+        root=self.store.project_dir(project_id).resolve()
         for filename in stage.get('artifacts',[]):
-            path=self.store.scoped_path(project_id,filename)
+            path=self.store.scoped_path(project_id,filename,root)
             name=path.name
             is_summary=path.suffix.lower()=='.csv' and path.stem.upper().endswith(('_FULL','_MOLS','_SIMS'))
             is_integrated=name=='compounds.csv' and path.parent.parent.name=='compounds'
@@ -107,13 +109,13 @@ class CompoundTables:
         result=annotate_files(stage,result,run_id)
         from .result_origins import ResultOrigins
         origins=ResultOrigins(run['stages'],run_id)
-        for item in result:
-            info=origins.describe(item['path'],stage_id,run_id)
+        for item,info in zip(result,origins.describe_many([item['path'] for item in result],stage_id,run_id)):
             item.update(public_name=info['public_name'],display_name=info['public_name'],label=info['public_name'],naming=info['naming'])
         return result
 
     def _path(self,token,project_id,run_id,stage_id,filename):
-        path=self.store.scoped_path(project_id,filename)
+        root=self.store.project_dir(project_id).resolve()
+        path=self.store.scoped_path(project_id,filename,root)
         _,stage=self._stage(token,project_id,run_id,stage_id)
         from .result_index import file_stamp
         try:stamp=file_stamp(path)
@@ -121,7 +123,7 @@ class CompoundTables:
         scope=[]
         for value in stage.get('artifacts',[]):
             if not str(value).lower().endswith('.csv'):continue
-            candidate=self.store.scoped_path(project_id,value)
+            candidate=self.store.scoped_path(project_id,value,root)
             try:current=stamp if candidate==path else file_stamp(candidate)
             except OSError:current=None
             scope.append((str(candidate),current))

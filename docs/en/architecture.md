@@ -35,6 +35,14 @@ src/
     stage_cache.py    output integrity and incremental stage reuse
     result_catalog.py compact read models derived from authoritative runs
     result_index.py   disposable SQLite indexes for large CSV tables
+    data_access.py    queries by occurrence and by entity over the existing readers
+    view_cache.py     disposable cache of derived visualizations
+    provenance.py     provenance levels full/partial/none and the reuse gate
+    integrity.py      read-only integrity assessment of catalog, files and stores
+    recovery.py       rebuilds the derived catalog from the run JSON
+    legacy_index.py   in-place, resumable indexing of earlier projects
+    lifecycle.py      dry-run cleanup, protected set and retention
+    history_compaction.py verified, streaming compaction of full snapshots
     calculation_cache.py verified scientific checkpoints
     consensus_model.py compound-level target-balanced ECR
     structure_sanitation.py biological-role-aware execution-local cleanup
@@ -166,7 +174,16 @@ queued → running → succeeded
                  → failed
 queued / running → cancelled
 queued / running after an unexpected shutdown → interrupted
+interrupted → (explicit user action) → a new run that adopts the validated outputs
 ```
+
+An interrupted run stays interrupted: the default has not changed. By explicit
+action, `PipelineService.continue_interrupted` starts a **new** run that adopts
+only the stages whose published content still verifies by hash and recomputes
+the rest, forcing the blocks it could not adopt so that whatever depends on them
+is redone as well. The resume plan records, block by block, what was adopted and
+why the rest was not
+([ADR-005](adr/0005-dependency-invalidation.md)).
 
 Each job has a UUID and its own files under
 `<workspace>/.biomolexplorer/jobs/<uuid>/`:
@@ -238,6 +255,27 @@ updated: retrieval remains reusable while input hashes invalidate dependent
 analyses. Table queries use streaming reads and pagination; the 3D representation
 generates an RDKit conformer rendered on a local Flet canvas.
 
+`data_access.QueryService` addresses tables by catalog occurrence or by
+scientific entity, rather than by run, stage and file. It reads no CSV: it
+translates the logical address to the reader the interface already uses for the
+stage (`DockingResults`, `CompoundTables` or `ResultTables`) and adds column
+projection, exact batch lookup and a cursor pinned to the content version, which
+reports a change between pages instead of absorbing it. `locate` is the only
+place that knows the physical address. CSV stays authoritative, and
+`ResultIndex` stays restricted to tables of 512 KiB or more
+([ADR-006](adr/0006-analytical-dataset-storage.md),
+[ADR-007](adr/0007-unified-data-access.md)).
+
+The results dashboards read through the same readers. The origin of each file
+is named in a batch, once per listing; a freshly decoded run is projected
+without a deep copy; the reuse verification of the results tab reads each file
+once per opening. `QueryService` also serves graphs and molecular dynamics pairs
+by occurrence. Derived images (ADMET EGG, graph report) live in
+`view_cache.ViewCache`, under `.biomolexplorer/cache/views`, keyed by the
+SHA-256 of the sources, the parameters, the renderer version and the run and
+project revisions. A corrupted entry is rebuilt
+([ADR-011](adr/0011-visualization-data-retrieval.md)).
+
 This is a **local Linux backend**, suited to the existing scientific stack and
 the desktop Flet interface or Flet served by a Python backend. SQLite, subprocesses
 and local locks do not provide a distributed queue. For multiple servers, replace
@@ -299,9 +337,11 @@ project table. `project_state.py` snapshots metadata, membership, assets, comple
 runs, curation and file contents stored by SHA-256 in `.history/`. `project_history`
 records the actor, action and time. Restoration prepares and verifies files before
 replacement, retaining current files for recovery on failure. Versions are not
-automatically purged.
+automatically purged; full-form snapshots of earlier releases can be compacted on
+request, byte for byte ([ADR-009](adr/0009-project-migration-and-compatibility.md)).
 
-`project_archive.py` exports states and files without credentials. Import verifies
+`project_archive.py` exports states and files without credentials; version 2 stores
+each distinct content once under `objects/`, and version 1 is still read. Import verifies
 the manifest, hashes, expansion limits, paths and identifiers, rebases references
 and adopts compatible completed results. Imported invitations require acceptance.
 `project_merge.py` merges independent edits and reports conflicting fields. The UI
@@ -529,6 +569,19 @@ On startup, save and import, a legacy reference receives a port only when one
 compatible choice exists. Incompatible or ambiguous cases remain unchanged for
 review and are recorded in `artifact_migration_issues`. Backfill is idempotent
 and never silently moves, renames or reassociates scientific files.
+
+The run JSON is the authority on what a run did; the catalog is derived from it
+and can be rebuilt (`recovery.rebuild_catalog`). Each published result has a
+provenance level (`full`, `partial`, `none`) derived from what its run recorded;
+the planner never adopts a `none` result automatically, but it stays visible and
+can be chosen explicitly ([ADR-012](adr/0012-metadata-authority-and-provenance.md)).
+`legacy_index.index_project` indexes a project of an earlier release in place and
+stores observed digests apart from published ones. `integrity.assess` reports
+faults without repairing them, and `lifecycle` reclaims derived data and leftovers
+only after a dry run confirmed by its digest, never touching uploads, anything a run
+refers to or history content
+([ADR-010](adr/0010-artifact-lifecycle-and-retention.md)).
+`scripts/catalog_maintenance.py` runs the assessment read-only.
 
 
 ## Current structural and result flow

@@ -17,7 +17,13 @@ parser.add_argument('--redocking-root',type=Path,help='Temporary validation root
 parser.add_argument('--docking-root',type=Path,help='Native Vina or DOCK6 output directory with docking_results.csv.')
 parser.add_argument('--smiles',help='Validate a generated compound in the shared viewer instead of a structure file.')
 parser.add_argument('--screenshot',type=Path,default=Path('/tmp/biomol-pdb-modern.png'))
+parser.add_argument('--width',type=int,default=1280,help='viewport width; 390 with --mobile checks a phone')
+parser.add_argument('--height',type=int,default=800)
+parser.add_argument('--mobile',action='store_true',help='emulate a mobile device (touch, mobile viewport)')
 args=parser.parse_args()
+# Pointer positions and the inspected region scale with the viewport; at the
+# default 1280x800 they are the original fixed coordinates.
+def at(x,y):return {'x':round(x*args.width/1280),'y':round(y*args.height/800)}
 if not args.chrome:parser.error('Select an installed browser with --chrome.')
 with tempfile.TemporaryDirectory(prefix='biomol-webgl-') as tmp:
  store=WorkspaceStore(Path(tmp)/'workspace');token=store.register('Test','test@example.org','viewer-test-password')
@@ -80,7 +86,7 @@ with tempfile.TemporaryDirectory(prefix='biomol-webgl-') as tmp:
     if 'exceptionDetails' in data:raise RuntimeError(data['exceptionDetails'])
     return data.get('result',{}).get('value')
    command('Page.enable');command('Runtime.enable');command('Network.enable')
-   command('Emulation.setDeviceMetricsOverride',{'width':1280,'height':800,'deviceScaleFactor':1,'mobile':False})
+   command('Emulation.setDeviceMetricsOverride',{'width':args.width,'height':args.height,'deviceScaleFactor':1,'mobile':args.mobile})
    command('Page.navigate',{'url':url})
    deadline=time.monotonic()+20
    while evaluate('document.body && document.body.dataset.ready')!='true':
@@ -88,11 +94,11 @@ with tempfile.TemporaryDirectory(prefix='biomol-webgl-') as tmp:
      raise RuntimeError({'page':evaluate('document.body.innerText'), 'errors':[e for e in events if e.get('method') in ('Runtime.exceptionThrown','Runtime.consoleAPICalled')]})
     time.sleep(.1)
    first=evaluate('biomolViewer.getView()')
-   command('Input.dispatchMouseEvent',{'type':'mousePressed','x':800,'y':400,'button':'left','clickCount':1})
-   command('Input.dispatchMouseEvent',{'type':'mouseMoved','x':945,'y':460,'button':'left','buttons':1})
-   command('Input.dispatchMouseEvent',{'type':'mouseReleased','x':945,'y':460,'button':'left','clickCount':1})
+   command('Input.dispatchMouseEvent',{'type':'mousePressed',**at(800,400),'button':'left','clickCount':1})
+   command('Input.dispatchMouseEvent',{'type':'mouseMoved',**at(945,460),'button':'left','buttons':1})
+   command('Input.dispatchMouseEvent',{'type':'mouseReleased',**at(945,460),'button':'left','clickCount':1})
    time.sleep(.2);rotated=evaluate('biomolViewer.getView()');assert first!=rotated,'Rotation failed'
-   command('Input.dispatchMouseEvent',{'type':'mouseWheel','x':800,'y':400,'deltaX':0,'deltaY':-240})
+   command('Input.dispatchMouseEvent',{'type':'mouseWheel',**at(800,400),'deltaX':0,'deltaY':-240})
    time.sleep(.2);zoomed=evaluate('biomolViewer.getView()');assert rotated!=zoomed,'Zoom failed'
    representations=('sticks','spheres','lines') if args.smiles else ('sticks','spheres','lines','cartoon')
    for value in representations:
@@ -128,7 +134,7 @@ with tempfile.TemporaryDirectory(prefix='biomol-webgl-') as tmp:
    # A ready WebGL canvas can still contain no visible geometry (for example,
    # when a ligand is incorrectly assigned the polymer cartoon style).
    image=Image.open(args.screenshot).convert('RGB')
-   pixels=image.crop((420,120,1200,650)).tobytes()
+   corner=at(420,120);end=at(1200,650);pixels=image.crop((corner['x'],corner['y'],end['x'],end['y'])).tobytes()
    colored=sum(max(pixel)>45 for pixel in zip(pixels[0::3],pixels[1::3],pixels[2::3]))
    assert colored>100,'No molecular geometry visible in the rendered scene'
    requests_seen=[event['params']['request']['url'] for event in events if event.get('method')=='Network.requestWillBeSent']
@@ -178,7 +184,7 @@ with tempfile.TemporaryDirectory(prefix='biomol-webgl-') as tmp:
         found=True;break
       assert found, 'Mouse hover did not identify '+kind
       assert evaluate('document.getElementById("interaction-tooltip").textContent.includes("Å")'), 'Hover distance missing'
-      command('Input.dispatchMouseEvent',{'type':'mouseMoved','x':1200,'y':100});time.sleep(.2)
+      command('Input.dispatchMouseEvent',{'type':'mouseMoved',**at(1200,100)});time.sleep(.2)
       assert evaluate('document.getElementById("interaction-tooltip").hidden'), 'Tooltip did not clear on mouse exit'
      evaluate('document.getElementById("show-interactions").click();true')
      assert evaluate('document.getElementById("interaction-tooltip").hidden'), 'Tooltip survived hidden interactions'

@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from .catalog_schema import CATALOG_VERSION
 
-SIGNATURE_VERSION=1
+SIGNATURE_VERSION=2
 
 MEDIA_TYPES={'.pdb':'chemical/x-pdb','.ent':'chemical/x-pdb','.pdbqt':'chemical/x-pdbqt',
     '.cif':'chemical/x-cif','.mmcif':'chemical/x-cif','.mol2':'chemical/x-mol2',
@@ -79,8 +79,12 @@ def _input_digests(group):
 
 
 def signature(operation_type,parameters_digest,software_digest,input_digests):
-    """Provisional operation signature; ADR-004 fixes the definitive model."""
-    return digest(['signature',SIGNATURE_VERSION,operation_type,parameters_digest,software_digest,input_digests])
+    """The operation signature, built from the declared model of ADR-004."""
+    from .cache_signature import components,signature as build
+    return build(components(operation=operation_type,operation_version=software_digest,
+        parameters={'digest':parameters_digest},
+        inputs={str(index):value for index,value in enumerate(input_digests)},
+        tools={},implementation=software_digest,schema_version=SIGNATURE_VERSION))
 
 
 def _edges(group):
@@ -123,6 +127,8 @@ def forget_run(db,project_id,run_id):
              EXCEPT {_CLAIMED})''',(project_id,run_id,*keys))
     db.execute(f'''DELETE FROM operations WHERE project_id=? AND run_id=?
         AND operation_id NOT IN ({_CLAIMED})''',(project_id,run_id,*keys))
+    db.execute('''DELETE FROM operation_provenance WHERE project_id=? AND operation_id NOT IN
+        (SELECT operation_id FROM operations WHERE project_id=?)''',(project_id,project_id))
     db.execute('DELETE FROM catalog_backfill_issues WHERE project_id=? AND run_id=?',(project_id,run_id))
 
 
@@ -167,6 +173,14 @@ def index_operations(db,project_id,run_id,stages,sizes=None):
             # overwriting the producer's own row.
             db.execute(('INSERT OR REPLACE' if own else 'INSERT OR IGNORE')+
                 ' INTO operations VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',row)
+            # The level is read from the stage that recorded the group: the
+            # producing stage, or the adopting one, which carries the
+            # producer's software and hashes forward (ADR-012).
+            from .provenance import assess
+            level=assess(stage)
+            db.execute(('INSERT OR REPLACE' if own else 'INSERT OR IGNORE')+
+                ' INTO operation_provenance VALUES (?,?,?,?,?)',
+                (identity,project_id,level['level'],json.dumps(level['reasons']),now))
             keyword='OR REPLACE' if own else 'OR IGNORE'
             for record in group:
                 db.execute(f'INSERT {keyword} INTO operation_outputs VALUES (?,?,?)',
@@ -190,23 +204,48 @@ def index_operations(db,project_id,run_id,stages,sizes=None):
         (project_id,run_id,CATALOG_VERSION,now))
 
 
-def backfill_operations(db):
+def backfill_operations(db,budget=None,project_id=None):
     """Derive the operations of runs indexed before the catalog recorded them.
 
     Idempotent and resumable: a run is processed once per catalog version, and
-    an interrupted pass leaves the runs it had finished marked.
+    each one is committed as it finishes, so an interruption keeps the work
+    already done.
+
+    The descriptors of one run can be hundreds of megabytes of JSON — the
+    largest run of a real project measured 675 MB — so the runs are listed
+    without their descriptors and each one is read, derived and released before
+    the next.  Selecting the descriptors with the list would hold every run's
+    JSON in memory at once.  ``budget`` bounds how many runs one pass derives,
+    for a caller that prefers to spread the work over several opens.
     """
-    rows=db.execute('''SELECT r.id,r.project_id,r.stages FROM runs r
+    pending=[(row[0],row[1]) for row in db.execute('''SELECT r.id,r.project_id FROM runs r
         WHERE NOT EXISTS (SELECT 1 FROM catalog_indexed_runs c
-            WHERE c.project_id=r.project_id AND c.run_id=r.id AND c.version>=?)''',(CATALOG_VERSION,)).fetchall()
-    for row in rows:
+            WHERE c.project_id=r.project_id AND c.run_id=r.id AND c.version>=?)
+        AND (? IS NULL OR r.project_id=?)
+        ORDER BY r.created''',(CATALOG_VERSION,project_id,project_id))]
+    if budget is not None:pending=pending[:budget]
+    processed=0
+    for run_id,project_id in pending:
+        row=db.execute('SELECT stages FROM runs WHERE id=?',(run_id,)).fetchone()
+        stages=None
         try:
-            stages=json.loads(row['stages'])
+            stages=json.loads(row[0]) if row else None
         except (TypeError,ValueError):
-            _issue(db,row['project_id'],row['id'],'','unreadable_run',{})
-            continue
-        index_operations(db,row['project_id'],row['id'],stages)
-    return len(rows)
+            stages=None
+        if stages is None:
+            # Recorded and marked: a descriptor that cannot be read will not be
+            # read on the next open either, and the issue row is the account.
+            _issue(db,project_id,run_id,'','unreadable_run',{})
+            db.execute('INSERT OR REPLACE INTO catalog_indexed_runs VALUES (?,?,?,?)',
+                (project_id,run_id,CATALOG_VERSION,time.time()))
+        else:
+            index_operations(db,project_id,run_id,stages)
+        # The descriptors are released before the next run is read, so the peak
+        # follows the largest run rather than the length of the history.
+        stages=None;row=None
+        db.commit()
+        processed+=1
+    return processed
 
 
 def _instances(db,project_id,occurrences):
@@ -259,6 +298,12 @@ def producing_operation(db,project_id,occurrence_id):
         JOIN operations o ON o.operation_id=e.operation_id
         WHERE e.occurrence_id=? AND o.project_id=?''',(occurrence_id,project_id)).fetchone()
     return dict(row) if row else None
+
+
+def operation_level(db,operation_id):
+    """Provenance level of one operation (ADR-012), or ``None`` before indexing."""
+    row=db.execute('SELECT level,reasons FROM operation_provenance WHERE operation_id=?',(operation_id,)).fetchone()
+    return {'level':row[0],'reasons':json.loads(row[1])} if row else None
 
 
 def operation_edges(db,operation_id):

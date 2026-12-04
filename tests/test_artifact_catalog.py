@@ -16,7 +16,7 @@ from biomolexplorer import artifact_catalog as catalog
 from biomolexplorer.artifact_registry import register_run
 from biomolexplorer.artifacts import index_run
 from biomolexplorer.catalog import new_stage
-from biomolexplorer.catalog_schema import MIGRATIONS,apply,pending,schema_version
+from biomolexplorer.catalog_schema import CATALOG_VERSION,MIGRATIONS,apply,pending,schema_version
 from biomolexplorer.stage_cache import artifact_manifest
 from biomolexplorer.workspace import WorkspaceStore
 
@@ -331,7 +331,8 @@ class CatalogMigrationTests(CatalogFixture):
         for statement in statements[:3]:db.execute(statement)
         db.commit()
         self.assertEqual(schema_version(db),0)
-        self.assertEqual([name for _,name in pending(db)],[MIGRATIONS[0][1]])
+        # A database with no version table has every migration pending.
+        self.assertEqual([name for _,name in pending(db)],[name for _,name,_ in MIGRATIONS])
         self.assertEqual(apply(db),MIGRATIONS[-1][0])
         self.assertEqual(pending(db),[])
         tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -383,8 +384,58 @@ class CatalogBackfillTests(CatalogFixture):
         WorkspaceStore(self.tmp.name)
         with self.store.connect() as db:
             self.assertEqual(len(catalog.operations_of_run(db,self.pid,'run-opened')),2)
+            # The marker carries the derivation version, which is raised when
+            # the signature model changes, not the migration number.
             self.assertEqual(db.execute('''SELECT version FROM catalog_indexed_runs
-                WHERE project_id=? AND run_id=?''',(self.pid,'run-opened')).fetchone()[0],MIGRATIONS[-1][0])
+                WHERE project_id=? AND run_id=?''',(self.pid,'run-opened')).fetchone()[0],CATALOG_VERSION)
+
+    def test_the_backfill_never_holds_every_run_descriptor_at_once(self):
+        """One run's descriptors can be hundreds of megabytes of JSON.
+
+        Selecting them together with the list of pending runs held the whole
+        history in memory: 8.49 GB of peak resident memory on a real workspace
+        of 52 runs, against 1.92 GB when each run is read and released in turn.
+        """
+        for index in range(3):self._legacy_run('run-stream-%d'%index)
+        statements=[]
+        class Recording:
+            def __init__(self,db):self.db=db
+            def execute(self,sql,*values):
+                statements.append(' '.join(sql.split()));return self.db.execute(sql,*values)
+            def commit(self):return self.db.commit()
+        with self.store.connect() as db:
+            self.assertEqual(catalog.backfill_operations(Recording(db)),3)
+        listing=[sql for sql in statements if 'FROM runs r' in sql]
+        self.assertEqual(len(listing),1)
+        self.assertNotIn('stages',listing[0])
+        # One descriptor is read per pending run, never a batch of them.
+        self.assertEqual(len([sql for sql in statements if sql.startswith('SELECT stages FROM runs')]),3)
+
+    def test_a_budget_bounds_one_pass_and_the_next_continues(self):
+        for index in range(3):self._legacy_run('run-budget-%d'%index)
+        with self.store.connect() as db:
+            self.assertEqual(catalog.backfill_operations(db,budget=1),1)
+            self.assertEqual(catalog.backfill_operations(db,budget=1),1)
+            self.assertEqual(catalog.backfill_operations(db),1)
+            self.assertEqual(catalog.backfill_operations(db),0)
+
+    def test_an_interrupted_backfill_keeps_the_runs_it_finished(self):
+        for index in range(3):self._legacy_run('run-partial-%d'%index)
+        calls=[]
+        original=catalog.index_operations
+        def failing(db,project_id,run_id,stages,sizes=None):
+            calls.append(run_id)
+            if len(calls)==2:raise OSError('interrompido')
+            return original(db,project_id,run_id,stages,sizes)
+        with patch.object(catalog,'index_operations',failing):
+            with self.store.connect() as db:
+                with self.assertRaises(OSError):catalog.backfill_operations(db)
+        with self.store.connect() as db:
+            marked={row[0] for row in db.execute('SELECT run_id FROM catalog_indexed_runs WHERE project_id=?',(self.pid,))}
+            self.assertEqual(marked,{calls[0]})
+            # The remaining runs are derived by the next pass.
+            self.assertEqual(catalog.backfill_operations(db),2)
+            self.assertEqual(catalog.backfill_operations(db),0)
 
     def test_an_unreadable_run_is_recorded_and_skipped(self):
         with self.store.connect() as db:

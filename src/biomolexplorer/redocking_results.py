@@ -32,22 +32,34 @@ class RedockingResults:
         # Imported datasets keep their own metadata folder as the simulation boundary.
         return metadata.parent.parent.parent if metadata.parent.parent.name == 'structures' else metadata.parent
 
-    def simulations(self, token, pid, rid, sid):
-        stage = self.results.stage(token, pid, rid, sid)
+    def _listing(self, token, pid, rid, sid):
+        """The stage and its described files, from one decode of the run.
+
+        A scene needs the simulations and the files of one of them; both come
+        from the same listing instead of decoding the run four times.
+        """
+        run = self.results._run(token, pid, rid)
+        stage = self.results.stage(token, pid, rid, sid, run=run)
         if stage['operation'] != 'redocking':
             raise AccessDenied('Esta etapa não contém resultados de redocking.')
         if stage['status'] != 'succeeded':
+            return stage, []
+        return stage, self.results.files(token, pid, rid, sid, run=run)
+
+    def simulations(self, token, pid, rid, sid, listing=None):
+        stage, listed = listing or self._listing(token, pid, rid, sid)
+        if stage['status'] != 'succeeded':
             return []
         simulations = []
-        origins = self.results.origins(token,pid,rid)
         metadata_seen = set()
-        for item in self.results.files(token, pid, rid, sid):
+        for item in listed:
             metadata = Path(item['path'])
             if metadata.name != 'pdb_codes.csv' or metadata in metadata_seen:
                 continue
             metadata_seen.add(metadata)
             content = self.store.read_file(token, pid, str(metadata)).decode('utf-8-sig')
-            routes = origins.describe(str(metadata),sid,rid)['source_routes']
+            # The listing described this file with the same stage and run.
+            routes = item['source_routes']
             seen = set()
             for record in csv.DictReader(io.StringIO(content)):
                 try:
@@ -83,7 +95,8 @@ class RedockingResults:
         return simulations
 
     def simulation(self, token, pid, rid, sid, key):
-        row = next((r for r in self.simulations(token, pid, rid, sid) if r['id'] == key), None)
+        listing = self._listing(token, pid, rid, sid)
+        row = next((r for r in self.simulations(token, pid, rid, sid, listing) if r['id'] == key), None)
         if row is None:
             raise AccessDenied('Simulação de redocking indisponível nesta etapa.')
         metadata = Path(row['metadata'])
@@ -92,7 +105,7 @@ class RedockingResults:
         receptor = f"{row['pdb']}_{row['chain']}"
         files = []
         seen = set()
-        for item in self.results.files(token, pid, rid, sid):
+        for item in listing[1]:
             path = Path(item['path'])
             if not path.is_relative_to(root) or path in seen:
                 continue

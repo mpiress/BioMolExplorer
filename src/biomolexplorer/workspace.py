@@ -53,6 +53,12 @@ class WorkspaceStore:
                 CREATE INDEX IF NOT EXISTS runs_project ON runs(project_id,created);
                 CREATE INDEX IF NOT EXISTS runs_active_project ON runs(project_id)
                     WHERE status IN ('queued','running','awaiting_input');
+                -- Every column of a run but its stages.  created, updated and
+                -- error are stored after the stages JSON, so reading them from
+                -- the row walks the whole JSON (about 100 ms for a 733 MB run).
+                -- Queries name this index with INDEXED BY, since the planner
+                -- otherwise prefers the primary key.
+                CREATE INDEX IF NOT EXISTS runs_metadata ON runs(id,project_id,user_id,status,created,updated,error);
                 CREATE INDEX IF NOT EXISTS assets_project ON assets(project_id);
                 CREATE TABLE IF NOT EXISTS project_locations(project_id TEXT PRIMARY KEY REFERENCES projects(id), path TEXT UNIQUE NOT NULL);
                 CREATE TABLE IF NOT EXISTS pending_deletions(id TEXT PRIMARY KEY, owner TEXT NOT NULL,
@@ -105,6 +111,10 @@ class WorkspaceStore:
             backfill(db)
             from .artifact_catalog import backfill_operations
             backfill_operations(db)
+            # A claim left by a worker that was killed must not block its
+            # signature for the next run.
+            from .operation_claims import recover as recover_claims
+            recover_claims(db)
             from .semantic_references import migrate_project_references
             for row in db.execute('SELECT id,pipeline FROM projects WHERE deleted=0').fetchall():
                 migrate_project_references(db,row['id'],json.loads(row['pipeline']))
@@ -334,9 +344,16 @@ class WorkspaceStore:
         from .project_state import rollback
         return rollback(self, token, project_id, event_id)
 
-    def export_project(self, token, project_id):
-        from .project_archive import export_project
-        return export_project(self, token, project_id)
+    def integrity_report(self, token, project_id, *, content=False, history=False):
+        """Read-only integrity assessment of one project (ADR-012); repairs nothing."""
+        from .integrity import assess
+        self.project(token, project_id, 'owner')
+        with self.connect() as db:
+            return assess(db, workspace_root=self.root, project_id=project_id, content=content, history=history)
+
+    def export_project(self, token, project_id, version=None):
+        from .project_archive import FORMAT_VERSION, export_project
+        return export_project(self, token, project_id, version=version or FORMAT_VERSION)
 
     def import_project(self, token, archive, directory):
         from .project_archive import import_project
@@ -631,7 +648,7 @@ class WorkspaceStore:
         project=self.project(token, project_id)
         from .result_visibility import project_run
         with self.connect() as db:
-            return [project_run(self._run_row(row),project['pipeline']) for row in db.execute('SELECT * FROM runs WHERE project_id=? ORDER BY created DESC LIMIT 100', (project_id,))]
+            return [project_run(self._run_row(row),project['pipeline'],fresh=True) for row in db.execute('SELECT * FROM runs WHERE project_id=? ORDER BY created DESC LIMIT 100', (project_id,))]
 
     def has_active_run(self,token,project_id,statuses=('queued','running','awaiting_input')):
         """Status-only check; never loads run stage JSON (hundreds of MB per run)."""
@@ -651,7 +668,7 @@ class WorkspaceStore:
         run=read_run(self,run_id)
         if run is None or run['project_id']!=owner['project_id']:raise AccessDenied('Execução não encontrada.')
         project=self.project(token,owner['project_id'])
-        return project_run(run,project['pipeline'])
+        return project_run(run,project['pipeline'],fresh=True)
 
     def list_result_runs(self,token,project_id,*,limit=20):
         if type(limit) is not int or not 1<=limit<=100:raise ValueError('Limite de execuções inválido.')
@@ -674,7 +691,7 @@ class WorkspaceStore:
         project=self.project(token,row['project_id'])
         from .result_catalog import read_proofs
         from .result_visibility import project_run
-        return project_run(dict(row,id=run_id,stages=read_proofs(self,run_id) or []),project['pipeline'])
+        return project_run(dict(row,id=run_id,stages=read_proofs(self,run_id) or []),project['pipeline'],fresh=True)
 
     def list_review_runs(self,token,project_id,*,limit=100):
         """Block states of the recent executions, without their file descriptors.
@@ -690,13 +707,13 @@ class WorkspaceStore:
         with self.connect() as db:
             rows=[dict(row) for row in db.execute('''SELECT id,user_id,status,created,updated,error FROM runs
                 WHERE project_id=? ORDER BY created DESC LIMIT ?''',(project_id,limit))]
-        return [project_run(dict(row,project_id=project_id,stages=read_proofs(self,row['id']) or []),project['pipeline'])
+        return [project_run(dict(row,project_id=project_id,stages=read_proofs(self,row['id']) or []),project['pipeline'],fresh=True)
                 for row in rows]
 
     def result_revision(self,token,run_id):
         with self.connect() as db:
             row=db.execute('''SELECT r.project_id,r.status,r.updated,coalesce(v.revision,0) AS revision FROM runs r
-                LEFT JOIN result_read_versions v ON v.run_id=r.id WHERE r.id=?''',(run_id,)).fetchone()
+                INDEXED BY runs_metadata LEFT JOIN result_read_versions v ON v.run_id=r.id WHERE r.id=?''',(run_id,)).fetchone()
         if row is None:raise AccessDenied('Execução não encontrada.')
         project=self.project(token,row['project_id'])
         return row['revision'],row['status'],row['updated'],project['revision']
@@ -714,4 +731,4 @@ class WorkspaceStore:
             raise AccessDenied('Execução não encontrada.')
         project=self.project(token, row['project_id'])
         from .result_visibility import project_run
-        return project_run(self._run_row(row),project['pipeline'])
+        return project_run(self._run_row(row),project['pipeline'],fresh=True)

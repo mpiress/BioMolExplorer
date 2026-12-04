@@ -53,11 +53,27 @@ hash do CSV original e usando as transações auditadas existentes.
 Esses índices são descartáveis. Ficam fora dos artefatos publicados e das
 capturas de histórico; sua ausência não elimina resultados científicos.
 
+O limiar de 512 KiB e a ausência de um formato colunar são decisões medidas
+([ADR-006](adr/0006-analytical-dataset-storage.md)): abaixo do limiar, ler o
+arquivo custa de 0,1 a 3,5 ms, e construir o índice, cerca de 0,18 s. Acima, a
+página indexada da maior tabela real custa cerca de 1 ms, contra 72 ms para ler
+e ordenar o arquivo. `scripts/benchmark_analytical_storage.py` repete a medição.
+
+As mesmas tabelas podem ser consultadas por ocorrência do catálogo ou por
+entidade, sem nomear execução, etapa ou arquivo, com `data_access.QueryService`
+([ADR-007](adr/0007-unified-data-access.md)). O serviço delega a leitura ao
+leitor da etapa e devolve as mesmas linhas, na mesma ordem.
+
 ## Verificação
 
 `scripts/benchmark_result_index.py --output /tmp/result-index.json` compara
 paginação indexada com releitura/ordenação do CSV. As opções `--database` e
 `--run-id` avaliam também um histórico real, com acesso somente de leitura.
+
+`result_catalog.backfill_projections(store, budget=N)` constrói a projeção de
+leitura das execuções que nunca foram abertas desde que ela existe, sem alterar
+o JSON autoritativo e ignorando execuções ativas; `missing_projections(store)`
+lista as que faltam.
 
 `scripts/prepare_result_indexes.py` prepara antecipadamente o catálogo e até
 oito tabelas de uma execução concluída, usando `--database`, `--project-id` e

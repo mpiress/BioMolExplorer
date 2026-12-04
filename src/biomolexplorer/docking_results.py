@@ -11,7 +11,8 @@ class DockingResults(CompoundTables):
         key=(pid,self._stage_snapshot[0] if self._stage_snapshot else None,stage.get('id'),tuple(stage.get('artifacts',[])))
         cached=getattr(self,'_allowed_snapshot',None)
         if cached and cached[0]==key:return cached[1]
-        allowed={str(self.store.scoped_path(pid,name)) for name in stage.get('artifacts',[])}
+        root=self.store.project_dir(pid).resolve()
+        allowed={str(self.store.scoped_path(pid,name,root)) for name in stage.get('artifacts',[])}
         self._allowed_snapshot=(key,allowed)
         return allowed
 
@@ -34,9 +35,10 @@ class DockingResults(CompoundTables):
         artifacts=stage.get('artifacts',[]) if stage['status']=='succeeded' else list(dict.fromkeys(
             path for batch in stage.get('batches',[]) if batch.get('status')=='succeeded'
             for path in batch.get('artifacts',[])))
+        root=self.store.project_dir(pid).resolve()
         for name in artifacts:
             if not str(name).lower().endswith('.csv'):continue
-            path=self.store.scoped_path(pid,name)
+            path=self.store.scoped_path(pid,name,root)
             if path.suffix=='.csv' and path.is_file() and {'molecule_chembl_id','canonical_smiles'}<=columns(path):
                 fields=columns(path)
                 if 'score' in fields or {'vina','dock6'}<=fields:

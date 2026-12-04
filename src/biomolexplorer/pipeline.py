@@ -323,9 +323,13 @@ class PipelineService:
                 db.execute("UPDATE runs SET status='interrupted',stages=?,error='A aplicação foi interrompida.',updated=? WHERE id=?",
                            (json.dumps(stages),interrupted_at,run['id']))
 
-    def submit(self, token, project_id, stage_ids=None, reuse_results=True):
+    def submit(self, token, project_id, stage_ids=None, reuse_results=True, bypass=None, forced=None):
         if type(reuse_results) is not bool:
             raise ValueError('A opção de reaproveitamento deve ser verdadeira ou falsa.')
+        for value,label in ((bypass,'bypass'),(forced,'forced')):
+            if value is not None and (not isinstance(value,(list,tuple,set))
+                                      or any(not isinstance(item,str) for item in value)):
+                raise ValueError('Os blocos sem reaproveitamento devem ser informados como uma lista de identificadores.')
         project = self.store.project(token, project_id, 'editor')
         if self.store.result_removal_plan(token,project_id,project['pipeline'])['affected']:
             raise ValueError('Confirme a invalidação dos resultados antes de salvar esta alteração.')
@@ -396,6 +400,20 @@ class PipelineService:
                      'input_mode':'curated', 'reuse_results':reuse_results, 'requires_curation':
                          requires_curation(stage)}
                     for stage in stages]
+        # Forcing a block forces what depends on it: its result is produced
+        # again, so a descendant that reused the previous one would be stale.
+        from .execution_plan import attach,descendants
+        bypassed=set(bypass or ())&by_id.keys()
+        requested_force=set(forced or ())&by_id.keys()
+        no_reuse=bypassed|requested_force|descendants(stages,requested_force)
+        # The plan is persisted with the run, so what was predicted stays
+        # readable beside what the execution actually decided.
+        try:
+            attach(snapshot,self.execution_preview(token,project_id,stage_ids=stage_ids,
+                bypass=bypassed,forced=requested_force)['plan'])
+        except (ValueError,KeyError,TypeError,LookupError,OSError):
+            # A preview is an explanation, never a precondition for running.
+            pass
         with self._lock:
             if self._closed:
                 raise RuntimeError('A aplicação está sendo encerrada.')
@@ -411,7 +429,8 @@ class PipelineService:
                 db.execute('INSERT INTO runs VALUES (?,?,?,?,?,?,?,NULL)',
                            (run_id,project_id,user['id'],'queued',json.dumps(snapshot),time.time(),time.time()))
             event = threading.Event()
-            self._active[run_id] = {'event': event, 'manager': None, 'job_id': None, 'reuse_results': reuse_results,'stages':snapshot,'pause_event':threading.Event()}
+            self._active[run_id] = {'event': event, 'manager': None, 'job_id': None, 'reuse_results': reuse_results,
+                'stages':snapshot,'pause_event':threading.Event(),'no_reuse':no_reuse}
             try:
                 # Read the small accepted snapshot before the worker can replace
                 # it with hundreds of MB of reused producer descriptors.
@@ -952,6 +971,11 @@ class PipelineService:
                             'prepare_structures','redocking','docking_vina','docking_dock6','dynamics_dock6'):
                         ref['_bundle_paths']=list(dict.fromkeys(results.get(ref['stage'],[])))
                     chosen=validate_reference(ref,files)
+                    if not ref.get('artifact_id') and ref.get('selector','auto')!='auto' and chosen is not None and not matches_selector(chosen,ref['selector']):
+                        # A legacy selector resolved by translation (triage
+                        # I2) is rewritten to the file it named, so every
+                        # later per-path match of this execution agrees.
+                        ref['selector']=selector_for(chosen,files)
                     if ref.get('artifact_id'):
                         from .artifacts import slot_id,locator
                         ref.update(selector=selector_for(chosen,files),artifact_id=slot_id(ref['stage'],locator(ref['stage'],chosen)))
@@ -1326,9 +1350,24 @@ class PipelineService:
             item.pop('skip_reason',None)
             software=implementation_digest()+':'+str(self.worker_python or os.sys.executable)
             key=self._cache_key(project_id,user_id,variant,results,software,pipeline=execution_context(stages))
+            from . import reuse_decisions
+            # A unit already completed in *this* run is work done, not a cache
+            # hit: it is adopted even with reuse disabled or the block forced,
+            # because otherwise a pause would redo it and a forced block would
+            # loop on every pause.
             cached=next((dict(batch,reused_from_run=run_id) for batch in completed_batches if batch.get('cache_key')==key and batch.get('status')=='succeeded' and manifest_matches(batch.get('artifact_manifest',{}))),None)
+            source='run' if cached is not None else None
+            # The historical lookup is what a bypass or a force refuses
+            # (REQ-CACHE-004), together with the run-wide reuse choice.
+            enabled=state.get('reuse_results',True) and stage['id'] not in (state.get('no_reuse') or ())
             if cached is None:
-                cached=self._cached_batch(project_id,stage['id'],key,user_id,software,variant,results) if state.get('reuse_results',True) else None
+                cached=self._cached_batch(project_id,stage['id'],key,user_id,software,variant,results) if enabled else None
+            # The reason a unit was recomputed is recorded with it: F-11
+            # counted 13 recomputations of an identical signature and could not
+            # say why any of them happened.
+            decision=reuse_decisions.classify(key,completed_batches,enabled=enabled,cached=cached,source=source)
+            if cached is None and enabled:decision=reuse_decisions.historical(decision)
+            started=time.monotonic()
             try:
                 if cached:
                     produced=cached['artifacts']
@@ -1351,6 +1390,8 @@ class PipelineService:
                        reuse_kind=cached.get('reuse_kind') if cached else None,
                        reuse_provenance=copy.deepcopy(cached.get('reuse_provenance')) if cached else None,
                        skip_reason=item.get('skip_reason'),
+                       reuse_decision=decision,
+                       seconds=None if cached else round(time.monotonic()-started,3),
                        excluded_records=item.get('excluded_records',0),redocking_failures=item.get('redocking_failures',0),redocking_reused=item.get('redocking_reused',0),docking_failures=item.get('docking_failures',0))
             processed_batches.append(batch)
             processed_keys={b['cache_key'] for b in processed_batches}
@@ -1381,6 +1422,119 @@ class PipelineService:
         item.pop('current_batch',None)
         return artifacts
 
+    def _last_successful_stages(self,project_id):
+        """The stages of the most recent successful run, by block."""
+        with self.store.connect() as db:
+            row=db.execute("""SELECT id,stages FROM runs WHERE project_id=? AND status='succeeded'
+                ORDER BY created DESC LIMIT 1""",(project_id,)).fetchone()
+        if row is None:return {}
+        try:
+            stages=json.loads(row['stages'])
+        except (TypeError,ValueError):
+            return {}
+        return {stage['id']:dict(stage,run_id=row['id']) for stage in stages if stage.get('id')}
+
+    def execution_preview(self,token,project_id,*,stage_ids=None,bypass=(),forced=()):
+        """What a run would do to each block, before it is submitted.
+
+        The preview answers from the configuration of the last successful run,
+        because the stage key needs the content of upstream outputs and those do
+        not exist yet.  It is therefore an invalidation preview: which blocks
+        changed, and what that makes of their descendants.  The signature match
+        still happens during the run, and the recorded decision reports it.
+        """
+        from .execution_plan import attach,configuration_digest,plan,summary
+        from .execution_order import ordered
+        from . import reuse_decisions
+        project=self.store.project(token,project_id)
+        stages=[execution_stage(stage,'curated') for stage in project['pipeline']]
+        if not stages:return {'plan':[],'summary':summary([])}
+        order=ordered(stages,self.store.execution_order(token,project_id)['order'])
+        previous=self._last_successful_stages(project_id)
+        selected=set(stage_ids) if stage_ids else None
+        def decide(stage):
+            def refused(reason):
+                return {'outcome':'recomputed','reason':reason,'detail':reuse_decisions.REASONS.get(reason,'')}
+            if selected is not None and stage['id'] not in selected:return refused('no_candidate')
+            prior=previous.get(stage['id'])
+            if not prior or prior.get('status')!='succeeded' or not prior.get('artifacts'):
+                return refused('no_candidate')
+            if configuration_digest(prior)!=configuration_digest(stage):
+                return refused('configuration_changed')
+            if not manifest_matches(prior.get('artifact_manifest') or {}):
+                return refused('content_changed')
+            return {'outcome':'reused','reason':'reused_history',
+                    'detail':reuse_decisions.REASONS['reused_history'],'from_run':prior.get('run_id')}
+        entries=plan(stages,decide=decide,order=order,bypass=bypass,forced=forced)
+        return {'plan':entries,'summary':summary(entries)}
+
+    def resume_plan(self,token,run_id):
+        """Which blocks of an interrupted run can be adopted, verified by hash.
+
+        A block is adoptable only if it finished successfully and the content it
+        published still matches the digests recorded with it.  Nothing is
+        adopted on the strength of its recorded status alone.
+        """
+        from .execution_plan import summary
+        from . import reuse_decisions
+        run=self.store.get_run(token,run_id)
+        if run['status']!='interrupted':
+            raise ValueError('Somente uma execução interrompida pode ser continuada.')
+        entries=[]
+        for stage in run['stages']:
+            if stage.get('status')!='succeeded':reason='not_succeeded'
+            elif not stage.get('artifacts'):reason='no_candidate'
+            elif not manifest_matches(stage.get('artifact_manifest') or artifact_manifest(stage['artifacts'])):
+                reason='content_changed'
+            else:reason='reused_history'
+            entries.append({'stage':stage['id'],'operation':stage.get('operation'),'name':stage.get('name'),
+                'outcome':'reuse' if reason=='reused_history' else 'recompute','reason':reason,
+                'detail':reuse_decisions.REASONS.get(reason,''),
+                'source':run_id if reason=='reused_history' else None})
+        return {'run_id':run_id,'project_id':run['project_id'],'plan':entries,'summary':summary(entries)}
+
+    def continue_interrupted(self,token,run_id):
+        """Continue an interrupted run from its validated outputs.
+
+        This is an explicit action and the default behaviour is unchanged: an
+        interrupted run stays interrupted until someone asks for this.  It does
+        not resume the run in place — it starts a run that adopts the outputs
+        that still verify and recomputes the rest, which is what the stage cache
+        already does, made deliberate and accounted for.  The blocks that could
+        not be adopted are forced, so what depends on them is recomputed too.
+        """
+        decision=self.resume_plan(token,run_id)
+        forced=[entry['stage'] for entry in decision['plan'] if entry['outcome']!='reuse']
+        run=self.submit(token,decision['project_id'],forced=forced)
+        event(get_logger('backend'),'run.continued',
+              'Execução continuada a partir de {0} blocos validados.'.format(decision['summary']['reuse']),
+              run_id=run['id'],interrupted_run=run_id,adopted=decision['summary']['reuse'],
+              recomputed=decision['summary']['recompute'])
+        return dict(run,resumed_from=run_id,resume_plan=decision['plan'])
+
+    def _report_reuse(self,run_id,stages):
+        """Publish the reuse account of a run: the two metrics and the reasons.
+
+        A recomputation whose signature matched a completed unit is the case
+        F-11 measured without an explanation, so it is logged by name.
+        """
+        from . import reuse_decisions
+        try:
+            summary=reuse_decisions.summary(stages)
+        except (KeyError,TypeError,ValueError):
+            return
+        if not summary['units']:return
+        event(get_logger('backend'),'run.reuse_summary',
+              'Reuso da execução: {0} de {1} unidades reaproveitadas.'.format(summary['reused'],summary['units']),
+              run_id=run_id,cache_hit_rate=summary['chr'],avoided_computation_ratio=summary['acr'],
+              avoided_seconds=summary['avoided_seconds'],spent_seconds=summary['spent_seconds'],
+              unknown_units=summary['unknown_units'],reasons=summary['reasons'])
+        for operation,unit in reuse_decisions.units(stages):
+            decision=unit['reuse_decision']
+            if decision.get('reason')=='content_changed':
+                event(get_logger('backend'),'stage.recomputed_same_signature',decision['detail'],
+                      run_id=run_id,operation=operation,unit=unit.get('label'),cache_key=unit.get('cache_key'))
+
     def _cached_batch(self,project_id,stage_id,key,user_id=None,software=None,unit=None,results=None):
         """Completed batches survive later failures, cancellation and restarts."""
         compact=bool(unit and unit.get('operation') in ('docking_vina','docking_dock6','redocking'))
@@ -1409,6 +1563,8 @@ class PipelineService:
                         except (OSError,ValueError,KeyError):pass
                 for batch in batches:
                     if batch.get('status')!='succeeded':continue
+                    from .provenance import reusable
+                    if not reusable(batch,item):continue  # ADR-012
                     if batch.get('redocking_failures'):
                         from .redocking_reuse import accounted_preparation_exclusions
                         if not accounted_preparation_exclusions(batch,self.store.project_dir(project_id)):continue
@@ -1657,7 +1813,8 @@ class PipelineService:
                 except (OSError,ValueError,KeyError):continue
         return verified
 
-    def _cached_stage(self,project_id,user_id,stage,key,software):
+    def _cached_stage(self,project_id,user_id,stage,key,software,refusals=None):
+        from .provenance import refusal
         compact=stage['operation'] in ('consensus','docking_vina','docking_dock6','redocking')
         with self.store.connect() as db:
             if compact:
@@ -1679,6 +1836,14 @@ class PipelineService:
                       and s['status']=='succeeded'
                       and (s.get('artifacts') or stage['operation']=='redocking')),None)
             if old is None:
+                continue
+            # A result whose provenance is insufficient stays visible and can
+            # be chosen as an input, but is never adopted in place of a
+            # computation (ADR-012).  This includes the results the branch
+            # below used to upgrade from file timestamps alone.
+            refused=refusal(old,run_id=run_id)
+            if refused:
+                if refusals is not None:refusals.append(refused)
                 continue
             if stage['operation'] in ('docking_vina','docking_dock6') and old.get('docking_failures'):
                 from .docking_reuse import accounted_preparation_exclusions
@@ -1770,7 +1935,7 @@ class PipelineService:
             from .result_visibility import project_run
             with self.store.connect() as db:
                 ids=db.execute('SELECT id,status FROM runs WHERE project_id=? ORDER BY created DESC LIMIT 100',(project_id,)).fetchall()
-            runs=(project_run(dict(id=rid,status=status,stages=read_proofs(self.store,rid) or []),project['pipeline']) for rid,status in ids)
+            runs=(project_run(dict(id=rid,status=status,stages=read_proofs(self.store,rid) or []),project['pipeline'],fresh=True) for rid,status in ids)
         else:runs=self.store.list_runs(token,project_id)
         for run in runs:
             for item in run['stages']:
@@ -1817,9 +1982,11 @@ class PipelineService:
             history=histories(self.store,project_id,compact=stage['operation'] in ('consensus','docking_vina','docking_dock6','redocking'))
         from .published_results import retained_configuration,compatible_configuration,adopted,ReviewHistory,_hydrate
         from .result_state import digest
+        from .provenance import reusable
         for run_id,snapshot in history:
             for old in snapshot:
                 if old['id']!=stage['id']:continue
+                if not reusable(old):continue  # ADR-012: never adopted automatically.
                 configuration=retained_configuration(self.store,project_id,stage,old,snapshot,results)
                 if configuration is not None:
                     if isinstance(history,ReviewHistory):old=_hydrate(self.store,run_id,old)
@@ -1942,7 +2109,9 @@ class PipelineService:
                 try:
                     if not reusable:
                         key=self._cache_key(project_id,user_id,stage,results,software,pipeline=execution_context(stages))
-                        cached=self._cached_stage(project_id,user_id,stage,key,software) if state.get('reuse_results',True) else None
+                        refusals=[]
+                        cached=self._cached_stage(project_id,user_id,stage,key,software,refusals) if state.get('reuse_results',True) else None
+                        if not cached and refusals:item['reuse_decision']=refusals[0]
                     if cached:
                         if cached.get('reuse_kind')=='published_result':
                             event(get_logger('backend'),'stage.results_preserved','Resultados concluídos preservados sem reprocessamento.',
@@ -2001,6 +2170,7 @@ class PipelineService:
                 else:results[stage['id']] = artifacts
                 self._update(run_id,'running',stages)
             for entry in stages:entry.pop('pause_requested',None)
+            self._report_reuse(run_id,stages)
             failed = [item for item in stages if item['status'] == 'failed']
             if failed:
                 error = '\n'.join(f'{item["name"]}: {item["error"]}' for item in failed)
@@ -2046,7 +2216,9 @@ class PipelineService:
                 if 'stage' in ref:
                     files = results.get(ref['stage'], [])
                     path = validate_reference(ref, files)
-                    if ref.get('artifact_id'):ref['selector'] = selector_for(path, files)
+                    if ref.get('artifact_id') or (path is not None and ref.get('selector','auto')!='auto'
+                                                  and not matches_selector(path,ref['selector'])):
+                        ref['selector'] = selector_for(path, files)
                 else:
                     with self.store.connect() as db:
                         asset = db.execute('SELECT path FROM assets WHERE project_id=? AND id=?',

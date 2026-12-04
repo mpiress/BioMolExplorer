@@ -129,6 +129,15 @@ unittest acusa "unexpected success".
 | I1 | `test_result_persistence`, dois testes de migração do cache v1 | PHASE-07 (#14) |
 | I2 | `test_analysis_origins.test_three_old_pubchem_selections_expand_to_six_real_graphs_with_exact_origins` | PHASE-07 (#14) |
 
+> **Atualização de 04/12/2026 (PHASE-07, #14):** I1 e I2 foram resolvidos e os
+> três `expectedFailure` foram removidos. I1: a política de teste do cache v1
+> registrava digests de operação antigos; os testes agora a montam com os digests
+> e o ambiente atuais, e um teste novo prova que uma operação alterada é
+> recalculada. I2: `artifact_choices.legacy_batch_selector` traduz seletores de
+> lote antigos (`NNN_rótulo/…`) quando a correspondência é única. Detalhes no
+> [ADR-009](../../adr/0009-project-migration-and-compatibility.md) e no
+> [relatório da fase](../phase_07_lifecycle_2026-12-04/README.md).
+
 ## Próximos passos combinados
 
 - **Passo 2, correções de código: concluído** em

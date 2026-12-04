@@ -243,3 +243,100 @@ Reported in
 | REQ-MIG-004 | `IN_PROGRESS` | 16 identities moved by routing `calculation_cache`, registered as an audited equivalence and measured back to their previous values |
 | REQ-TEST-003 | `IMPLEMENTED` for this phase | Crash injection at four points and concurrent publication |
 | REQ-TEST-001, REQ-TEST-002 | `IMPLEMENTED` for this phase | Suite green with 28 new tests, no new failure and no tracked item turned into an unexpected success |
+
+## Status at the end of PHASE-03
+
+Reported in
+[phase_03_receptor_reuse_2026-11-28](../phase_03_receptor_reuse_2026-11-28/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-03-01, AC-03-02, AC-03-04, AC-03-05 | `IMPLEMENTED` | `tests/test_receptor_reuse.py`, `tests/test_reuse_decisions.py`; 37 pairs of one receptor occupy 97.3% less; ADR-004 in both languages |
+| AC-03-03 | `IMPLEMENTED` | Real DOCK6: the native `.dms` and `.sph` files are byte-identical between a receptor directory of hard links and one of copies, and the engine does not modify the directory |
+| REQ-CACHE-001, REQ-CACHE-002 | `IMPLEMENTED` | One declared model; the five existing signatures mapped onto it, with the intentional differences documented |
+| REQ-ID-004 | `IMPLEMENTED` | The provisional signature of PHASE-01 now comes from the ADR-004 model |
+| REQ-REUSE-001 | `IMPLEMENTED` for this phase | Compatible prepared receptors reused across redocking, Vina and DOCK6 |
+| REQ-REUSE-002, REQ-REUSE-003 | `IMPLEMENTED` | Refusal by dimension with the reason recorded; F-11's unexplained case is now `content_changed` |
+| REQ-STO-003 | `IMPLEMENTED` for this phase | Receptor inputs are shared read-only; a writer is refused by the kernel |
+| REQ-STO-006 | `IN_PROGRESS` | Receptor materialization no longer copies; published results stay in the run folders (ADR-010) |
+| REQ-DEP-001 | `IN_PROGRESS` | The pilot operations' edges verified; runs without output belong to PHASE-04 |
+| REQ-PERF-002 | `IN_PROGRESS` | Reuse metrics (CHR, ACR) and the receptor occupancy measured; the full set is PHASE-08 |
+| REQ-ARCH-004 | `IN_PROGRESS` | Five of the twelve ADRs accepted (ADR-001 to ADR-004, ADR-008) |
+| REQ-TEST-001, REQ-TEST-002, REQ-TEST-004 | `IMPLEMENTED` for this phase | Suite green with 35 new tests; the scientific validation used real engines, reported separately from the mock-based tests |
+
+## Status at the end of PHASE-04
+
+Reported in
+[phase_04_incremental_2026-11-29](../phase_04_incremental_2026-11-29/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-04-01, AC-04-02, AC-04-03, AC-04-04 | `IMPLEMENTED` | `tests/test_execution_plan.py`, `tests/test_operation_claims.py`, `tests/test_incremental_execution.py`; ADR-005 accepted in both languages, with the approved behaviour change documented |
+| REQ-CACHE-004 | `IMPLEMENTED` | Per-block cache bypass and forced recomputation with a cascade, through the service |
+| REQ-CACHE-005 | `IMPLEMENTED` | A single-flight claim per operation signature, with orphan recovery; a verifiably live holder is never dispossessed |
+| REQ-DEP-002, REQ-DEP-003 | `IMPLEMENTED` | Invalidation marks and never deletes; the plan is deterministic and persisted with the run |
+| REQ-DEP-001 | `IN_PROGRESS` | Operations that publish artifacts record their edges; operations that publish nothing stay outside the graph, because recording them requires observing the execution rather than reconstructing it |
+| REQ-INT-003 | `IMPLEMENTED` for this phase | A continued run adopts only outputs whose content verifies by hash |
+| REQ-ARCH-004 | `IN_PROGRESS` | Six of the twelve ADRs accepted (ADR-001 to ADR-005, ADR-008) |
+| REQ-TEST-001, REQ-TEST-002, REQ-TEST-003 | `IMPLEMENTED` for this phase | Suite green with 26 new tests, including concurrency and the recovery of an interrupted run |
+
+## Status at the end of PHASE-05
+
+Reported in
+[phase_05_data_access_2026-12-02](../phase_05_data_access_2026-12-02/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-05-01 | `IMPLEMENTED` | `tests/test_data_access.py` (`PathIndependenceTests`); the real-project equivalence runs entirely under another root |
+| AC-05-02 | `IMPLEMENTED` | An indexed page reads 0 bytes of the CSV and decodes 0 rows, measured, with a mutation check |
+| AC-05-03 | `IMPLEMENTED` | Golden equivalence with the readers: 4,352 tables and 22,320 pages on 4 real projects, 0 mismatches |
+| AC-05-04 | `IMPLEMENTED` | Plans of the real catalog use indexes; `R_query` compared with the baseline |
+| AC-05-05 | `IMPLEMENTED` | ADR-006 and ADR-007 accepted in both languages |
+| REQ-API-001, REQ-API-002, REQ-API-003, REQ-API-004, REQ-API-005 | `IMPLEMENTED` | `data_access.QueryService`: logical addressing, the physical address only in `locate`, version-pinned cursor, batch lookup, column projection, authorization on every call, delegation to the existing readers |
+| REQ-CAT-003 | `IMPLEMENTED` | Lookup by entity, content and producer without directory traversal |
+| REQ-CAT-004 | `IMPLEMENTED` for this phase | Plans of the service's catalog queries documented |
+| REQ-CAT-005 | `IN_PROGRESS` | F-02 resolved at the access layer, reading no longer depends on the copies; the writing of `artifact_records` still copies. F-14: `backfill_projections` available, not run on the real workspace |
+| REQ-PERF-002 | `IN_PROGRESS` | `R_query` measured for every project size; the full set is PHASE-08 |
+| REQ-ARCH-004 | `IN_PROGRESS` | Eight of the twelve ADRs accepted (ADR-001 to ADR-008) |
+| REQ-TEST-001, REQ-TEST-002 | `IMPLEMENTED` for this phase | Suite green with 39 new tests |
+
+## Status at the end of PHASE-06
+
+Reported in
+[phase_06_visualization_2026-12-03](../phase_06_visualization_2026-12-03/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-06-01 | `IMPLEMENTED` | `scripts/benchmark_dashboards.py` before and after on the four reference projects, first call and warm median with standard deviation |
+| AC-06-02 | `IMPLEMENTED` | Golden comparison of the old and new code on the large project: every file listing (22 views, up to 15,258 files) and the tables, scenes, models, images and MD pairs, identical |
+| AC-06-03 | `IMPLEMENTED` | No `rglob`, `glob` or `os.walk` in routine dashboard operations, by test (`VisualizationQueryTests`) and by measurement; the remaining scans list user-typed folders or installed software |
+| AC-06-04 | `IMPLEMENTED` | ADR-011 accepted in both languages |
+| REQ-VIS-001 | `IMPLEMENTED` | Priority dashboards chosen by measurement (ADR-011); graph and MD by occurrence in `QueryService`; the results screen keeps physical addressing (deviation recorded in ADR-011) |
+| REQ-VIS-002 | `IMPLEMENTED` | Scenes load one pose or structure on request; no prefetch, measured unnecessary |
+| REQ-VIS-003 | `IMPLEMENTED` | Tables sorted, searched and filtered by the PHASE-05 data layer; unchanged |
+| REQ-VIS-004 | `IMPLEMENTED` | `view_cache.ViewCache`: key by source SHA-256, parameters, renderer version and run/project revision; rebuild after corruption |
+| REQ-PERF-005 | `IMPLEMENTED` | Measured on real projects (report) |
+| REQ-TEST-005 | `IMPLEMENTED` for this phase | Golden comparison above |
+| REQ-ARCH-004 | `IN_PROGRESS` | Nine of the twelve ADRs accepted (ADR-001 to ADR-008, ADR-011) |
+
+## Status at the end of PHASE-07
+
+Reported in
+[phase_07_lifecycle_2026-12-04](../phase_07_lifecycle_2026-12-04/README.md).
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-07-01 | `IMPLEMENTED` | Projects with and without `artifact_records`, legacy `B01__` names and cache v1 reopen and stay accessible (`LegacyIndexingTests`, `test_result_persistence`, `test_analysis_origins`); compatibility statement in ADR-009 |
+| AC-07-02 | `IMPLEMENTED` | `provenance` gate in every reuse path; a `none` result is kept, visible and recorded as `insufficient_provenance` (`test_stage_cache`, `ProvenanceLevelTests`) |
+| AC-07-03 | `IMPLEMENTED` | Protected set computed from the authorities on every plan; property tests over random populations, both policies; real dry run lists no protected file |
+| AC-07-04 | `IMPLEMENTED` | Indexing in place with byte and mtime comparison; rebuild writes no file; snapshot compaction verified by SHA-256 before an atomic replace |
+| AC-07-05 | `IMPLEMENTED` | ADR-009, ADR-010 and ADR-012 accepted in both languages |
+| REQ-MIG-001 | `IMPLEMENTED` | `legacy_index.index_project`: idempotent, resumable (batch commits), progress events, observed digests kept apart |
+| REQ-MIG-002 | `IMPLEMENTED` | `.bme.zip` v2 with `objects/<sha256>`, v1 still imported and exported on request; round trip tested |
+| REQ-MIG-003 | `IMPLEMENTED` | `lifecycle.plan`/`apply` with digest confirmation, audited transactions, protected classes, 30-day retention for deleted projects |
+| REQ-MIG-004 | `IMPLEMENTED` | Compatibility statement (ADR-009); I1 and I2 resolved |
+| REQ-PROV-002 | `IMPLEMENTED` | Levels `full`/`partial`/`none`; 60 of 357 published stages of the reference workspace are `none` |
+| REQ-INT-001 | `IMPLEMENTED` | `integrity.assess`, `WorkspaceStore.integrity_report`, `scripts/catalog_maintenance.py assess` (read-only); run on the reference workspace |
+| REQ-INT-002 | `IMPLEMENTED` | `recovery.rebuild_catalog` replays pending transactions and derives the catalog again; fixed point tested |
+| REQ-STO-006 | `IN_PROGRESS` | Existing full snapshots can be compacted (192 GB measured on the large project); most history events are still written in the full form |
+| REQ-ARCH-004 | `IMPLEMENTED` | All twelve ADRs of the plan accepted in both languages (ADR-001 to ADR-012) |

@@ -493,8 +493,12 @@ class Docking():
                 for record in pdb_codes:
                     identity=(record[0],record[3]);prefix=f'{record[0]}_{record[3]}'
                     options=(preparation_pairs or {}).get(pair_key(record),{})
-                    key=preparation_cache.receptor_key(Path(self.complexpath)/(record[0]+'.pdb'),record,options,pH)
-                    shared[identity]=key
+                    source=Path(self.complexpath)/(record[0]+'.pdb')
+                    key=preparation_cache.receptor_key(source,record,options,pH)
+                    # The descriptor travels with the key so publication can
+                    # record how this receptor was prepared, not only that it
+                    # was.  A consumer is then refused by dimension.
+                    shared[identity]=(key,source,record,options)
                     if identity not in ready and preparation_cache.restore(key,self.outputpath,prefix):
                         config=dict(DEFAULTS,**options.get('receptor',{}))
                         if docking_engine!='dock6' and not (Path(self.outputpath)/(prefix+'.dockprep.pdbqt')).is_file():
@@ -576,8 +580,16 @@ class Docking():
                 converted_receptors.add(receptor_key)
                 ready.add(receptor_key)
 
-            for identity,key in shared.items():
-                if identity in ready:preparation_cache.publish(key,self.outputpath,f'{identity[0]}_{identity[1]}')
+            for identity,(key,source,record,options) in shared.items():
+                if identity not in ready:continue
+                prefix=f'{identity[0]}_{identity[1]}'
+                try:
+                    descriptor=preparation_cache.describe(source,record,options,pH)
+                except (OSError,ValueError,KeyError,IndexError):
+                    # A receptor is published with or without its description;
+                    # failing to describe it must not lose the preparation.
+                    descriptor=None
+                preparation_cache.publish(key,self.outputpath,prefix,descriptor)
 
             args = [(file,) for file in ligands]
             if _prepared_receptors is None:self.process_in_parallel(method_name='prepare_on_chimera', args_list=args)

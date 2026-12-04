@@ -24,15 +24,15 @@ deviations from the reference specification.
 | ADR-001 | [Scientific artifact identity model](adr/0001-artifact-identity-model.md) | PHASE-01 | Accepted |
 | ADR-002 | [Persistent metadata catalog technology](adr/0002-catalog-technology.md) | PHASE-01 | Accepted |
 | ADR-003 | [Content-addressable storage strategy](adr/0003-content-addressable-storage.md) | PHASE-02 | Accepted |
-| ADR-004 | Computational cache signature model | PHASE-03 | Not started |
-| ADR-005 | Dependency tracking and invalidation | PHASE-04 | Not started |
-| ADR-006 | Analytical dataset storage | PHASE-05 | Not started |
-| ADR-007 | Unified data access interfaces | PHASE-05 | Not started |
+| ADR-004 | [Computational cache signature model](adr/0004-cache-signature-model.md) | PHASE-03 | Accepted |
+| ADR-005 | [Dependency tracking and invalidation](adr/0005-dependency-invalidation.md) | PHASE-04 | Accepted |
+| ADR-006 | [Analytical dataset storage](adr/0006-analytical-dataset-storage.md) | PHASE-05 | Accepted |
+| ADR-007 | [Unified data access interfaces](adr/0007-unified-data-access.md) | PHASE-05 | Accepted |
 | ADR-008 | [Transactional publication and recovery](adr/0008-transactional-publication.md) | PHASE-02 | Accepted |
-| ADR-009 | Project migration and backward compatibility | PHASE-07 | Not started |
-| ADR-010 | Artifact lifecycle and retention | PHASE-07 | Not started |
-| ADR-011 | Visualization data retrieval | PHASE-06 | Not started |
-| ADR-012 | Scientific metadata authority and provenance | PHASE-07 | Not started |
+| ADR-009 | [Project migration and backward compatibility](adr/0009-project-migration-and-compatibility.md) | PHASE-07 | Accepted |
+| ADR-010 | [Artifact lifecycle and retention](adr/0010-artifact-lifecycle-and-retention.md) | PHASE-07 | Accepted |
+| ADR-011 | [Visualization data retrieval](adr/0011-visualization-data-retrieval.md) | PHASE-06 | Accepted |
+| ADR-012 | [Scientific metadata authority and provenance](adr/0012-metadata-authority-and-provenance.md) | PHASE-07 | Accepted |
 
 ## Starting evidence
 

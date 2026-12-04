@@ -190,10 +190,11 @@ class ArtifactManager:
 
     def provenance(self,occurrence_id,*,db=None):
         """Producer operation, inputs, software and run, from the catalog."""
-        from .artifact_catalog import content_object,operation_edges,producing_operation
+        from .artifact_catalog import content_object,operation_edges,operation_level,producing_operation
         with self._catalog(db) as catalog:
             row=self._instance(catalog,occurrence_id)
             operation=producing_operation(catalog,self.project_id,occurrence_id)
+            level=operation_level(catalog,operation['operation_id']) if operation else None
             edges=operation_edges(catalog,operation['operation_id']) if operation else {'inputs':[],'outputs':[]}
             entities=[dict(entity) for entity in catalog.execute('''SELECT entity_type,entity_id,qualifiers
                 FROM artifact_entities WHERE project_id=? AND occurrence_id=?
@@ -206,7 +207,11 @@ class ArtifactManager:
                 'producer_run_id':row['producer_run_id'],'stage_id':row['stage_id'],
                 'output_port':row['output_port'],'operation':operation,
                 'inputs':edges['inputs'],'entities':entities,'content':content,
-                'managed':bool(digest and self.store.has(digest))}
+                'managed':bool(digest and self.store.has(digest)),
+                # No producing operation means nothing recorded how the
+                # occurrence was made: the weakest level, never a guess.
+                'level':(level or {'level':'none','reasons':['missing_operation']})['level'],
+                'level_reasons':(level or {'level':'none','reasons':['missing_operation']})['reasons']}
 
     def usage(self,*,db=None):
         """What the store holds, and what the catalog says about it."""

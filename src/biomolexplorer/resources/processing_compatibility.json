@@ -79,7 +79,12 @@
     "c61637187393f331f57ebae3443e54c16884825aab465e9d94db01a48739f4f8": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
     "cedf8b9bcfb11c784808ed780fd14d730e28add054219f8fc6fef72957f2e8c6": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155",
     "f742d2b94ee450150539e2be4373b5830ea2e5ec24f1108b18e4343a6f0259a3": "8eb259526f6ae1cd96a9a598727575d573c5ab1214bbd14f9f66def62d6562ee",
-    "f7e1fea9b5ff461847531b2a1d485ecec266f4b1d9c1f2e171b978c331188e60": "49c413164b6c2b434bc3fb437d197385a8e34b2da9640ce777cd989310dc8106"
+    "f7e1fea9b5ff461847531b2a1d485ecec266f4b1d9c1f2e171b978c331188e60": "49c413164b6c2b434bc3fb437d197385a8e34b2da9640ce777cd989310dc8106",
+    "152154bd0e9dbc80493dc1f1c31100a4e5b8fec8891041d0e549a3ff641e8eee": "77d159a981b81b010debd1d7e50436c0364e4233dab853859c6fbe0d543344a3",
+    "279253685e81e0e6a0f4e7cbf2de6663789439674d6f3a6ed3c09238195cd115": "c056cfae46653b087e506a3c2d64acb308ea8a37d50d6d8845d03acd9ecc80fe",
+    "42b7e54ed5c07a63b28e3e6d0a5d438d6a523fab2be6123a592830b395dbfa11": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155",
+    "aa0d4937d85af39175c6c210d87dd1be20d11f4738cb15acb796b0da4a91f4da": "f051d5a358d049a66a44ae646c5d1750c5e76a4cc55e8bca788235d47fd67de6",
+    "993c0dd586b57ada71e647e73d15de1bbb0bbac1ea6150d802ed8e2e69b75d9c": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155"
   },
   "operations": [
     "prepare_structures",
@@ -596,6 +601,58 @@
         "operation": "import_results",
         "current": "f7e1fea9b5ff461847531b2a1d485ecec266f4b1d9c1f2e171b978c331188e60",
         "previous": "49c413164b6c2b434bc3fb437d197385a8e34b2da9640ce777cd989310dc8106"
+      }
+    ]
+  },
+  "audit_2026_11_28_receptor_reuse": {
+    "reason": "PHASE-03 (#10) records the reason a reuse was refused, records how a receptor was prepared, and materializes a prepared receptor as a hard link to a read-only content object instead of copying it into every pair directory. No recipe, parameter, engine setting, template, validation rule or scientific byte changes, and no existing cache key changes: receptor_key, stage_key, preparation_identity, the vina_batch identity and the dock6_cache keys are mapped onto the ADR-004 model, never rewritten. The direct proof is that the native DOCK6 surface and sphere files are byte-identical between a receptor directory of hard links and one of copies, that the receptor directory is not modified by the engine, and that the stored objects still verify after the run. pipeline.py, caad/docking.py, preparation_cache.py and redocking_dock6.py are read by stage_cache.implementation_digest, which is why these identities moved and are aliased.",
+    "entries": [
+      {
+        "scope": "operation",
+        "operation": "prepare_structures",
+        "current": "152154bd0e9dbc80493dc1f1c31100a4e5b8fec8891041d0e549a3ff641e8eee",
+        "previous": "77d159a981b81b010debd1d7e50436c0364e4233dab853859c6fbe0d543344a3"
+      },
+      {
+        "scope": "operation",
+        "operation": "redocking",
+        "current": "152154bd0e9dbc80493dc1f1c31100a4e5b8fec8891041d0e549a3ff641e8eee",
+        "previous": "77d159a981b81b010debd1d7e50436c0364e4233dab853859c6fbe0d543344a3"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_dock6",
+        "current": "279253685e81e0e6a0f4e7cbf2de6663789439674d6f3a6ed3c09238195cd115",
+        "previous": "c056cfae46653b087e506a3c2d64acb308ea8a37d50d6d8845d03acd9ecc80fe"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_vina",
+        "current": "279253685e81e0e6a0f4e7cbf2de6663789439674d6f3a6ed3c09238195cd115",
+        "previous": "c056cfae46653b087e506a3c2d64acb308ea8a37d50d6d8845d03acd9ecc80fe"
+      },
+      {
+        "scope": "implementation",
+        "operation": "implementation_digest",
+        "current": "42b7e54ed5c07a63b28e3e6d0a5d438d6a523fab2be6123a592830b395dbfa11",
+        "previous": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155"
+      },
+      {
+        "scope": "operation",
+        "operation": "consensus",
+        "current": "aa0d4937d85af39175c6c210d87dd1be20d11f4738cb15acb796b0da4a91f4da",
+        "previous": "f051d5a358d049a66a44ae646c5d1750c5e76a4cc55e8bca788235d47fd67de6"
+      }
+    ]
+  },
+  "audit_2026_11_29_incremental_execution": {
+    "reason": "PHASE-04 (#11) records the plan a run will follow, records why a unit was reused or recomputed, adds a per-block cache bypass and forced recomputation, and adds a single-flight claim per operation signature. pipeline.py is read directly by stage_cache.implementation_digest, which is why that identity moved. Nothing about the computation changes: a unit already completed in the current run is still adopted, the stage key is untouched, invalidation marks instead of deleting, and the exclusion accounting rules are unchanged. The opt-in continuation of an interrupted run adopts only outputs whose content verifies by hash, which is the verification the stage cache already performed.",
+    "entries": [
+      {
+        "scope": "implementation",
+        "operation": "implementation_digest",
+        "current": "993c0dd586b57ada71e647e73d15de1bbb0bbac1ea6150d802ed8e2e69b75d9c",
+        "previous": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155"
       }
     ]
   }

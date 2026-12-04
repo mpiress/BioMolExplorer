@@ -86,7 +86,9 @@ docs/                 architecture, limitations and usage</code></pre>
 <pre><code class="language-text">queued → running → succeeded
                  → failed
 queued / running → cancelled
-queued / running after an unexpected shutdown → interrupted</code></pre>
+queued / running after an unexpected shutdown → interrupted
+interrupted → (explicit user action) → a new run that adopts the validated outputs</code></pre>
+<p>An interrupted run stays interrupted: the default has not changed. By explicit action, <code>PipelineService.continue_interrupted</code> starts a <strong>new</strong> run that adopts only the stages whose published content still verifies by hash and recomputes the rest, forcing the blocks it could not adopt so that whatever depends on them is redone as well. The resume plan records, block by block, what was adopted and why the rest was not (<a href="adr/0005-dependency-invalidation.md">ADR-005</a>).</p>
 <p>Each job has a UUID and its own files under <code>&lt;workspace&gt;/.biomolexplorer/jobs/&lt;uuid&gt;/</code>:</p>
 <ul><li><code>request.json</code>: original operation parameters.</li><li><code>execution.log</code>: worker stdout and stderr.</li><li><code>logs/</code>: scientific library logs.</li><li><code>artifacts/</code>: results and working structures.</li><li><code>result.json</code>: serializable result or operation error.</li></ul>
 <p>History is stored in <code>.biomolexplorer/jobs.sqlite3</code>. Connections are short-lived and closed per call. An operating system lock guarantees one supervisor per workspace. <code>max_jobs</code>, <code>max_queued_jobs</code> and <code>cpu_workers</code> limit resource usage. <code>job_timeout=None</code> does not limit duration; positive values are explicit and optional. <code>cancel</code> terminates the process group, including commands and pools that remain in the same group. The manager must stay alive throughout the session and close when the application shuts down.</p>

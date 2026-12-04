@@ -104,16 +104,26 @@ class StageCacheTests(unittest.TestCase):
         self.assertEqual(len(calls),2)
         self.assertNotIn('reused',second['stages'][0])
 
-    def test_existing_successful_legacy_results_are_adopted(self):
+    def test_legacy_results_without_output_hashes_are_kept_but_not_adopted(self):
+        # Results from before the cache recorded hashes used to be upgraded
+        # from file timestamps alone.  ADR-012 classifies them as having no
+        # provenance: they stay on disk and in their run, and are recomputed
+        # rather than silently adopted, with the reason recorded.
         def legacy(stages,run):
             for stage in run['stages']:
                 stage.pop('cache_key',None);stage.pop('artifact_manifest',None)
             with self.store.connect() as db:
                 db.execute('UPDATE runs SET stages=? WHERE id=?',(json.dumps(run['stages']),run['id']))
         first,second,calls=self.run_twice([new_stage('retrieve_compounds')],legacy)
-        self.assertEqual(len(calls),1)
-        self.assertTrue(second['stages'][0]['reused'])
-        self.assertEqual(second['stages'][0]['reused_from_run'],first['id'])
+        self.assertEqual(len(calls),2)
+        self.assertFalse(second['stages'][0].get('reused'))
+        decision=second['stages'][0]['reuse_decision']
+        self.assertEqual(decision['reason'],'insufficient_provenance')
+        self.assertEqual(decision['from_run'],first['id'])
+        self.assertEqual(decision['provenance']['level'],'none')
+        self.assertIn('missing_output_hashes',decision['provenance']['reasons'])
+        kept=self.store.get_run(self.token,first['id'])['stages'][0]
+        self.assertTrue(kept['artifacts'] and all(Path(p).is_file() for p in kept['artifacts']))
 
     def test_changed_uploaded_input_reruns_import_and_consumers(self):
         asset=self.upload()

@@ -1,0 +1,157 @@
+# ADR-010 — Artifact lifecycle and retention
+
+- **Status:** Accepted
+- **Date:** 2026-12-04
+- **Phase:** PHASE-07 (#14)
+- **Requirements:** REQ-MIG-003, REQ-STO-005, REQ-STO-006, REQ-INT-001, AC-07-03
+- **Authors and reviewers:** Michel
+
+## Context
+
+PHASE-00 measured where the disk of the reference workspace goes:
+
+- history snapshots with the full run JSON in every event, 211.7 GB in 463
+  files (F-01);
+- deleted projects kept on disk with no retention policy, about 2.6 GB in four
+  projects (F-09);
+- a project location pointing to a folder that no longer exists (F-15).
+
+The only deletion available before this phase was `clear_results`, which
+removes the results of a project or stage. Derived caches, orphaned
+content-store objects and the leftovers of interrupted operations had no
+cleanup at all.
+
+A cleanup that deletes a supplied input, a final result or the content a
+history snapshot needs destroys scientific work that may not be reproducible.
+The cleanup therefore has to know what is protected before it knows what is
+reclaimable.
+
+## Alternatives considered
+
+| Alternative | Advantages | Disadvantages |
+| --- | --- | --- |
+| A — Protected set computed on every plan, reclaimable classes, dry run with a digest, confirmed application through the result-transaction journal *(selected)* | The user sees exactly what goes; a project that changed in between is refused; crash-safe | Each plan reads every run JSON of the project |
+| B — Reference counts stored in the catalog and decremented on delete | Cheap plans | One missed decrement deletes protected content; the catalog is derived (ADR-012) and cannot be trusted for deletion |
+| C — Time-based expiry of everything not touched in N days | Simple | Final results are rarely touched; it would delete them |
+| D — Delete deleted projects immediately | Reclaims F-09 | A deletion cannot be undone; there is no retention window |
+
+## Selected solution
+
+### What is never deleted
+
+The protected set is computed on every plan from the authorities (ADR-012):
+
+- uploads and supplied files (`assets`), and supplied results of earlier
+  releases that have no library entry (`lifecycle.protected_originals`, also
+  used by `clear_results`);
+- every path that any run JSON mentions (published results, retrieved inputs,
+  input manifests, logs), for every run including active ones, and every path
+  the catalog indexes or the legacy indexer observed. A referenced directory
+  protects everything below it, and a path is also matched through its tail
+  after `/runs/<run id>/`, so a project folder moved by an earlier release
+  keeps its protection;
+- history content that a snapshot refers to;
+- `.exports`, and the computation checkpoints of `calculation_cache` and
+  `preparation_cache`, which are reusable scientific work.
+
+### Reclaimable classes
+
+| Class | Default | What |
+| --- | --- | --- |
+| `derived_views` | Yes | `.biomolexplorer/cache/views` and `cache/result-index`, rebuilt on demand |
+| `input_views` | Yes | `.input-cache` entries no run references |
+| `orphaned_objects` | Yes | Content-store objects no catalog row uses or registers |
+| `interrupted_leftovers` | Yes | `.clear-*`, `restore-*`, `.cleanup-*` folders with no live journal; `pending-*` and `.compact-*` temporaries |
+| `orphaned_history` | No | History blobs no snapshot refers to (reads every snapshot) |
+| `history_snapshots` | No | Full-form snapshots rewritten in the verified compact form (ADR-009) |
+| `materialized_inputs` | No | Input copies inside run folders that no run references |
+| `unreferenced_run_files` | No | Other intermediate files of finished runs that no run references |
+
+The default policy only selects derived data and leftovers. The other classes
+appear in the dry run with their sizes, and are applied only when the user
+selects them.
+
+### Two calls
+
+`lifecycle.plan(store, token, project_id, classes)` is the dry run. Only the
+owner can call it. It returns, per class, the number of files, the bytes, up
+to 20 examples, the size of the protected set, and a SHA-256 of the exact list.
+
+`lifecycle.apply(store, token, project_id, digest, classes)` computes the plan
+again and refuses if the digest differs or a run is active. It then:
+
+1. compacts the selected snapshots one by one (each replace is atomic and
+   verified, so no journal is needed);
+2. moves every other listed file into `.history/.cleanup-<id>` through a
+   `ResultTransaction` with scope `lifecycle` (ADR-008). The database commits,
+   then the staging folder is removed. An interruption on either side of the
+   commit is recovered on the next open;
+3. records the action in `lifecycle_actions` and writes an audit file to
+   `.history/cleanup/<id>.json` with the full list.
+
+`clear_results` uses the same protected originals and records its own actions
+(`clear_results`, `remove_results`) in `lifecycle_actions`.
+
+### Deleted projects
+
+Releases before the current deletion flow only marked a project as deleted.
+`lifecycle.deleted_projects` lists the owner's projects in that state, with
+their size and age. A project is eligible after a retention of 30 days, counted
+from its last update. `purge_deleted_projects` requires the digest of that dry
+run, and removes the folder and rows of each eligible project through the
+pending-deletion journal of `project_folders`.
+
+### Integrity
+
+`integrity.assess` is the read-only counterpart: it reports missing content,
+hash mismatches, orphaned objects, dangling references and locations, catalog
+divergence and interrupted transactions, with a severity for each. It repairs
+nothing. `WorkspaceStore.integrity_report` exposes it to the project owner, and
+`scripts/catalog_maintenance.py assess` runs it on a database opened with
+`mode=ro`.
+
+## Rationale
+
+Computing the protected set from the authorities on every plan means that a
+bug in the catalog cannot cause a deletion. The worst a derived-table error can
+do is protect too much. The digest closes the gap between what the user saw
+and what is deleted. Going through the existing journal reuses a recovery path
+that PHASE-02 already tests.
+
+## Trade-offs
+
+- A plan reads every run JSON of the project: seconds on the large reference
+  project. Cleanup is occasional, so this is accepted.
+- `orphaned_history` and `history_snapshots` read every snapshot. They are
+  opt-in for that reason.
+- Deleted projects are purged only on request; nothing runs on a timer.
+
+## Scientific implications
+
+Nothing a run refers to can be deleted. A cleanup that removes a derived view
+or an input view only costs time the next time it is needed.
+
+## Migration implications
+
+`lifecycle_actions` is added by schema version 3. Journals written before this
+phase have no scope and are read as `results`.
+
+## Validation requirements
+
+- `tests/test_lifecycle_integrity.py` (`LifecycleTests`): for several random
+  populations, the listed files are exactly the removed files, protected files
+  keep their bytes, a stale digest removes nothing, the action is audited, a
+  second plan is empty; owner-only plans; active runs block the application.
+- `tests/test_lifecycle_integrity.py` (`SnapshotCompactionTests`,
+  `DeletedProjectRetentionTests`).
+- `tests/test_clear_all_results.py`, `tests/test_md_result_deletion.py`.
+- The read-only assessment and dry run on the reference workspace
+  ([report](../../validation/phase_07_lifecycle_2026-12-04/README.md)).
+
+## Deviations from the reference specification
+
+- Protection is computed from references, not stored as reference counts
+  (alternative B). The issue asked for reference counting from catalog edges;
+  the edges are used, but as part of the protected set and not as counters.
+- Applying a cleanup is an owner action in the application. The script only
+  prints the dry run.

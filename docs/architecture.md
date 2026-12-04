@@ -35,6 +35,14 @@ src/
     stage_cache.py    integridade e reaproveitamento incremental de etapas
     result_catalog.py projeções compactas derivadas das execuções autoritativas
     result_index.py   índices SQLite descartáveis para tabelas CSV grandes
+    data_access.py    consultas por ocorrência e por entidade sobre os leitores existentes
+    view_cache.py     cache descartável de visualizações derivadas
+    provenance.py     níveis de proveniência full/partial/none e o bloqueio de reaproveitamento
+    integrity.py      avaliação somente leitura do catálogo, arquivos e armazenamentos
+    recovery.py       reconstrói o catálogo derivado a partir do JSON das execuções
+    legacy_index.py   indexação no lugar e retomável de projetos anteriores
+    lifecycle.py      limpeza com simulação, conjunto protegido e retenção
+    history_compaction.py compactação verificada e em fluxo de snapshots completos
     calculation_cache.py checkpoints científicos verificados
     consensus_model.py ECR equilibrado entre alvos, por composto
     structure_sanitation.py saneamento local por papel biológico
@@ -166,7 +174,16 @@ queued → running → succeeded
                  → failed
 queued / running → cancelled
 queued / running após parada inesperada → interrupted
+interrupted → (ação explícita do usuário) → nova execução que adota as saídas validadas
 ```
+
+Uma execução interrompida permanece interrompida: o padrão não mudou. Por ação
+explícita, `PipelineService.continue_interrupted` inicia uma **nova** execução
+que adota apenas as etapas cujo conteúdo publicado ainda verifica por hash e
+recomputa o resto, forçando os blocos não adotados para que o que depende deles
+também seja refeito. O plano de retomada registra, bloco por bloco, o que foi
+adotado e por que o restante não foi
+([ADR-005](adr/0005-dependency-invalidation.md)).
 
 Cada tarefa possui um UUID e arquivos próprios em
 `<workspace>/.biomolexplorer/jobs/<uuid>/`:
@@ -240,6 +257,27 @@ são atualizados: a coleta permanece reaproveitável e os hashes das entradas
 invalidam análises dependentes. Consultas usam leitura incremental e paginação;
 a representação 3D gera um conformero RDKit e renderiza com canvas Flet local.
 
+`data_access.QueryService` endereça tabelas por ocorrência do catálogo ou por
+entidade científica, em vez de execução, etapa e arquivo. Ele não lê CSV: traduz
+o endereço lógico para o leitor que a interface já usa na etapa
+(`DockingResults`, `CompoundTables` ou `ResultTables`) e acrescenta projeção de
+colunas, busca exata em lote e um cursor fixado na versão do conteúdo, que
+reporta uma alteração entre páginas em vez de absorvê-la. `locate` é o único
+ponto que conhece o endereço físico. O CSV continua autoritativo, e o
+`ResultIndex` continua restrito a tabelas de 512 KiB ou mais
+([ADR-006](adr/0006-analytical-dataset-storage.md),
+[ADR-007](adr/0007-unified-data-access.md)).
+
+Os painéis de resultados leem pelos mesmos leitores. A origem de cada arquivo é
+nomeada em lote, uma vez por listagem; uma execução recém-decodificada é
+projetada sem cópia profunda; a verificação de reuso da aba de resultados lê
+cada arquivo uma vez por abertura. `QueryService` também serve grafos e pares de
+dinâmica molecular por ocorrência. Imagens derivadas (EGG do ADMET, relatório do
+grafo) ficam em `view_cache.ViewCache`, sob `.biomolexplorer/cache/views`,
+com chave pelo SHA-256 das fontes, pelos parâmetros, pela versão do renderizador
+e pelas revisões da execução e do projeto. Uma entrada corrompida é refeita
+([ADR-011](adr/0011-visualization-data-retrieval.md)).
+
 Esta implementação é um backend **local em Linux**, adequado à pilha científica
 existente e à interface Flet desktop ou servida por um backend Python.
 SQLite, subprocessos e locks locais não constituem uma fila distribuída. Para
@@ -304,9 +342,12 @@ original de projetos. `project_state.py` mantém snapshots de metadados, membros
 assets, execuções concluídas, curadoria e arquivos por SHA-256 em `.history/`.
 `project_history` identifica ação, autor e momento. Restaurações preparam os arquivos
 e conferem os blobs antes da substituição; o diretório corrente é conservado para
-recuperação se a operação falhar. Não há expurgo automático das versões.
+recuperação se a operação falhar. Não há expurgo automático das versões; snapshots
+na forma completa de versões anteriores podem ser compactados sob pedido, byte a byte
+([ADR-009](adr/0009-project-migration-and-compatibility.md)).
 
-`project_archive.py` exporta esses estados e arquivos sem credenciais. Importação
+`project_archive.py` exporta esses estados e arquivos sem credenciais; a versão 2
+guarda cada conteúdo distinto uma vez em `objects/`, e a versão 1 ainda é lida. Importação
 verifica manifesto, hashes, limite de expansão, caminhos e identificadores; ajusta
 referências internas e adota resultados anteriores com configuração e integridade
 compatíveis. Convites importados exigem aceite. `project_merge.py` reúne alterações
@@ -545,6 +586,20 @@ somente quando há uma única compatibilidade válida. Casos incompatíveis ou
 ambíguos permanecem intactos para revisão e são registrados em
 `artifact_migration_issues`. O backfill é idempotente e não move, renomeia nem
 reassocia silenciosamente arquivos científicos.
+
+O JSON da execução é a autoridade sobre o que ela fez; o catálogo é derivado dele e
+pode ser reconstruído (`recovery.rebuild_catalog`). Cada resultado publicado tem um
+nível de proveniência (`full`, `partial`, `none`) derivado do que a execução
+registrou; o planejador nunca adota automaticamente um resultado `none`, mas ele
+continua visível e pode ser escolhido explicitamente
+([ADR-012](adr/0012-metadata-authority-and-provenance.md)).
+`legacy_index.index_project` indexa no lugar um projeto de versão anterior e guarda
+os hashes observados separados dos publicados. `integrity.assess` informa falhas sem
+repará-las, e `lifecycle` recupera dados derivados e restos só depois de uma
+simulação confirmada pelo seu digest, sem tocar em envios, em nada que uma execução
+referencie nem no conteúdo do histórico
+([ADR-010](adr/0010-artifact-lifecycle-and-retention.md)).
+`scripts/catalog_maintenance.py` executa a avaliação somente leitura.
 
 
 ## Fluxo estrutural e de resultados atual

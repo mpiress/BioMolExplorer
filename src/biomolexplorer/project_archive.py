@@ -12,16 +12,24 @@ from .project_state import digest, record, restore_database, snapshot
 
 MAX_BYTES = 4 * 1024 ** 3
 MAX_FILES = 100000
+# Version 2 stores each distinct content once, under ``objects/<sha256>``,
+# instead of once per file name: a current file and its history blob, or two
+# snapshots of an unchanged file, are one entry (ADR-009).  Version 1 archives
+# are still read.
+FORMAT_VERSION = 2
+FORMATS = (1, 2)
 
 
-def export_project(store, token, project_id):
+def export_project(store, token, project_id, *, version=FORMAT_VERSION):
     # Keep exported history compatible with the established portable format.
     # Expansion happens only on explicit export, never when consensus finishes.
+    if version not in FORMATS:
+        raise ValueError('Versão de pacote de projeto desconhecida.')
     with tempfile.TemporaryDirectory(prefix='biomol-export-history-') as temporary:
-        return _export_project(store,token,project_id,Path(temporary))
+        return _export_project(store,token,project_id,Path(temporary),version)
 
 
-def _export_project(store, token, project_id, temporary):
+def _export_project(store, token, project_id, temporary, version=FORMAT_VERSION):
     store.project(token, project_id)
     root = store.project_dir(project_id)
     folder = root / '.exports'
@@ -75,9 +83,21 @@ def _export_project(store, token, project_id, temporary):
                 stage['artifact_records']=translate(indexed.get(stage['id'],[]),str(root),'@project')
     try:
         with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as archive:
-            archive.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False))
-            for name in files:
-                archive.write(originals[name], 'data/' + name)
+            if version == 1:
+                archive.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False))
+                for name in files:
+                    archive.write(originals[name], 'data/' + name)
+            else:
+                # One entry per distinct content; the manifest maps every
+                # name to its digest, exactly as version 1 did.
+                objects = {}
+                for name in sorted(files):
+                    objects.setdefault(files[name]['sha256'], (originals[name], files[name]['size']))
+                manifest['version'] = 2
+                manifest['objects'] = {sha: size for sha, (_, size) in sorted(objects.items())}
+                archive.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False))
+                for sha, (source, _) in sorted(objects.items()):
+                    archive.write(source, 'objects/' + sha)
     except BaseException:
         target.unlink(missing_ok=True)
         raise
@@ -148,12 +168,24 @@ def import_project(store, token, archive_path, directory):
             if manifest_info.file_size > 64 * 1024 * 1024:
                 raise ValueError('Manifesto acima do limite de 64 MB.')
             manifest = json.loads(archive.read('manifest.json'))
-            if manifest.get('format') != 'biomolexplorer-project' or manifest.get('version') != 1:
+            if manifest.get('format') != 'biomolexplorer-project' or manifest.get('version') not in FORMATS:
                 raise ValueError('Selecione um projeto exportado pela BioMolExplorer (.bme.zip).')
             state = manifest['state']
             _validate_state(state)
             files = manifest['files']
-            if set(names) != {'manifest.json'} | {'data/' + name for name in files}:
+            version = manifest['version']
+            if version == 1:
+                entries = {name: 'data/' + name for name in files}
+            else:
+                objects = manifest.get('objects')
+                if not isinstance(objects, dict) or any(
+                        not isinstance(digest, str) or len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest)
+                        for digest in objects):
+                    raise ValueError('A lista de conteúdos do pacote é inválida.')
+                if any(files[name]['sha256'] not in objects or objects[files[name]['sha256']] != files[name]['size'] for name in files):
+                    raise ValueError('A lista de arquivos não corresponde ao manifesto do projeto.')
+                entries = {name: 'objects/' + files[name]['sha256'] for name in files}
+            if set(names) != {'manifest.json'} | set(entries.values()):
                 raise ValueError('A lista de arquivos não corresponde ao manifesto do projeto.')
             for name in files:
                 path = _relative(name)
@@ -171,17 +203,22 @@ def import_project(store, token, archive_path, directory):
             if any(name not in files or files[name]['sha256']!=info['sha256'] or files[name]['size']!=info['size'] for name,info in state['files'].items()):
                 raise ValueError('Os resultados não correspondem ao estado atual do projeto.')
             # Validate all bytes and history before creating a destination project.
+            # Each archive entry is read once, however many names share it.
             import hashlib
+            verified = set()
             for name, info in files.items():
-                hasher, size = hashlib.sha256(), 0
-                with archive.open('data/' + name) as stream:
-                    for block in iter(lambda: stream.read(1024 * 1024), b''):
-                        hasher.update(block)
-                        size += len(block)
-                if hasher.hexdigest() != info['sha256'] or size != info['size']:
-                    raise ValueError(f'O arquivo {name} foi alterado ou está incompleto.')
+                entry = entries[name]
+                if entry not in verified:
+                    hasher, size = hashlib.sha256(), 0
+                    with archive.open(entry) as stream:
+                        for block in iter(lambda: stream.read(1024 * 1024), b''):
+                            hasher.update(block)
+                            size += len(block)
+                    if hasher.hexdigest() != info['sha256'] or size != info['size']:
+                        raise ValueError(f'O arquivo {name} foi alterado ou está incompleto.')
+                    verified.add(entry)
                 if name.startswith('.history/snapshots/'):
-                    check_version(json.loads(archive.read('data/' + name)))
+                    check_version(json.loads(archive.read(entry)))
             project = store.create_project(token, state['project']['name'], state['project']['description'],
                                            state['project']['color'], state['project']['tags'], directory=directory)
             root = store.project_dir(project['id'])
@@ -216,14 +253,18 @@ def import_project(store, token, archive_path, directory):
                     destination = root / remap(name)
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     if name.startswith('.history/snapshots/'):
-                        version=remap(json.loads(archive.read('data/' + name)))
-                        for member in version['members']:member['accepted']=0
-                        for run in version['runs']:
+                        snapshot_state=remap(json.loads(archive.read(entries[name])))
+                        for member in snapshot_state['members']:member['accepted']=0
+                        for run in snapshot_state['runs']:
                             for item in run['stages']:item.pop('cache_key',None)
-                        destination.write_text(json.dumps(version), encoding='utf-8')
+                        destination.write_text(json.dumps(snapshot_state), encoding='utf-8')
                     else:
-                        with archive.open('data/' + name) as source, destination.open('wb') as out:
+                        with archive.open(entries[name]) as source, destination.open('wb') as out:
                             shutil.copyfileobj(source, out)
+                        if name.startswith('.biomolexplorer/store/objects/'):
+                            # Managed content stays read-only in the new
+                            # project, as the store requires (ADR-003).
+                            os.chmod(destination, 0o444)
                     os.utime(destination, ns=(info['mtime_ns'], info['mtime_ns']))
                 for name in state['directories']:
                     (root / name).mkdir(parents=True, exist_ok=True)

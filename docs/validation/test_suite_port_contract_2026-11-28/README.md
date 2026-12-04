@@ -160,6 +160,15 @@ PHASE-07 (#14):
 | I1 | `test_result_persistence`, dois testes de migração do cache v1 | PHASE-07 (#14) |
 | I2 | `test_analysis_origins` | PHASE-07 (#14) |
 
+> **Atualização de 04/12/2026 (PHASE-07, #14):** I1 e I2 foram resolvidos e os
+> três `expectedFailure` foram removidos. I1: a política de teste do cache v1
+> registrava digests de operação antigos; os testes agora a montam com os digests
+> e o ambiente atuais, e um teste novo prova que uma operação alterada é
+> recalculada. I2: `artifact_choices.legacy_batch_selector` traduz seletores de
+> lote antigos (`NNN_rótulo/…`) quando a correspondência é única. Detalhes no
+> [ADR-009](../../adr/0009-project-migration-and-compatibility.md) e no
+> [relatório da fase](../phase_07_lifecycle_2026-12-04/README.md).
+
 Fora de #6, a investigação aberta no passo 1 continua: a topologia ou os tipos
 atômicos MOL2 respondem por 694 compostos excluídos no projeto Alzheimer —
 a causa dominante, cem vezes maior que a de C8.

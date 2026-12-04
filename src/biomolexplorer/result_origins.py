@@ -14,6 +14,10 @@ class ResultOrigins:
         self.stages = {}
         self.previous = {}
         self.batches = {}
+        # Records materialized since the last naming pass.  Naming is a
+        # whole-catalog operation, so it runs once per batch of descriptions
+        # (see describe_many) rather than once per file.
+        self.unnamed = False
         self.add(stages, run_id)
 
     def add(self, stages, run_id):
@@ -30,14 +34,28 @@ class ResultOrigins:
                 keys=self.by_path.setdefault(path,[])
                 if key not in keys:keys.append(key)
 
+    def prime(self, stage_id, run_id, items):
+        """Reuse undecorated records() of a whole stage, already computed by
+        the caller, instead of materializing them one file at a time."""
+        stage=self.stages.get((run_id,stage_id))
+        if stage is None:return
+        for record in items:
+            key=(record['run_id'],stage_id,record['path'])
+            if self.catalog.get(key,(True,))[0] is None:
+                self.catalog[key]=(dict(record),stage);self.unnamed=True
+
     def materialize(self,key):
         record,stage=self.catalog[key]
         if record is None:
             prior=self.previous[id(stage)].get(key[2])
             batch=self.batches[id(stage)].get(key[2])
-            subset=dict(stage,artifacts=[key[2]],artifact_records=[prior] if prior else [],batches=[batch] if batch else [])
+            # The batch is narrowed to this file: records() indexes every
+            # artifact of the batches it receives, thousands in a docking batch.
+            subset=dict(stage,artifacts=[key[2]],artifact_records=[prior] if prior else [],
+                        batches=[dict(batch,artifacts=[key[2]])] if batch else [])
             record=records(subset,key[0],decorate=False)[0]
             self.catalog[key]=(record,stage)
+            self.unnamed=True
         return record,stage
 
     def find(self, reference):
@@ -64,7 +82,7 @@ class ResultOrigins:
     def parents(self, record, stage):
         inputs = record.get('inputs') or {}
         if not inputs:
-            batch = next((b for b in stage.get('batches', []) if record['path'] in b.get('artifacts', [])), {})
+            batch = self.batches.get(id(stage), {}).get(record['path'], {})
             inputs = {field: [dict(path=str(p), name=Path(p).name) for p in paths]
                       for field, paths in (batch or stage).get('input_files', {}).items()}
         if record.get('operation') == 'graphs' and inputs.get('similarity_path'):
@@ -106,13 +124,29 @@ class ResultOrigins:
         return self.memo[key]
 
     def describe(self, path, stage_id=None, run_id=None):
-        key = self.find(dict(path=str(path), stage_id=stage_id, run_id=run_id))
+        return self.describe_many([path], stage_id, run_id)[0]
+
+    def describe_many(self, paths, stage_id=None, run_id=None):
+        """Describe several artifacts of one stage with a single naming pass.
+
+        Every route is materialized first and the catalog is named once, so
+        listing a stage costs O(n) namings instead of one whole-catalog pass
+        per file.
+        """
+        resolved = []
+        for path in paths:
+            key = self.find(dict(path=str(path), stage_id=stage_id, run_id=run_id))
+            resolved.append((path, key, self.routes(key) if key is not None else None))
+        if self.unnamed:
+            from .artifact_naming import name_records
+            name_records((record,stage) for record,stage in self.catalog.values() if record is not None)
+            self.unnamed = False
+        return [self._summary(path, key, routes) for path, key, routes in resolved]
+
+    def _summary(self, path, key, routes):
         if key is None:
             return dict(source_label=Path(path).name, origin=Path(path).name,
                         display_name=Path(path).name, source_trace='', source_routes=[])
-        routes = self.routes(key)
-        from .artifact_naming import name_records
-        name_records((record,stage) for record,stage in self.catalog.values() if record is not None)
         roots = []; branches = []; traces = []
         for route in routes:
             root = route[0]

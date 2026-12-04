@@ -242,6 +242,34 @@ As migrações rodam na abertura do workspace, depois de
   tipos atômicos MOL2 respondem por 694 compostos excluídos no projeto
   Alzheimer.
 
+## Correção posterior: o custo da primeira abertura real
+
+Medido no workspace real do projeto Alzheimer — 52 execuções, 405.919 artefatos
+indexados, **6,4 GB de descritores em `runs.stages`**, a maior execução com
+675,7 MB — o preenchimento desta fase tinha um defeito que as fixtures da suíte
+não revelavam: a listagem das execuções pendentes trazia a coluna `stages`
+junto, de modo que **todo o histórico era carregado em memória de uma vez**.
+
+| Medida na primeira abertura | Antes | Depois |
+| --- | --- | --- |
+| Pico de memória residente | **8,49 GB** | **1,92 GB** |
+| Tempo do preenchimento (52 execuções) | 36,4 s | 37,3 s |
+| Tempo da migração | 3,8 s | 2,7 s |
+| Linhas derivadas | 124.555 arestas de saída, 34.762 objetos de conteúdo, 100 operações, 65 pendências | idênticas |
+| Segunda passagem | — | 0 execuções em 0,00 s |
+
+As execuções passaram a ser listadas sem os descritores, e cada uma é lida,
+derivada, liberada e **confirmada** antes da seguinte: o pico passa a seguir a
+maior execução, e não o tamanho do histórico, e uma interrupção conserva o que
+já foi feito. O parâmetro `budget` permite distribuir o trabalho por várias
+aberturas.
+
+O leitor em *streaming* de `result_catalog` foi avaliado e **não serve** aqui:
+a sua projeção (`RECORD_FIELDS`) é a da interface de revisão e não inclui
+`content_sha256`, `processing_version`, `producer_software` nem
+`dependency_manifest`, de modo que usá-lo perderia em silêncio a identidade de
+conteúdo e as assinaturas.
+
 ## Reprodução
 
 ```sh
