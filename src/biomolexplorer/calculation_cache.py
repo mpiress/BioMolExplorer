@@ -210,8 +210,35 @@ class CalculationCache:
             for role in ('receptor','ligand'):
                 if role in recipe and role not in subjects:
                     subjects[role]=(str(recipe[role]),str(recipe[role]))
+            if metadata.get('subject'):subjects['subject']=(str(metadata['subject']),None)
             for role,(identifier,digest) in subjects.items():
                 db.execute('INSERT INTO subjects VALUES (?,?,?,?,?)',(self.namespace,key,role,identifier,digest))
             for role, digest, size in entries:
                 db.execute('INSERT OR IGNORE INTO objects VALUES (?,?)', (digest, size))
                 db.execute('INSERT INTO artifacts VALUES (?,?,?,?)', (self.namespace, key, role, digest))
+
+    def explain(self, key, components, subject, *, detail=True):
+        """Why ``key`` has no usable entry, in the terms of ADR-004.
+
+        Returns ``(reason, difference)``.  An entry under the key itself that
+        could not be used is ``content_changed``.  Another entry for the same
+        subject (a molecule, a compound, a pair) recorded with its components
+        is ``signature_changed``, with the components that differ when
+        ``detail`` is set.  Anything else is ``no_candidate``: an entry of an
+        earlier release has no components, and a difference is never guessed.
+        """
+        from .cache_signature import difference
+        with self.connect() as db:
+            if db.execute('SELECT 1 FROM experiments WHERE namespace=? AND key=?',(self.namespace,key)).fetchone():
+                return 'content_changed',None
+            row=db.execute('''SELECT e.metadata FROM subjects s JOIN experiments e
+                ON e.namespace=s.namespace AND e.key=s.experiment_key
+                WHERE s.namespace=? AND s.role='subject' AND s.identifier=? AND s.experiment_key<>? LIMIT 1''',
+                (self.namespace,str(subject),key)).fetchone()
+        if row is None:return 'no_candidate',None
+        try:
+            other=json.loads(row[0]).get('components')
+        except (TypeError,ValueError,AttributeError):
+            other=None
+        if not isinstance(other,dict):return 'no_candidate',None
+        return 'signature_changed',(difference(other,components) if detail else None)

@@ -26,7 +26,7 @@ files or the store.
 import json
 import time
 
-DERIVED=('artifact_instances','execution_manifests','catalog_indexed_runs','catalog_backfill_issues','operation_provenance')
+DERIVED=('artifact_instances','execution_manifests','catalog_indexed_runs','catalog_backfill_issues','operation_provenance','stage_signatures')
 
 
 def _counts(db,project_id):

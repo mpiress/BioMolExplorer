@@ -26,6 +26,7 @@ def register_run(db,project_id,run_id,stages):
     """Replace the index for one run in the caller's open transaction."""
     db.execute('DELETE FROM artifact_instances WHERE project_id=? AND indexed_run_id=?',(project_id,run_id))
     db.execute('DELETE FROM execution_manifests WHERE project_id=? AND run_id=?',(project_id,run_id))
+    db.execute('DELETE FROM stage_signatures WHERE project_id=? AND run_id=?',(project_id,run_id))
     from .artifact_catalog import forget_run,index_operations
     forget_run(db,project_id,run_id)
     now=time.time();sizes={}
@@ -33,6 +34,10 @@ def register_run(db,project_id,run_id,stages):
         manifest=execution_manifest(stage);stage['execution_manifest']=manifest
         db.execute('INSERT INTO execution_manifests(project_id,run_id,stage_id,schema_version,manifest,updated) VALUES (?,?,?,?,?,?)',
             (project_id,run_id,stage['id'],1,json.dumps(manifest,sort_keys=True),now))
+        if isinstance(stage.get('cache_components'),dict):
+            db.execute('INSERT OR REPLACE INTO stage_signatures VALUES (?,?,?,?,?,?,?)',
+                (project_id,run_id,stage['id'],stage.get('cache_key'),json.dumps(stage['cache_components'],sort_keys=True),
+                 stage.get('status'),stage.get('finished_at') or stage.get('started_at') or now))
         for record in stage.get('artifact_records',[]):
             # One stat answers both whether the file is available and how large
             # its content is, so the content object costs no extra filesystem

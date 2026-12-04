@@ -24,6 +24,7 @@ REASONS={
     'no_historical_match':'Nenhuma execução anterior ofereceu um resultado reaproveitável para esta assinatura.',
     'incompatible':'O resultado disponível não é compatível com a solicitação.',
     'configuration_changed':'A configuração deste bloco mudou desde a última execução concluída.',
+    'signature_changed':'A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.',
     'insufficient_provenance':'Um resultado anterior corresponde à solicitação, mas a sua proveniência é insuficiente para reaproveitá-lo automaticamente.',
 }
 
@@ -86,7 +87,7 @@ def summary(stages):
     recorded=units(stages)
     if not recorded:
         return {'units':0,'reused':0,'recomputed':0,'chr':None,'acr':None,
-                'avoided_seconds':0.0,'spent_seconds':0.0,'unknown_units':0,'reasons':{}}
+                'avoided_seconds':0.0,'spent_seconds':0.0,'unknown_units':0,'reasons':{},'checkpoints':checkpoints(stages)}
     spent={}
     for operation,unit in recorded:
         if unit['reuse_decision'].get('outcome')!='reused' and unit.get('seconds') is not None:
@@ -113,4 +114,30 @@ def summary(stages):
             'chr':round(len(reused)/len(recorded),4),
             'acr':round(avoided/(avoided+total_spent),4) if avoided+total_spent else None,
             'avoided_seconds':round(avoided,3),'spent_seconds':round(total_spent,3),
-            'unknown_units':unknown,'reasons':reasons}
+            'unknown_units':unknown,'reasons':reasons,'checkpoints':checkpoints(stages)}
+
+
+def checkpoints(stages):
+    """The same two metrics over the module checkpoints inside the stages.
+
+    Kept apart from the stage metrics: a stage that ran and reused every
+    fingerprint it needed is one recomputed stage and thousands of reused
+    units, and adding the two counts would describe neither.
+    """
+    modules={}
+    for stage in stages or ():
+        for namespace,value in (stage.get('checkpoint_decisions') or {}).items():
+            current=modules.setdefault(namespace,{'units':0,'reused':0,'spent_seconds':0.0,'avoided_seconds':0.0,'unknown_units':0,'reasons':{}})
+            for key in ('units','reused','unknown_units'):current[key]+=value.get(key,0)
+            current['spent_seconds']+=value.get('spent_seconds') or 0
+            current['avoided_seconds']+=value.get('avoided_seconds') or 0
+            for reason,count in (value.get('reasons') or {}).items():current['reasons'][reason]=current['reasons'].get(reason,0)+count
+    for value in modules.values():
+        value['chr']=round(value['reused']/value['units'],4) if value['units'] else None
+        total=value['avoided_seconds']+value['spent_seconds']
+        value['acr']=round(value['avoided_seconds']/total,4) if total else None
+        value['spent_seconds']=round(value['spent_seconds'],3);value['avoided_seconds']=round(value['avoided_seconds'],3)
+    units=sum(value['units'] for value in modules.values());reused=sum(value['reused'] for value in modules.values())
+    avoided=sum(value['avoided_seconds'] for value in modules.values());spent=sum(value['spent_seconds'] for value in modules.values())
+    return {'units':units,'reused':reused,'chr':round(reused/units,4) if units else None,
+            'acr':round(avoided/(avoided+spent),4) if avoided+spent else None,'modules':modules}
