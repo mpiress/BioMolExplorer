@@ -300,3 +300,4 @@ alias.
 | --- | --- |
 | The five signatures are mapped, not rewritten | Rewriting them would invalidate scientific results already computed; #10 asks for a mapping and for the intentional differences to be documented, which is what this is |
 | `schema_version` stays implicit in three of them | Making it explicit would change the key, at the same cost as above |
+| The DOCK6 receptor site (spheres and grid) records its reuse but not its first computation | The pre-check in `dock6_cache.restore_site` skips the `restore` when the key has no entry, and it is the `restore` that starts the unit's clock. The two files on that path (`dock6_cache.py` and `caad/docking.py`) have their digest entering the key raw, with no alias possible: fixing the order would invalidate every DOCK6 grid already computed. Measured effect: that unit enters the `CHR` with hits only, and its avoided seconds stay unknown — 1 of 24 units in the PHASE-08 real-engine validation |

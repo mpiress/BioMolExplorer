@@ -1,0 +1,177 @@
+# Reuse, recompute, clean up and migrate
+
+This guide answers four practical questions about your data: what the next run
+will reuse, how to ask for a fresh calculation, what can be deleted safely, and
+what happens when a project comes from another release or another computer.
+
+The decisions behind the behavior are in the
+[ADRs](architecture_decisions.md). To build the pipeline step by step see the
+[user manual](user_manual.md); for folders, history and teamwork see
+[projects and versions](projects.md).
+
+## What is reused
+
+Reuse happens at two levels, and the difference matters when something is not
+reused:
+
+| Level | What it is | When it is reused |
+| --- | --- | --- |
+| **Stage** | The published result of a whole block | The configuration, the inputs and the operation's code are the same, and the published files match the recorded hashes |
+| **Unit** | The smallest calculation worth keeping: a receptor–ligand pair, a prepared receptor, a prepared ligand, a service response | The unit's signature is the same and the stored content matches |
+
+That is why a stage can be recomputed **and still** finish in minutes: it redoes
+the accounting, but every pair that did not change comes from its checkpoint.
+And it is why changing one block's parameter does not throw away the others'
+work.
+
+What enters a unit's signature is the whole scientific question: the operation
+and its version, the parameters, the inputs **by content** (not by path), the
+tools with their versions and the implementation. Moving the project folder,
+renaming an input file or copying the project to another computer changes none
+of those — and causes no recomputation.
+
+## Seeing what will happen before running
+
+When the project already has results, the run asks whether to reuse them
+("Reuse data and results?"). The answer applies to the whole run:
+
+- **Yes, reuse**: every compatible block with intact files is considered
+  completed; in redocking, compatible receptors and pairs from completed runs
+  are reused, and only new or changed pairs are calculated and added to the
+  table.
+- **No, run again**: nothing is adopted, **at either level**. Declining reuse
+  also disables the verified preparation and calculation checkpoints, not only
+  the stage results, and every unit records the decision with the reason
+  `reuse_disabled`. The stored files are not deleted: they count again on the
+  next run, if you accept reuse.
+
+The run's plan is computed before it starts and persisted with it. It says, per
+block, whether the predicted outcome is reuse, recompute, cache bypassed or
+blocked for a missing input, and why. The plan is a **conservative
+prediction**: a block whose input is going to be recomputed appears as
+"recompute", because its inputs are not known yet. If the previous stage
+produces byte-identical output, the run still finds a hit — a hit where the plan
+predicted a recomputation is a better outcome, not a contradiction.
+
+After the run, the **recorded** decision says what actually happened, with the
+reason for every refusal:
+
+| Reason | What it means for you |
+| --- | --- |
+| `reused` | It came from a verified checkpoint |
+| `no_candidate` | Nothing stored has that signature; this calculation is being asked for the first time |
+| `signature_changed` | A similar calculation exists with a different signature; the difference says which component changed |
+| `content_changed` | A checkpoint with that signature exists, but its content does not match the recorded hash, so it is not adopted |
+| `reuse_disabled` | Reuse was turned off for this run |
+
+`signature_changed` comes with the field that diverged — for example "the charge
+model differs: published `gas`, requested `am1bcc`". It is the answer to "why is
+this being calculated again?".
+
+## Asking for a fresh calculation
+
+There are four paths, from the most local to the broadest:
+
+| What you want | How |
+| --- | --- |
+| Redo a block and what depends on it | Force the block through the service (`submit(..., forced=[block])`); the cascade reaches the descendants, because a new result changes their inputs |
+| Bypass one block's cache, with no cascade | `submit(..., bypass=[block])` |
+| Redo everything in this run | Answer "No, run again" in the reuse prompt |
+| Delete the results and recompute from scratch | "Remove all results" — it removes the generated results **and the project's preparation caches**, keeping blocks, connections, settings, library, logs and history — or remove one stage's result |
+
+In this release, forcing a block and bypassing one block's cache are available
+through the service and the CLI; the interface offers the reuse prompt and
+result removal. Worth knowing before looking for a button that is not there.
+
+AMBER results have their own deletion and recomputation flow:
+[removing AMBER results](projects.md#removing-amber-results-and-requesting-a-new-calculation).
+
+## Reclaiming space safely
+
+Cleanup is always **two steps**: a dry run that lists what each class would
+reclaim, with bytes, and the application, which recomputes the list and
+**refuses** if it changed since you looked. Deletion goes through the
+transaction journal: files move into the project's `.history` first, the
+database commits, and only then are they removed. An interruption on either
+side of the commit is recovered on the next open, and every application is
+recorded in an audit file.
+
+**What is never deleted**, recomputed on every dry run: the files you uploaded;
+every path any run mentions — published results, retrieved inputs, logs —
+including active runs; history content that a snapshot refers to; the `.exports`
+folder, which holds what you exported on purpose; and the computation
+checkpoints, which are reusable scientific work rather than derived data.
+
+**What may be reclaimed**, by class:
+
+| Class | Default | What it is |
+| --- | --- | --- |
+| `derived_views` | yes | Table indexes and cached images; they are rebuilt when needed |
+| `input_views` | yes | Input views no run references |
+| `orphaned_objects` | yes | Content-store objects nothing references |
+| `interrupted_leftovers` | yes | Leftovers of interrupted operations |
+| `orphaned_history` | no | History content no snapshot references |
+| `history_snapshots` | no | Old snapshots holding a full copy of the runs, rewritten in the verified compact form |
+| `materialized_inputs` | no | Copies of inputs in the run folders that no run references |
+| `unreferenced_run_files` | no | Other intermediate files of completed runs that no run references |
+
+The four default classes are derived data or leftovers. The other four are
+included only if you select them, and the most valuable of those is usually
+`history_snapshots`: in the PHASE-07 measurement, the large project's 463
+snapshots took 211.7 GB and would fit in 19.6 GB in the compact form, with no
+restore lost.
+
+The dry run goes like this, and writes nothing to the workspace:
+
+```bash
+python scripts/catalog_maintenance.py plan --project <id> --all-classes --yes
+```
+
+Applying it is the project owner's action. In this release it is not wired into
+the interface: the dry run is what is available, and the final report records
+that as a known gap. Before it, the integrity assessment is worth running, and
+it only reads:
+
+```bash
+python scripts/catalog_maintenance.py assess --output report.json
+```
+
+## Opening a project from another release or another computer
+
+Nothing is converted behind your back and nothing is guessed.
+
+**A project from an earlier release.** It opens and works. On the first open the
+catalog is filled from what the runs recorded — an idempotent operation that can
+be interrupted and resumed. Files that no longer exist or cannot be read are
+**recorded** as a gap, not invented: a result without its output hash stays
+visible and downloadable, but is not adopted as a cache hit, because there is no
+way to verify it. That is the difference between "it is there" and "it checks
+out".
+
+To index an old project in place, when you want that done up front:
+
+```bash
+python scripts/catalog_maintenance.py index --project <id> --yes
+```
+
+**Another computer.** Export the project and import it at the destination; the
+exported archive is deduplicated and verified on import, and the earlier format
+is still read. Two projects that share content can be imported into the same
+workspace. Import does **not** deduplicate across the destination's projects:
+each project keeps its own store, which keeps deleting one project independent
+of the others. The export walkthrough is in
+[projects and versions](projects.md#move-to-another-computer).
+
+**Paths that changed.** Because inputs enter the signature by content and not by
+path, moving the project folder causes no recomputation. References that can no
+longer be resolved are recorded as incompatible or ambiguous, and the interface
+asks for your choice instead of choosing for you.
+
+## If something does not add up
+
+| Symptom | What to do |
+| --- | --- |
+| A block recomputes and you do not know why | Read the recorded decision; `signature_changed` names the component that changed |
+| An old result is not adopted | It probably has no recorded output hash (a result from an earlier release); it stays visible, but is not reused |
+| The project takes more space than it should | Run the cleanup dry run with `--all-classes` and look at the opt-in classes before deciding |
+| You suspect a corrupted file | Run `assess`; with `--content` it checks the hashes byte by byte, and only reads |

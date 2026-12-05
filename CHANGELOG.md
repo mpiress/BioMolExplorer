@@ -1,0 +1,81 @@
+# Changelog
+
+Notable changes to BioMolExplorer, newest first. Dates are the dates of the
+work, not of a published release. Each entry links the evidence that supports
+it; nothing is listed here that is not implemented and tested in the tree.
+
+This file starts with the scientific artifact architecture work of
+[#6](https://github.com/mpiress/BioMolExplorer/issues/6). Earlier history is in
+the git log, in `docs/validation/` and in
+[docs/current_reference.md](docs/current_reference.md).
+
+## 2026-12-05 — Scientific artifact architecture complete (#6, PHASE-08)
+
+Final phase of #6: the remaining computational modules migrated to the shared
+signature model, the whole pipeline validated with the installed engines, the
+Appendix A.5 benchmarks measured and the final report delivered.
+Report: [phase_08_integration_2026-12-05](docs/validation/phase_08_integration_2026-12-05/README.md).
+
+### Added
+
+- Every unit-level cache records its reuse decision with the reason, in one
+  checkpoint ledger: fingerprints and ADMET descriptors; ligand, receptor and
+  structure preparation; Vina, DOCK6 and every calculation checkpoint;
+  consensus and pose validation; Amber Score and molecular dynamics; PubChem
+  responses and wwPDB chemical definitions. `CHR` and `ACR` come from that
+  record instead of an estimate.
+- A refused reuse names the component that changed (`parameters.options`,
+  `inputs.pose_sha256`, …) instead of reporting a changed key.
+- Two guides, in Portuguese and English:
+  [reuse, recompute, clean up and migrate](docs/en/reuse_and_cleanup.md) for
+  users and [declaring a new block](docs/en/block_contracts.md) for developers.
+- A guard over the processing identities (`tests/test_processing_identity.py`):
+  a change that moves them fails the suite until an audited alias states that
+  the method did not change.
+- `scripts/validate_docking.py --dock6-mode`, so a batch of candidates with no
+  bound pose can be validated with a real site search.
+
+### Fixed
+
+- An incomplete PubChem property response written by an earlier release failed
+  every later run of that query and nothing could replace it. The completeness
+  rule now applies on reading as well, so such a response is a miss and is
+  fetched again.
+- A cached PubChem response that cannot be parsed is a miss instead of an
+  exception.
+
+### Unchanged on purpose
+
+- No cache key was rewritten: nothing already computed is recomputed because of
+  this work. Measured: 0 canonical stage identities moved between PHASE-07 and
+  PHASE-08.
+- A workload that reuses nothing pays nothing for the machinery: with reuse
+  refused at both levels, this release runs the real-engine validation in
+  167.85 s against 169.66 s on the PHASE-07 code, 1.1% faster, three repetitions
+  each.
+- The consensus methodology (ECR) and every scientific parameter stay as they
+  were. The cold and warm passes of the real-engine validation produce
+  byte-identical published results.
+
+### Known limits
+
+Listed with their justification in section 20 of the final report: molecular
+dynamics and ADMET-AI are not validated with their real engines in this
+environment (`sander`/`pmemd` and the ADMET-AI model are not installed);
+applying a retention cleanup and forcing one block have no entry point in the
+interface (both work through the service); the compact history form is not yet
+the default; PHASE-05 to PHASE-07 moved 6, 8 and 7 stage identities without an
+audited alias, which recomputes stages whose method did not change.
+
+## 2026-11-26 to 2026-12-04 — Phases 00 to 07 of #6
+
+| Date | Phase | What it delivered | Report |
+| --- | --- | --- | --- |
+| 2026-11-26 | PHASE-00 (#7) | Architectural assessment, artifact inventory, baseline benchmarks and the requirement register; no production code changed | [report](docs/validation/artifact_architecture_assessment_2026-11-26/README.md) |
+| 2026-11-28 | PHASE-01 (#8) | Content, artifact, entity and operation identities; versioned, idempotent catalog migrations | [report](docs/validation/phase_01_identity_catalog_2026-11-28/README.md) |
+| 2026-11-28 | PHASE-02 (#9) | One content-addressed store with atomic publication, verified reads and shared read-only materialization | [report](docs/validation/phase_02_content_store_2026-11-28/README.md) |
+| 2026-11-28 | PHASE-03 (#10) | Receptor preparation reused across redocking, Vina and DOCK6; refusal by dimension with a recorded reason; validated with real DOCK6 | [report](docs/validation/phase_03_receptor_reuse_2026-11-28/README.md) |
+| 2026-11-29 | PHASE-04 (#11) | Deterministic execution plan, resume from validated outputs, single-flight claims with orphan recovery | [report](docs/validation/phase_04_incremental_2026-11-29/README.md) |
+| 2026-12-02 | PHASE-05 (#12) | `QueryService`: logical addressing, stable cursor, batch lookup, column projection, selective reading of indexed tables | [report](docs/validation/phase_05_data_access_2026-12-02/README.md) |
+| 2026-12-03 | PHASE-06 (#13) | Dashboards served from the data layer, without directory scans; view cache keyed by source content | [report](docs/validation/phase_06_visualization_2026-12-03/README.md) |
+| 2026-12-04 | PHASE-07 (#14) | Legacy projects indexed in place, integrity assessment and catalog rebuild, retention classes with a dry run, provenance levels | [report](docs/validation/phase_07_lifecycle_2026-12-04/README.md) |

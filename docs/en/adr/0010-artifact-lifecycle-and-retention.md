@@ -155,3 +155,12 @@ phase have no scope and are read as `results`.
   the edges are used, but as part of the protected set and not as counters.
 - Applying a cleanup is an owner action in the application. The script only
   prints the dry run.
+- **Reviewed in PHASE-08 (#15):** in the current checkout, `lifecycle.apply` is
+  called by no path of the application — only by the tests. The dry run is
+  available through `scripts/catalog_maintenance.py plan`; the owner's
+  application, described above, still has no entry point in the interface. The
+  mechanism (two steps, digest confirmation, protected set, journal and audit)
+  is implemented and covered by property tests; what is missing is the wiring to
+  the interface. The result cleanup that does exist in the interface ("Remove
+  all results" and "Clear all") is the earlier `result_files` flow, and it does
+  not apply this ADR's retention classes.

@@ -160,3 +160,12 @@ antes desta fase não têm escopo e são lidos como `results`.
   não como contadores.
 - Aplicar uma limpeza é uma ação do dono na aplicação. O script só imprime a
   simulação.
+- **Revisto na PHASE-08 (#15):** no checkout atual, `lifecycle.apply` não é
+  chamada por nenhum caminho da aplicação — só pelos testes. A simulação está
+  disponível por `scripts/catalog_maintenance.py plan`; a aplicação pelo dono,
+  descrita acima, ainda não tem ponto de entrada na interface. O mecanismo (duas
+  etapas, confirmação por digest, conjunto protegido, diário e auditoria) está
+  implementado e coberto por testes de propriedade; o que falta é a ligação à
+  interface. A limpeza de resultados que existe na interface ("Remover todos os
+  resultados" e "Limpar tudo") é o fluxo anterior, de `result_files`, e não
+  aplica as classes de retenção desta ADR.

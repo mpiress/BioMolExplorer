@@ -377,12 +377,16 @@ Flags below are extracted from each script parser. Scripts with no parser are Py
 
 | Script | Flags declared in source |
 | --- | --- |
+| `scripts/audit_artifact_architecture.py` | `--database`, `--project`, `--hash-duplicates`, `--snapshot-sample`, `--table-sizes`, `--output` |
 | `scripts/audit_canvas_ui.py` | `--port` |
 | `scripts/audit_dependencies.py` | `--output` |
 | `scripts/audit_docking_reuse.py` | `--database`, `--run-id`, `--output`, `--consolidate-caches` |
 | `scripts/audit_localization.py` | `--output` |
 | `scripts/audit_settings_ui.py` | `--port` |
+| `scripts/benchmark_analytical_storage.py` | `--database`, `--work`, `--repeats`, `--report` |
 | `scripts/benchmark_canvas_scaling.py` | `--baseline`, `--frames`, `--output` |
+| `scripts/benchmark_dashboards.py` | `--database`, `--work`, `--projects`, `--repeats`, `--report`, `--limit`, `--only`, `--keep` |
+| `scripts/benchmark_data_access.py` | `--database`, `--work`, `--projects`, `--repeats`, `--report`, `--per-stage` |
 | `scripts/benchmark_editor_interactions.py` | `--baseline`, `--repeats` |
 | `scripts/benchmark_molecular_preparation.py` | `--sizes`, `--legacy-max`, `--output`, `--engines` |
 | `scripts/benchmark_pipeline_editor.py` | `--baseline`, `--frames` |
@@ -390,6 +394,7 @@ Flags below are extracted from each script parser. Scripts with no parser are Py
 | `scripts/benchmark_report.py` | No argparse flags |
 | `scripts/benchmark_result_index.py` | `--rows`, `--database`, `--run-id`, `--output` |
 | `scripts/build_docs.py` | No argparse flags |
+| `scripts/catalog_maintenance.py` | `assess`/`index`/`rebuild`/`plan`, `--data-dir`, `--project`, `--content`, `--history`, `--adopt`, `--all-classes`, `--yes`, `--output`, `--verbose` |
 | `scripts/check_chembl.py` | `--target`, `--limit`, `--output` |
 | `scripts/check_ui_installation.py` | No argparse flags |
 | `scripts/compare_antechamber_migration.py` | `--dock6`, `--output`, `--charge-only` |
@@ -398,7 +403,7 @@ Flags below are extracted from each script parser. Scripts with no parser are Py
 | `scripts/validate_amber_support.py` | `--dock6-root`, `--output`, `--pairs-json` |
 | `scripts/validate_canvas_browser.py` | `--port`, `--output` |
 | `scripts/validate_dock6_modes.py` | `--prepared-input`, `--target`, `--poses-table`, `--receptor-id`, `--compound-id`, `--dock6-root`, `--output`, `--cache-dir`, `--require-existing-grid` |
-| `scripts/validate_docking.py` | `--dock6-root`, `--output`, `--prepare-inputs` |
+| `scripts/validate_docking.py` | `--dock6-root`, `--output`, `--prepare-inputs`, `--dock6-mode` |
 | `scripts/validate_docking_viewer.py` | `--chrome`, `--pdb`, `--structure`, `--redocking-root`, `--docking-root`, `--smiles`, `--screenshot` |
 | `scripts/validate_docking_warm_cache.py` | `--cache-root`, `--output` |
 | `scripts/validate_docs.py` | No argparse flags |

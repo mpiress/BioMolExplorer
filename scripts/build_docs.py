@@ -84,6 +84,18 @@ LABELS['pt']['summaries'].append('Critérios inspirados em PoseBusters, tolerân
 LABELS['en']['titles'].append('Pose validation: physical criteria')
 LABELS['en']['summaries'].append('PoseBusters-inspired criteria, tolerances, relaxed reference, steric clash, report and interpretation limits.')
 
+GUIDES += ('reuse_and_cleanup',)
+LABELS['pt']['titles'].append('Reaproveitar, recalcular, limpar e migrar')
+LABELS['pt']['summaries'].append('O que a próxima execução reaproveita, como pedir cálculo novo, o que pode ser apagado com segurança e projetos de outra versão ou computador.')
+LABELS['en']['titles'].append('Reuse, recompute, clean up and migrate')
+LABELS['en']['summaries'].append('What the next run reuses, how to ask for a fresh calculation, what can be deleted safely, and projects from another release or computer.')
+
+GUIDES += ('block_contracts',)
+LABELS['pt']['titles'].append('Declarar um bloco novo')
+LABELS['pt']['summaries'].append('Portas, tipos de artefato, contrato de conteúdo, assinatura de cache, registro da decisão e identidade do processamento.')
+LABELS['en']['titles'].append('Declaring a new block')
+LABELS['en']['summaries'].append('Ports, artifact types, content contract, cache signature, decision record and processing identity.')
+
 GUIDES += ('architecture_decisions',)
 LABELS['pt']['titles'].append('Decisões de arquitetura (ADRs)')
 LABELS['pt']['summaries'].append('Processo, modelo e índice das decisões da arquitetura de artefatos, catálogo, cache e procedência.')

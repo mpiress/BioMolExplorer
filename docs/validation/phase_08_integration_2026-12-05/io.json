@@ -1,0 +1,53 @@
+{
+  "workspace_db_bytes": 9158377472,
+  "projects": {
+    "small": {
+      "project_id": "5187a2bd1e2943e0ad59715ffc0407ee",
+      "folder": "<workspace>/projects/5b53ff40bf9c466eac16655c6aea5c57",
+      "catalog_rows": {
+        "artifact_instances": 144,
+        "artifact_entities": 0,
+        "operations": 4
+      },
+      "project_bytes": 199276569,
+      "result_index_bytes": 0,
+      "view_cache_bytes": 0,
+      "history_bytes": 0
+    },
+    "medium-history": {
+      "project_id": "ba933e6af6dc48ecabc566977d4a9e90",
+      "folder": null,
+      "catalog_rows": {
+        "artifact_instances": 2408,
+        "artifact_entities": 0,
+        "operations": 28
+      }
+    },
+    "medium": {
+      "project_id": "44701cb596e04a4ea017b806e7f44994",
+      "folder": "<workspace>/projects/9cd0748b39e9430fbf74e9c9e77c65d5",
+      "catalog_rows": {
+        "artifact_instances": 471,
+        "artifact_entities": 0,
+        "operations": 13
+      },
+      "project_bytes": 2027322873,
+      "result_index_bytes": 0,
+      "view_cache_bytes": 0,
+      "history_bytes": 0
+    },
+    "large": {
+      "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+      "folder": "<external folder>",
+      "catalog_rows": {
+        "artifact_instances": 405919,
+        "artifact_entities": 500715,
+        "operations": 49
+      },
+      "project_bytes": 234393732149,
+      "result_index_bytes": 21893120,
+      "view_cache_bytes": 0,
+      "history_bytes": 0
+    }
+  }
+}

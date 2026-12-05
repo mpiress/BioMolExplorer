@@ -1,0 +1,228 @@
+{
+  "timings": {
+    "cold": {
+      "fingerprints": 0.27,
+      "similarity": 0.204,
+      "graphs": 0.287,
+      "admet": 0.676
+    },
+    "warm": {
+      "fingerprints": 0.085,
+      "similarity": 0.17,
+      "graphs": 0.213,
+      "admet": 0.19
+    }
+  },
+  "checkpoints": {
+    "cold": {
+      "admet_descriptors": {
+        "units": 12,
+        "reused": 0,
+        "recomputed": 12,
+        "reasons": {
+          "no_candidate": 12
+        },
+        "spent_seconds": 0.061,
+        "avoided_seconds": 0.0,
+        "unknown_units": 0,
+        "examples": []
+      },
+      "fingerprints": {
+        "units": 36,
+        "reused": 0,
+        "recomputed": 36,
+        "reasons": {
+          "no_candidate": 12,
+          "signature_changed": 24
+        },
+        "spent_seconds": 0.121,
+        "avoided_seconds": 0.0,
+        "unknown_units": 0,
+        "examples": [
+          {
+            "subject": "OC[C@H]1O[C@H](O)[C@H](O)[C@@H](O)[C@@H]1O",
+            "reason": "signature_changed",
+            "difference": [
+              {
+                "available": 2048,
+                "component": "parameters",
+                "field": "bits",
+                "requested": null
+              },
+              {
+                "available": "morgan",
+                "component": "parameters",
+                "field": "kind",
+                "requested": "maccs"
+              },
+              {
+                "available": 2,
+                "component": "parameters",
+                "field": "radius",
+                "requested": null
+              },
+              {
+                "available": "9f217275292232a9eb0521f4e421cda45ae79aff823bbf8a8cc55b5bfac2087b",
+                "component": "implementation",
+                "field": "worker",
+                "requested": "7e344d701e1db7310a1169f61c602283b10c4ee9ca22d87418873867c499569f"
+              }
+            ]
+          },
+          {
+            "subject": "Cc1ccc(S(=O)(=O)NC(=O)NC2CCCCC2)cc1",
+            "reason": "signature_changed",
+            "difference": [
+              {
+                "available": 2048,
+                "component": "parameters",
+                "field": "bits",
+                "requested": null
+              },
+              {
+                "available": "morgan",
+                "component": "parameters",
+                "field": "kind",
+                "requested": "maccs"
+              },
+              {
+                "available": 2,
+                "component": "parameters",
+                "field": "radius",
+                "requested": null
+              },
+              {
+                "available": "9f217275292232a9eb0521f4e421cda45ae79aff823bbf8a8cc55b5bfac2087b",
+                "component": "implementation",
+                "field": "worker",
+                "requested": "7e344d701e1db7310a1169f61c602283b10c4ee9ca22d87418873867c499569f"
+              }
+            ]
+          },
+          {
+            "subject": "Cn1c(=O)c2c(ncn2C)n(C)c1=O",
+            "reason": "signature_changed",
+            "difference": [
+              {
+                "available": 2048,
+                "component": "parameters",
+                "field": "bits",
+                "requested": null
+              },
+              {
+                "available": "morgan",
+                "component": "parameters",
+                "field": "kind",
+                "requested": "maccs"
+              },
+              {
+                "available": 2,
+                "component": "parameters",
+                "field": "radius",
+                "requested": null
+              },
+              {
+                "available": "9f217275292232a9eb0521f4e421cda45ae79aff823bbf8a8cc55b5bfac2087b",
+                "component": "implementation",
+                "field": "worker",
+                "requested": "7e344d701e1db7310a1169f61c602283b10c4ee9ca22d87418873867c499569f"
+              }
+            ]
+          },
+          {
+            "subject": "CC(C)NCC(O)COc1ccccc1",
+            "reason": "signature_changed",
+            "difference": [
+              {
+                "available": 2048,
+                "component": "parameters",
+                "field": "bits",
+                "requested": null
+              },
+              {
+                "available": "morgan",
+                "component": "parameters",
+                "field": "kind",
+                "requested": "maccs"
+              },
+              {
+                "available": 2,
+                "component": "parameters",
+                "field": "radius",
+                "requested": null
+              },
+              {
+                "available": "9f217275292232a9eb0521f4e421cda45ae79aff823bbf8a8cc55b5bfac2087b",
+                "component": "implementation",
+                "field": "worker",
+                "requested": "7e344d701e1db7310a1169f61c602283b10c4ee9ca22d87418873867c499569f"
+              }
+            ]
+          },
+          {
+            "subject": "O=C(O)c1ccccc1O",
+            "reason": "signature_changed",
+            "difference": [
+              {
+                "available": 2048,
+                "component": "parameters",
+                "field": "bits",
+                "requested": null
+              },
+              {
+                "available": "morgan",
+                "component": "parameters",
+                "field": "kind",
+                "requested": "maccs"
+              },
+              {
+                "available": 2,
+                "component": "parameters",
+                "field": "radius",
+                "requested": null
+              },
+              {
+                "available": "9f217275292232a9eb0521f4e421cda45ae79aff823bbf8a8cc55b5bfac2087b",
+                "component": "implementation",
+                "field": "worker",
+                "requested": "7e344d701e1db7310a1169f61c602283b10c4ee9ca22d87418873867c499569f"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "warm": {
+      "admet_descriptors": {
+        "units": 12,
+        "reused": 12,
+        "recomputed": 0,
+        "reasons": {
+          "reused": 12
+        },
+        "spent_seconds": 0,
+        "avoided_seconds": null,
+        "unknown_units": 12,
+        "examples": []
+      },
+      "fingerprints": {
+        "units": 36,
+        "reused": 36,
+        "recomputed": 0,
+        "reasons": {
+          "reused": 36
+        },
+        "spent_seconds": 0,
+        "avoided_seconds": null,
+        "unknown_units": 36,
+        "examples": []
+      }
+    }
+  },
+  "tables": {
+    "total": 18,
+    "identical": 18,
+    "different": [],
+    "absent": []
+  }
+}
