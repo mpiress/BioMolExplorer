@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--dock6-root',required=True,type=Path)
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--prepare-inputs',action='store_true',help='Reuse the prepared receptor and prepare both candidate formats in one block')
+    parser.add_argument('--dock6-mode',default='auto',help="DOCK6 operation mode. 'auto' reads each candidate; 'denovo' searches the site for every candidate, which is what a batch of compounds without a bound pose needs")
     args=parser.parse_args();root=args.output.resolve();dock=args.dock6_root.resolve()
     if root.exists():raise ValueError('Use um diretório de saída novo para a validação.')
     os.environ['PATH']=str(Path(sys.executable).parent)+os.pathsep+str(dock/'bin')+os.pathsep+os.environ['PATH']
@@ -68,7 +69,10 @@ def main():
         common=dict(base_input_path=str(receptor_input),target='Validation',base_output_path=str(output),
                     base_selected_mols=str(source),mol_filename='compounds',pdb_code=record)
         if engine=='vina':perform_docking_vina(**common,exhaustiveness=1,num_modes=2,sizeof_box=[18]*3)
-        else:perform_docking_dock6(**common,dock6_app_path=str(dock),charge_type='gas',conformer_search_type='rigid',distance=6.)
+        else:perform_docking_dock6(**common,dock6_app_path=str(dock),charge_type='gas',conformer_search_type='rigid',distance=6.,
+            # Only the independent run takes the requested mode: the exchange feeds real Vina
+            # poses, and every candidate there is bound, so 'auto' already rescores them.
+            dock6_mode=args.dock6_mode if label=='dock6_independent' else 'auto')
         rows=read_results(output,engine)
         assert {r['molecule_chembl_id'] for r in rows}=={'REF','ETHANOL'},rows
         assert all(Path(r['conformer_file']).is_file() and Path(r['receptor_file']).is_file() for r in rows)
@@ -93,7 +97,11 @@ def main():
         frame=generate_consensus(str(root),str(root/('consensus_'+label)),label,
             base_vina_path=str(v),base_dock6_path=str(d))
         assert set(frame['molecule_chembl_id'])=={'REF','ETHANOL'}
-        report['consensus_'+label]=frame[['molecule_chembl_id','vina','dock6','z-score','min-max']].to_dict('records')
+        # The frozen consensus methodology ranks by ECR: the table carries the
+        # normalized score and the model that produced it, not the former
+        # z-score and min-max columns.
+        report['consensus_'+label]=frame[['molecule_chembl_id','vina','dock6','normalized_score',
+                                          'consensus','consensus_model']].to_dict('records')
     result=generate_consensus(str(root),str(root/'no_intersection'),'empty',base_vina_path=str(vina),base_dock6_path=str(root/'missing'))
     assert result['rows']==0 and result['skipped_reason']
     report['no_intersection']=result

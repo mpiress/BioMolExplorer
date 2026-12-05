@@ -24,10 +24,20 @@
     "search": "architecture code contratos services technical",
     "icon": "<div class=\"topic-icon blue\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M9 3h6M10 3v6l-6 9a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3l-6-9V3\"></path><path d=\"M7 15h10M10 18h.01M14 17h.01\"></path></svg></div>"
   },
+  "block_contracts": {
+    "group": "developer",
+    "search": "bloco block contratos contracts portas ports assinatura signature validadores validators checkpoint ledger identidade processing identity ADR-004",
+    "icon": "<div class=\"topic-icon blue\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M4 7h7v7H4z\"></path><path d=\"M13 10h7v7h-7z\"></path><path d=\"M11 10.5h2\"></path></svg></div>"
+  },
   "projects": {
     "group": "workflows",
     "search": "projects migration history rollback versions sharing cache incremental persistência resultados Remove All Clear All artifact nomenclatura",
     "icon": "<div class=\"topic-icon blue\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M12 1v5M12 18v5M1 12h5M18 12h5\"></path></svg></div>"
+  },
+  "reuse_and_cleanup": {
+    "group": "workflows",
+    "search": "reuse reaproveitar recalcular recompute force bypass limpeza cleanup retention retenção espaço storage migração migration checkpoint CHR ACR",
+    "icon": "<div class=\"topic-icon green\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M4 12a8 8 0 0 1 13.7-5.6L20 9\"></path><path d=\"M20 4v5h-5\"></path><path d=\"M20 12a8 8 0 0 1-13.7 5.6L4 15\"></path><path d=\"M4 20v-5h5\"></path></svg></div>"
   },
   "pipeline_validation": {
     "group": "developer",

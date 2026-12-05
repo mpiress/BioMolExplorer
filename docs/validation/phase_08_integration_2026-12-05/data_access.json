@@ -1,0 +1,505 @@
+{
+ "elapsed_seconds": 210.11126564099686,
+ "generated_unix": 1796474657.8992226,
+ "projects": {
+  "large": {
+   "baseline": {
+    "indexed_content_lookup_x50": 0.0016643649996694876,
+    "indexed_entity_lookup_x50": 0.0032451939996462897,
+    "indexed_stage_artifacts": 0.016007758999876387
+   },
+   "copy": {
+    "csv_bytes": 260445347,
+    "csv_copied": 3771,
+    "csv_missing": 0
+   },
+   "elapsed_seconds": 165.22739800499403,
+   "equivalence": {
+    "by_reader": {
+     "CompoundTables": 9,
+     "DockingResults": 5,
+     "ResultTables": 81
+    },
+    "indexed_tables": 54,
+    "mismatches": [],
+    "not_exposed": 17,
+    "pages": 617,
+    "sample": {
+     "per_stage": 3,
+     "selected": 112,
+     "stages": {
+      "3d1ecb496e03464495da3dc3aada60ce": {
+       "compared": 2,
+       "operation": "retrieve_structures",
+       "tables": 2
+      },
+      "5be38da044ef4a9b80c121175e2f8a81": {
+       "compared": 1,
+       "operation": "dynamics_dock6",
+       "tables": 1
+      },
+      "83fe34108bdc4039950ecacf068eadd0": {
+       "compared": 4,
+       "operation": "retrieve_compounds",
+       "tables": 100
+      },
+      "86fc7d9642db4913b44b2384971d4f66": {
+       "compared": 3,
+       "operation": "redocking",
+       "tables": 49
+      },
+      "88506f7c69e4443883db94b8d4ea33df": {
+       "compared": 9,
+       "operation": "fingerprints",
+       "tables": 12
+      },
+      "8a349112ebad4cd2968d8ee8a3d3a97c": {
+       "compared": 6,
+       "operation": "retrieve_compounds",
+       "tables": 3266
+      },
+      "8dea0db86b784476bc2aec6cf5e493e6": {
+       "compared": 3,
+       "operation": "docking_vina",
+       "tables": 3
+      },
+      "9c8e516dc6f24386a22f42a2f94d4999": {
+       "compared": 1,
+       "operation": "consensus",
+       "tables": 1
+      },
+      "9d664fbf7fce4b189ee69aab31ce82f2": {
+       "compared": 16,
+       "operation": "admet",
+       "tables": 36
+      },
+      "ab5386c5475146a88d1de473340d09a8": {
+       "compared": 2,
+       "operation": "retrieve_structures",
+       "tables": 2
+      },
+      "af88febb1e3d4e4da13a00df6f5bd5a9": {
+       "compared": 7,
+       "operation": "retrieve_pubchem",
+       "tables": 18
+      },
+      "b3708b232bfd4403a431d314ef5d348e": {
+       "compared": 23,
+       "operation": "admet",
+       "tables": 36
+      },
+      "bddc625f2f994132ac80d96944ab870e": {
+       "compared": 7,
+       "operation": "graphs",
+       "tables": 48
+      },
+      "c085679a68fe4853a2988293991a34fc": {
+       "compared": 18,
+       "operation": "docking_dock6",
+       "tables": 18
+      },
+      "d0bc15c4ecc747cea4d63a48e9e5e217": {
+       "compared": 1,
+       "operation": "pose_validation",
+       "tables": 1
+      },
+      "f6149ae5cd794020998a1c92cbf1fccf": {
+       "compared": 4,
+       "operation": "retrieve_compounds",
+       "tables": 164
+      },
+      "f6c87cd4dc2349b5bf1995a0ba932ae0": {
+       "compared": 3,
+       "operation": "similarity",
+       "tables": 12
+      },
+      "f6fce81bddb04d6b881d7d11dc453a57": {
+       "compared": 2,
+       "operation": "retrieve_structures",
+       "tables": 2
+      }
+     },
+     "tables": 3771
+    },
+    "source_mismatches": [],
+    "tables": 95
+   },
+   "equivalence_seconds": 134.16307077300735,
+   "latency": {
+    "docking_scores": {
+     "complete": true,
+     "compound": "PUBCHEM9966051",
+     "rows": 6,
+     "seconds": 1.0761210969940294
+    },
+    "in_memory": {
+     "bytes": 502403,
+     "locate_seconds": 0.002396986004896462,
+     "overhead_seconds": 0.002736605005338788,
+     "reader_seconds": 0.007787554000969976,
+     "service_cold_seconds": 1.1200487769965548,
+     "service_seconds": 0.010524159006308764
+    },
+    "indexed": {
+     "bytes": 9268954,
+     "locate_seconds": 0.0023381969949696213,
+     "overhead_seconds": 0.002748755010543391,
+     "reader_seconds": 0.009095793997403234,
+     "service_cold_seconds": 1.1081902089936193,
+     "service_seconds": 0.011844549007946625
+    }
+   },
+   "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+   "projection": {
+    "dad6b1f34c0545149cb8cbf45d839c19": {
+     "with_projection_seconds": 0.11152937900624238,
+     "without_projection_seconds": 13.685660370014375
+    }
+   },
+   "query_plans": {
+    "compound_stages": [
+     "SEARCH artifact_instances USING COVERING INDEX artifacts_project_stage (project_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "entity": [
+     "SEARCH artifact_entities USING COVERING INDEX artifact_entities_entity (project_id=? AND entity_type=? AND entity_id=?)"
+    ],
+    "entity_instances": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "locate": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "stage_occurrences": [
+     "SEARCH artifact_instances USING INDEX artifacts_project_stage (project_id=? AND stage_id=? AND indexed_run_id=?)"
+    ]
+   },
+   "reproduce_seconds": 6.180402117985068,
+   "runs": [
+    "dad6b1f34c0545149cb8cbf45d839c19"
+   ]
+  },
+  "medium": {
+   "baseline": {
+    "indexed_content_lookup_x50": 0.0004461570006242255,
+    "indexed_stage_artifacts": 0.00022437200004787883
+   },
+   "copy": {
+    "csv_bytes": 574519157,
+    "csv_copied": 236,
+    "csv_missing": 0
+   },
+   "elapsed_seconds": 13.82432177499868,
+   "equivalence": {
+    "by_reader": {
+     "CompoundTables": 3,
+     "ResultTables": 11
+    },
+    "indexed_tables": 8,
+    "mismatches": [],
+    "not_exposed": 5,
+    "pages": 86,
+    "sample": {
+     "per_stage": 3,
+     "selected": 19,
+     "stages": {
+      "5755052dc41543ce8fa9e935b8789576": {
+       "compared": 2,
+       "operation": "similarity",
+       "tables": 2
+      },
+      "5bf1d053145c4cd689a31f46ccbb3816": {
+       "compared": 9,
+       "operation": "retrieve_compounds",
+       "tables": 226
+      },
+      "5fe3e7b780084a3db9376adb9122d614": {
+       "compared": 6,
+       "operation": "graphs",
+       "tables": 6
+      },
+      "d320fcfc558c4fc1b70c85275b18d253": {
+       "compared": 2,
+       "operation": "fingerprints",
+       "tables": 2
+      }
+     },
+     "tables": 236
+    },
+    "source_mismatches": [],
+    "tables": 14
+   },
+   "equivalence_seconds": 12.081843357998878,
+   "latency": {
+    "in_memory": {
+     "bytes": 318272,
+     "locate_seconds": 0.0015672629815526307,
+     "overhead_seconds": 0.0018325590062886477,
+     "reader_seconds": 0.0037134650046937168,
+     "service_cold_seconds": 0.03873869398375973,
+     "service_seconds": 0.005546024010982364
+    },
+    "indexed": {
+     "bytes": 40749726,
+     "locate_seconds": 0.0015004420129116625,
+     "overhead_seconds": 0.0020258940057829022,
+     "reader_seconds": 0.004251172998920083,
+     "service_cold_seconds": 0.020148401003098115,
+     "service_seconds": 0.006277067004702985
+    }
+   },
+   "project_id": "44701cb596e04a4ea017b806e7f44994",
+   "projection": {
+    "12ce7fcb309d4fbdbfc9ba2338a1a406": {
+     "with_projection_seconds": 0.0032118480012286454,
+     "without_projection_seconds": 0.03210477301036008
+    },
+    "ec8ef590e153465fa8e9647d3af81ec7": {
+     "with_projection_seconds": 0.002787920006085187,
+     "without_projection_seconds": 0.03539761700085364
+    }
+   },
+   "query_plans": {
+    "compound_stages": [
+     "SEARCH artifact_instances USING COVERING INDEX artifacts_project_stage (project_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "entity": [
+     "SEARCH artifact_entities USING COVERING INDEX artifact_entities_entity (project_id=? AND entity_type=? AND entity_id=?)"
+    ],
+    "entity_instances": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "locate": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "stage_occurrences": [
+     "SEARCH artifact_instances USING INDEX artifacts_project_stage (project_id=? AND stage_id=? AND indexed_run_id=?)"
+    ]
+   },
+   "reproduce_seconds": 0.8093770630075596,
+   "runs": [
+    "ec8ef590e153465fa8e9647d3af81ec7",
+    "12ce7fcb309d4fbdbfc9ba2338a1a406"
+   ]
+  },
+  "medium-history": {
+   "baseline": {
+    "indexed_content_lookup_x50": 0.0008181810007954482,
+    "indexed_stage_artifacts": 0.0003466989992375602
+   },
+   "copy": {
+    "csv_bytes": 76059926,
+    "csv_copied": 240,
+    "csv_missing": 0
+   },
+   "elapsed_seconds": 18.72216614498757,
+   "equivalence": {
+    "by_reader": {
+     "CompoundTables": 5,
+     "ResultTables": 10
+    },
+    "indexed_tables": 4,
+    "mismatches": [],
+    "not_exposed": 2,
+    "pages": 83,
+    "sample": {
+     "per_stage": 3,
+     "selected": 17,
+     "stages": {
+      "48d7e704e64d4c5e8cd7adaaf4fe4d5e": {
+       "compared": 3,
+       "operation": "admet",
+       "tables": 4
+      },
+      "6b727528b07946eab159ac8d22f68be6": {
+       "compared": 1,
+       "operation": "fingerprints",
+       "tables": 1
+      },
+      "752042104e504bbf8808ffd7607a0a08": {
+       "compared": 3,
+       "operation": "admet",
+       "tables": 4
+      },
+      "75fad0a41bde46ceaceaf0e5462cb141": {
+       "compared": 1,
+       "operation": "similarity",
+       "tables": 1
+      },
+      "91eaf00aed3f4992abf793b58d2c7e84": {
+       "compared": 6,
+       "operation": "retrieve_compounds",
+       "tables": 227
+      },
+      "f0f8d70aaab84d1d846485e7f475244a": {
+       "compared": 3,
+       "operation": "graphs",
+       "tables": 3
+      }
+     },
+     "tables": 240
+    },
+    "source_mismatches": [],
+    "tables": 15
+   },
+   "equivalence_seconds": 16.072470555984182,
+   "latency": {
+    "in_memory": {
+     "bytes": 347722,
+     "locate_seconds": 0.0015514620172325522,
+     "overhead_seconds": 0.0017719389870762825,
+     "reader_seconds": 0.018841150013031438,
+     "service_cold_seconds": 0.0679789480054751,
+     "service_seconds": 0.02061308900010772
+    },
+    "indexed": {
+     "bytes": 39075559,
+     "locate_seconds": 0.0015589989779982716,
+     "overhead_seconds": 0.0019805080082733184,
+     "reader_seconds": 0.019368940993444994,
+     "service_cold_seconds": 0.0669128589797765,
+     "service_seconds": 0.021349449001718313
+    }
+   },
+   "project_id": "ba933e6af6dc48ecabc566977d4a9e90",
+   "projection": {
+    "5bf047099d18432babef7044c562959b": {
+     "with_projection_seconds": 0.0022613790060859174,
+     "without_projection_seconds": 0.031630564015358686
+    }
+   },
+   "query_plans": {
+    "compound_stages": [
+     "SEARCH artifact_instances USING COVERING INDEX artifacts_project_stage (project_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "entity": [
+     "SEARCH artifact_entities USING COVERING INDEX artifact_entities_entity (project_id=? AND entity_type=? AND entity_id=?)"
+    ],
+    "entity_instances": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "locate": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "stage_occurrences": [
+     "SEARCH artifact_instances USING INDEX artifacts_project_stage (project_id=? AND stage_id=? AND indexed_run_id=?)"
+    ]
+   },
+   "reproduce_seconds": 0.7212275709898677,
+   "runs": [
+    "5bf047099d18432babef7044c562959b"
+   ]
+  },
+  "small": {
+   "baseline": {
+    "indexed_content_lookup_x50": 0.0003531990005285479,
+    "indexed_stage_artifacts": 0.00029612800062750466
+   },
+   "copy": {
+    "csv_bytes": 50267120,
+    "csv_copied": 135,
+    "csv_missing": 0
+   },
+   "elapsed_seconds": 12.333985306991963,
+   "equivalence": {
+    "by_reader": {
+     "CompoundTables": 8,
+     "ResultTables": 4
+    },
+    "indexed_tables": 5,
+    "mismatches": [],
+    "not_exposed": 3,
+    "pages": 68,
+    "sample": {
+     "per_stage": 3,
+     "selected": 15,
+     "stages": {
+      "5b811d9472b34a6f93b6eb88856c4b10": {
+       "compared": 3,
+       "operation": "similarity",
+       "tables": 3
+      },
+      "89e25c666a0b43f6907c7c78e735cc30": {
+       "compared": 3,
+       "operation": "graphs",
+       "tables": 9
+      },
+      "b1f6dca110d545c3816f23e7d250d21f": {
+       "compared": 3,
+       "operation": "fingerprints",
+       "tables": 3
+      },
+      "b1f7d8d2cdfe4c75868038d8c88edfe3": {
+       "compared": 6,
+       "operation": "retrieve_compounds",
+       "tables": 120
+      }
+     },
+     "tables": 135
+    },
+    "source_mismatches": [],
+    "tables": 12
+   },
+   "equivalence_seconds": 10.608863483008463,
+   "latency": {
+    "in_memory": {
+     "bytes": 377112,
+     "locate_seconds": 0.0015189969853963703,
+     "overhead_seconds": 0.0018437590333633125,
+     "reader_seconds": 0.0037381579750217497,
+     "service_cold_seconds": 0.021200034010689706,
+     "service_seconds": 0.005581917008385062
+    },
+    "indexed": {
+     "bytes": 23303153,
+     "locate_seconds": 0.0015531739918515086,
+     "overhead_seconds": 0.001890646992251277,
+     "reader_seconds": 0.012860362010542303,
+     "service_cold_seconds": 0.047265116998460144,
+     "service_seconds": 0.01475100900279358
+    }
+   },
+   "project_id": "5187a2bd1e2943e0ad59715ffc0407ee",
+   "projection": {
+    "1f25838a5d82405f92c5596c96cafed8": {
+     "with_projection_seconds": 0.003132782003376633,
+     "without_projection_seconds": 0.033791966998251155
+    }
+   },
+   "query_plans": {
+    "compound_stages": [
+     "SEARCH artifact_instances USING COVERING INDEX artifacts_project_stage (project_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "entity": [
+     "SEARCH artifact_entities USING COVERING INDEX artifact_entities_entity (project_id=? AND entity_type=? AND entity_id=?)"
+    ],
+    "entity_instances": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "locate": [
+     "SEARCH artifact_instances USING INDEX artifacts_occurrence (project_id=? AND occurrence_id=?)",
+     "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "stage_occurrences": [
+     "SEARCH artifact_instances USING INDEX artifacts_project_stage (project_id=? AND stage_id=? AND indexed_run_id=?)"
+    ]
+   },
+   "reproduce_seconds": 0.7495544200064614,
+   "runs": [
+    "1f25838a5d82405f92c5596c96cafed8"
+   ]
+  }
+ },
+ "repeats": 7,
+ "source_read_only": true
+}

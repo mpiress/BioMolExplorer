@@ -305,3 +305,4 @@ diretamente, sem alias.
 | --- | --- |
 | As cinco assinaturas são mapeadas, não reescritas | Reescrevê-las invalidaria resultados científicos já calculados; a #10 pede mapeamento e documentação das diferenças intencionais, e é isso que está aqui |
 | `schema_version` permanece implícito em três delas | Torná-lo explícito mudaria a chave, com o mesmo custo acima |
+| O sítio do receptor DOCK6 (esferas e grade) registra o seu reuso, mas não o seu primeiro cálculo | A verificação prévia de `dock6_cache.restore_site` pula o `restore` quando a chave não tem entrada, e é o `restore` que inicia o relógio da unidade. Os dois arquivos desse caminho (`dock6_cache.py` e `caad/docking.py`) têm o digest entrando cru na chave, sem alias possível: corrigir a ordem invalidaria todas as grades DOCK6 já calculadas. Efeito medido: essa unidade entra no `CHR` só com acertos, e os seus segundos evitados ficam desconhecidos — 1 de 24 unidades na validação com motor real da PHASE-08 |

@@ -1,0 +1,106 @@
+{
+  "workload": "scripts/validate_docking.py --prepare-inputs --dock6-mode denovo, cold cache, 1ABE",
+  "repeats": 3,
+  "head_commit": "61dfba3 + working tree",
+  "baseline_commit": "8ff5675 (PHASE-07)",
+  "seconds": {
+    "reuse_on_head": {
+      "runs": [
+        93.169006283,
+        93.258258215,
+        92.589193462
+      ],
+      "median": 93.17,
+      "stdev": 0.36
+    },
+    "reuse_off_head": {
+      "runs": [
+        169.38746164,
+        167.347704497,
+        167.853923233
+      ],
+      "median": 167.85,
+      "stdev": 1.06
+    },
+    "reuse_off_phase07": {
+      "runs": [
+        173.14534264,
+        168.094274023,
+        169.660313099
+      ],
+      "median": 169.66,
+      "stdev": 2.59
+    }
+  },
+  "ledgers": {
+    "on-1": {
+      "units": 23,
+      "engine_seconds": 12.48,
+      "reasons": {
+        "no_candidate": 10,
+        "signature_changed": 12,
+        "reused": 1
+      }
+    },
+    "on-2": {
+      "units": 23,
+      "engine_seconds": 12.42,
+      "reasons": {
+        "no_candidate": 10,
+        "signature_changed": 12,
+        "reused": 1
+      }
+    },
+    "on-3": {
+      "units": 23,
+      "engine_seconds": 12.36,
+      "reasons": {
+        "no_candidate": 10,
+        "signature_changed": 12,
+        "reused": 1
+      }
+    },
+    "off-1": {
+      "units": 22,
+      "engine_seconds": 12.57,
+      "reasons": {
+        "reuse_disabled": 22
+      }
+    },
+    "off-2": {
+      "units": 22,
+      "engine_seconds": 12.48,
+      "reasons": {
+        "reuse_disabled": 22
+      }
+    },
+    "off-3": {
+      "units": 22,
+      "engine_seconds": 12.53,
+      "reasons": {
+        "reuse_disabled": 22
+      }
+    },
+    "base-1": {
+      "units": 4,
+      "engine_seconds": 3.38,
+      "reasons": {
+        "reuse_disabled": 4
+      }
+    },
+    "base-2": {
+      "units": 4,
+      "engine_seconds": 3.26,
+      "reasons": {
+        "reuse_disabled": 4
+      }
+    },
+    "base-3": {
+      "units": 4,
+      "engine_seconds": 3.34,
+      "reasons": {
+        "reuse_disabled": 4
+      }
+    }
+  }
+}

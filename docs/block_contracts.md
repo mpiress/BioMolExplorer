@@ -1,0 +1,218 @@
+# Declarar um bloco novo: contratos, assinaturas e validadores
+
+Este guia é para quem vai acrescentar uma operação científica ao pipeline. Ele
+percorre os pontos em que um bloco se declara — portas, tipos de artefato,
+contrato de conteúdo, assinatura de cache e registro da decisão de reuso — e diz
+o que cada um garante. Os nomes citados são do código: cada seção aponta o
+arquivo onde a declaração vive.
+
+As decisões por trás deste modelo estão nas
+[ADRs](architecture_decisions.md), em especial a
+[ADR-001](adr/0001-artifact-identity-model.md) (identidade),
+a [ADR-004](adr/0004-cache-signature-model.md) (assinatura de cache) e
+a [ADR-005](adr/0005-dependency-invalidation.md) (invalidação).
+
+## O caminho completo, em uma tabela
+
+| Passo | Arquivo | O que a declaração garante |
+| --- | --- | --- |
+| 1. A operação existe | `biomolexplorer/operations.py` | O módulo e a função que executam, com parâmetros obrigatórios, opcionais e enumerações |
+| 2. As portas de entrada e de saída | `biomolexplorer/artifact_contracts.py` | O que o bloco aceita e publica, por tipo científico; o canvas só oferece conexões compatíveis |
+| 3. A cardinalidade e a obrigatoriedade | `INPUT_RULES`, `OUTPUT_CARDINALITY` | Uma entrada exigida não deixa executar sem ela; uma porta `one_or_many` aceita lote e individual |
+| 4. O papel de cada arquivo publicado | `ROLE_PORTS` | Cada saída vai para a porta correta sem adivinhar pelo nome do arquivo |
+| 5. O contrato de conteúdo | `CONTENT_CONTRACTS` + `biomolexplorer/artifact_validation.py` | Conteúdo inválido não é publicado nem devolvido como acerto de cache |
+| 6. A assinatura da unidade | `biomolexplorer/cache_signature.py` | Duas execuções equivalentes têm a mesma chave, e uma diferença é nomeada por componente |
+| 7. O registro da decisão | `biomolexplorer/checkpoint_ledger.py` | Toda unidade reaproveitada ou recalculada deixa um registro com o motivo |
+| 8. A identidade do processamento | `biomolexplorer/stage_cache.py` e `resources/processing_compatibility.json` | Mudar o código invalida o que depende dele; um alias auditado preserva o que não mudou de método |
+
+## 1. Registrar a operação
+
+`OPERATIONS` associa o nome da operação a uma `OperationSpec`: o módulo, a
+função, os parâmetros obrigatórios, os opcionais e as enumerações aceitas.
+
+```python
+'pose_validation': OperationSpec('wrappers.pose_validation', 'validate_poses',
+    ('base_input_path', 'target'),
+    ('base_selected_mols', 'pose_inputs', 'strict_filter', 'vdw_clash_scale', ...)),
+```
+
+Parâmetros com regras próprias ganham um validador dedicado em
+`validate_parameters`, no mesmo arquivo — é onde `pose_validation` confere as
+suas tolerâncias antes de qualquer execução começar.
+
+A partir daí a CLI, o serviço de tarefas e o editor enxergam a operação. Nada
+mais é necessário para executá-la, e é exatamente por isso que os passos
+seguintes existem: sem eles o bloco executa, mas não participa do reuso nem da
+proveniência.
+
+## 2. Declarar as portas
+
+`OUTPUT_PORTS` e `INPUT_PORTS` nomeiam as portas e os **tipos científicos** de
+cada uma. O tipo é o que o consumidor entende, não o sufixo do arquivo: um
+`.mol2` pode ser `prepared_structures`, `molecular_poses` ou `compounds`, e a
+diferença decide quem pode consumi-lo.
+
+```python
+OUTPUT_PORTS['docking_vina'] = {'docking_results': ('vina','molecular_poses'),
+                                'compounds': ('compounds',), 'receptors': ('receptor_pdb',)}
+INPUT_PORTS['docking_vina']  = {'base_input_path': ('structures','prepared_structures'),
+                                'base_selected_mols': ('compounds','vina','dock6')}
+```
+
+Se o bloco produz um artefato de um tipo que ainda não existe, acrescente-o a
+`TYPES` com a entidade científica que ele representa (`entity_kind`), os
+metadados obrigatórios e as colunas esperadas. O `entity_kind` é o que liga o
+artefato à entidade no catálogo — é por ele que uma busca por um composto
+encontra todas as suas poses.
+
+`INTERNAL_PORTS` existe para o caso em que uma saída é publicada, baixável e
+listada, mas **não** deve ser conectada no canvas: é o que o redocking faz com a
+pose de controle do próprio protocolo.
+
+## 3. Cardinalidade e obrigatoriedade
+
+`INPUT_RULES` declara, por porta, a cardinalidade e se a entrada é obrigatória.
+A obrigatoriedade pode ser condicional, expressa como `campo=valor`:
+
+```python
+'retrieve_pubchem': {'base_input_path': ('one_or_many','reference_source=compounds')},
+```
+
+Essa entrada só é exigida quando o usuário escolhe `reference_source=compounds`.
+A validação acontece antes de executar, com a mensagem apontando a porta.
+
+## 4. O papel de cada saída
+
+Um worker que grava `morgan_<entrada>.csv` e `maccs_<entrada>.csv` publica dois
+arquivos na mesma operação. `ROLE_PORTS` diz a que porta cada papel pertence, e
+é essa tabela — não o nome do arquivo — que decide o destino. Declare o papel
+junto com a saída; a inferência pelo nome existe apenas para resultados legados
+e é a última tentativa, nunca a primeira.
+
+## 5. O contrato de conteúdo
+
+`CONTENT_CONTRACTS` nomeia, para cada tipo, o validador implementado em
+`artifact_validation`: `table`, `structure`, `prepared`, `pose`,
+`download_list` ou `present`. O contrato roda **duas vezes**: na publicação,
+para que conteúdo inválido não entre no armazenamento, e antes do reuso, para
+que não saia dele como acerto de cache.
+
+Cada contrato é tão profundo quanto o seu tipo justifica. Uma tabela de escores
+é conferida pelas colunas declaradas, não linha a linha: ler quinze mil linhas
+para publicar custaria mais do que protege. Uma entrada preparada de motor é
+conferida pelos validadores que já existem para ela, porque o Vina nativo
+aborta o processo diante de um PDBQT malformado em vez de levantar erro.
+
+Um tipo novo precisa de uma função em `artifact_validation` e de uma entrada em
+`CONTRACTS`. Ela levanta `InvalidContent` com a mensagem que o usuário vai ler.
+
+## 6. A assinatura da unidade
+
+Uma **unidade** é o menor cálculo que vale reaproveitar: um par
+receptor–ligante, um ligante preparado, uma resposta de serviço. A assinatura
+dela é construída por componente:
+
+```python
+from biomolexplorer.cache_signature import components, signature, difference
+
+request = components(operation='pose_validation', operation_version=2,
+                     parameters={'tolerance': 0.25}, inputs={'pose_sha256': digest},
+                     tools={'rdkit': version}, implementation=implementation_digest(),
+                     schema_version=1)
+key = signature(request)
+```
+
+Os sete componentes são `operation`, `operation_version`, `parameters`,
+`inputs`, `tools`, `implementation` e `schema_version`. A separação não é
+estética: ela é o que permite dizer **o que** mudou. `difference(disponível,
+pedido)` devolve uma lista de `{component, field, available, requested}`, e é
+dessa lista que sai a frase que o usuário lê — "o modelo de cargas difere:
+publicado `gas`, solicitado `am1bcc`" — em vez de "a chave mudou".
+
+Três regras aprendidas nas fases anteriores:
+
+- **Entradas entram por conteúdo, não por caminho.** Um digest de arquivo
+  sobrevive a uma cópia, a uma mudança de pasta e a uma migração de projeto; um
+  caminho absoluto não.
+- **O código que lê a resposta não é parte da resposta.** Numa unidade cujo
+  produto vem de um serviço externo, `tools` nomeia o serviço e `implementation`
+  fica vazio — porque é o que a chave já significava.
+- **Chaves existentes são mapeadas, não reescritas.** Reescrever invalidaria
+  resultados científicos já calculados. Quando a chave antiga não carrega um
+  componente, ele fica implícito, e a ADR-004 registra a diferença intencional.
+
+`CalculationCache` é a implementação pronta dessa mecânica para quem grava
+arquivos: `restore(key, targets)` tenta o reuso, `remember(key, files)`
+publica, `explain(key, components, subject)` diz por que não houve acerto. Um
+cache cujo módulo não pode ser editado — porque o seu digest entra cru na chave
+— usa `describe(key, components, subject)` antes do `restore`, e o wrapper
+registra a decisão no lugar dele.
+
+## 7. Registrar a decisão
+
+O registro é um arquivo JSONL nomeado por `BIOMOL_CHECKPOINT_LEDGER`:
+
+```python
+from biomolexplorer.checkpoint_ledger import record
+record('pose_validation', key, 'recomputed', reason='signature_changed',
+       seconds=elapsed, difference=difference(available, request), subject=code)
+```
+
+O desfecho é `reused` ou `recomputed`; o motivo é `reused`, `no_candidate`,
+`signature_changed`, `content_changed` ou `reuse_disabled`.
+`checkpoint_ledger.summarize` lê o arquivo e devolve, por módulo, as unidades,
+os acertos, os segundos gastos, os segundos evitados e a contagem por motivo;
+`reuse_decisions.checkpoints` transforma esse resumo em `CHR` e `ACR` por módulo
+e no total. As métricas do Apêndice A.5 saem daí, não de uma estimativa.
+
+Duas obrigações que o modelo impõe e que é fácil deixar passar:
+
+- **Uma unidade, um registro.** Se o wrapper registra, o cache não registra de
+  novo (`cache.ledger = False`). Dois registros da mesma unidade estragam o
+  `CHR`.
+- **O tempo gasto é medido, não estimado.** Sem `seconds` na unidade executada,
+  o `ACR` não é calculável, e o resumo informa `unknown_units` em vez de
+  inventar um número.
+
+`SubjectIndex` guarda os componentes **por assunto** (`<raiz>/.subjects/…`) para
+que a próxima execução possa comparar pedido a pedido. Escolha o assunto com
+cuidado: ele é a pergunta, não o objeto. Duas perguntas distintas sobre a mesma
+molécula são dois assuntos; se compartilharem um, cada uma apaga a memória da
+outra e o motivo registrado passa a ser `signature_changed` quando deveria ser
+`no_candidate`. O índice é derivado e descartável: apagá-lo custa uma
+explicação, nunca um recálculo.
+
+## 8. A identidade do processamento
+
+`stage_cache.implementation_digest()` resume os arquivos que implementam o
+processamento; `operation_digest(op)` resume o fecho de importação da operação.
+Mudar qualquer um deles invalida o que depende dele — que é o comportamento
+correto quando o método mudou, e um recálculo desnecessário quando não mudou.
+
+Quando a mudança **não** altera o método — um registro acrescentado, um
+comentário, uma função auxiliar — acrescente uma entrada auditada a
+`resources/processing_compatibility.json`, mapeando o digest novo ao anterior, e
+atualize a trava `tests/test_processing_identity.py`. A entrada auditada
+carrega o motivo e o escopo de cada identidade movida; é ela que separa "o
+método é o mesmo" de "ninguém conferiu".
+
+Há arquivos cujo digest entra **cru** na chave de um checkpoint, sem alias
+possível: a lista está em `RAW_KEYED`, em `tests/test_processing_identity.py`.
+Editá-los invalida resultados já calculados. Se o bloco novo precisa de algo
+deles, acrescente o comportamento em outro módulo.
+
+## O que testar
+
+| Verificação | Onde ela mora hoje |
+| --- | --- |
+| A assinatura cobre os componentes e é determinística | `tests/test_module_signatures.py` |
+| Uma diferença nomeia o campo que divergiu | o mesmo arquivo, um teste por dimensão |
+| A unidade é registrada uma vez, com o motivo | o mesmo arquivo, um teste por cache |
+| As identidades do processamento não se movem sem auditoria | `tests/test_processing_identity.py` |
+| O contrato de conteúdo recusa um arquivo inválido | `tests/test_content_store.py` (`ValidationContractTests`) |
+| As portas aceitam e recusam o que declaram | `tests/test_strict_pipeline_ports.py`, `tests/test_semantic_artifacts.py` |
+
+Um bloco cuja unidade não registra decisão continua funcionando e continua
+reaproveitando. O que ele não faz é explicar: ele não aparece no `CHR` nem no
+`ACR`, e uma recusa dele é indistinguível de uma ausência. É esse o custo de
+pular o passo 7, e vale dizê-lo antes de alguém descobrir medindo.

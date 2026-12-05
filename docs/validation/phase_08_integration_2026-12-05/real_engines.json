@@ -1,0 +1,328 @@
+{
+  "generated": "2026-12-05",
+  "engines": {
+    "vina": "AutoDock Vina (conda env)",
+    "dock6": "DOCK6 6.11",
+    "chimera": "UCSF Chimera 1.17",
+    "ambertools": "antechamber, teLeap present; sander, pmemd, parmchk2 absent",
+    "admet_ai": "absent"
+  },
+  "project": "DOCK6 ligand_sampling_demo 1ABE (receptor 1ABE_A, ligands REF=ARA crystal ligand and ETHANOL from SMILES)",
+  "command": "scripts/validate_docking.py --prepare-inputs --dock6-mode denovo",
+  "passes": {
+    "cold": {
+      "wall_seconds": 95.01
+    },
+    "warm": {
+      "wall_seconds": 7.52
+    }
+  },
+  "s_comp": 12.63,
+  "scientific_identity": {
+    "validation_json_identical": true,
+    "scientific_files": 52,
+    "identical": 46,
+    "different": 0,
+    "absent_in_warm": [
+      "dock6_independent/Validation/1ABE_A/Dock6/footprint/ETHANOL_scored.mol2",
+      "dock6_independent/Validation/1ABE_A/Dock6/footprint/REF_scored.mol2",
+      "dock6_to_vina/Molecules/ETHANOL.lig.mol2",
+      "dock6_to_vina/Molecules/REF.lig.mol2",
+      "vina_to_dock6/Validation/1ABE_A/Dock6/footprint/ETHANOL_scored.mol2",
+      "vina_to_dock6/Validation/1ABE_A/Dock6/footprint/REF_scored.mol2"
+    ]
+  },
+  "checkpoints": {
+    "cold": {
+      "modules": {
+        "dock6": {
+          "units": 13,
+          "reused": 1,
+          "recomputed": 12,
+          "reasons": {
+            "no_candidate": 6,
+            "reused": 1,
+            "signature_changed": 6
+          },
+          "spent_seconds": 5.623,
+          "avoided_seconds": 0.424,
+          "unknown_units": 0,
+          "examples": []
+        },
+        "ligand_preparation": {
+          "units": 6,
+          "reused": 0,
+          "recomputed": 6,
+          "reasons": {
+            "no_candidate": 2,
+            "signature_changed": 4
+          },
+          "spent_seconds": 3.838,
+          "avoided_seconds": 0.0,
+          "unknown_units": 0,
+          "examples": [
+            {
+              "subject": "REF",
+              "reason": "signature_changed",
+              "difference": [
+                {
+                  "available": {
+                    "add_hydrogens": true,
+                    "charge_type": "gas",
+                    "minimize": true,
+                    "preparation_backend": "legacy_chimera",
+                    "remove_hydrogens": true,
+                    "remove_solvent": true
+                  },
+                  "component": "parameters",
+                  "field": "options",
+                  "requested": {
+                    "add_hydrogens": true,
+                    "charge_type": "gas",
+                    "minimize": false,
+                    "preparation_backend": "legacy_chimera",
+                    "remove_hydrogens": true,
+                    "remove_solvent": true
+                  }
+                },
+                {
+                  "available": ".mol2",
+                  "component": "inputs",
+                  "field": "format",
+                  "requested": ".pdbqt"
+                },
+                {
+                  "available": "df6c30fab9171d87935fe205acfcb9984d7d65f0f60bd9503300249f98a06f9f",
+                  "component": "inputs",
+                  "field": "pose_sha256",
+                  "requested": "25eafc1f90a9b6414f02c979460c2b3866aac61855522a3339d8f3edefa4f300"
+                }
+              ]
+            },
+            {
+              "subject": "ETHANOL",
+              "reason": "signature_changed",
+              "difference": [
+                {
+                  "available": {
+                    "add_hydrogens": true,
+                    "charge_type": "gas",
+                    "minimize": true,
+                    "preparation_backend": "legacy_chimera",
+                    "remove_hydrogens": true,
+                    "remove_solvent": true
+                  },
+                  "component": "parameters",
+                  "field": "options",
+                  "requested": {
+                    "add_hydrogens": true,
+                    "charge_type": "gas",
+                    "minimize": false,
+                    "preparation_backend": "legacy_chimera",
+                    "remove_hydrogens": true,
+                    "remove_solvent": true
+                  }
+                },
+                {
+                  "available": null,
+                  "component": "inputs",
+                  "field": "format",
+                  "requested": ".pdbqt"
+                },
+                {
+                  "available": null,
+                  "component": "inputs",
+                  "field": "index",
+                  "requested": 1
+                },
+                {
+                  "available": null,
+                  "component": "inputs",
+                  "field": "pose_sha256",
+                  "requested": "07d01640ebbe09578170316530a954ae5b1439c574f2e5a4b8ce0032745006d3"
+                },
+                {
+                  "available": "CCO",
+                  "component": "inputs",
+                  "field": "smiles",
+                  "requested": null
+                }
+              ]
+            },
+            {
+              "subject": "ETHANOL",
+              "reason": "signature_changed",
+              "difference": [
+                {
+                  "available": {
+                    "add_hydrogens": true,
+                    "charge_type": "gas",
+                    "minimize": false,
+                    "preparation_backend": "legacy_chimera",
+                    "remove_hydrogens": true,
+                    "remove_solvent": true
+                  },
+                  "component": "parameters",
+                  "field": "options",
+                  "requested": {
+                    "add_hydrogens": true,
+                    "charge_type": "gas",
+                    "minimize": true,
+                    "preparation_backend": "legacy_chimera",
+                    "remove_hydrogens": true,
+                    "remove_solvent": true
+                  }
+                },
+                {
+                  "available": ".pdbqt",
+                  "component": "inputs",
+                  "field": "format",
+                  "requested": ".mol2"
+                },
+                {
+                  "available": "07d01640ebbe09578170316530a954ae5b1439c574f2e5a4b8ce0032745006d3",
+                  "component": "inputs",
+                  "field": "pose_sha256",
+                  "requested": "b66e8522da20f88c66b30ba8660a3dcc3a05b1d0bfc476da5ee0963013177e9c"
+                }
+              ]
+            },
+            {
+              "subject": "REF",
+              "reason": "signature_changed",
+              "difference": [
+                {
+                  "available": {
+                    "add_hydrogens": true,
+                    "charge_type": "gas",
+                    "minimize": false,
+                    "preparation_backend": "legacy_chimera",
+                    "remove_hydrogens": true,
+                    "remove_solvent": true
+                  },
+                  "component": "parameters",
+                  "field": "options",
+                  "requested": {
+                    "add_hydrogens": true,
+                    "charge_type": "gas",
+                    "minimize": true,
+                    "preparation_backend": "legacy_chimera",
+                    "remove_hydrogens": true,
+                    "remove_solvent": true
+                  }
+                },
+                {
+                  "available": ".pdbqt",
+                  "component": "inputs",
+                  "field": "format",
+                  "requested": ".mol2"
+                },
+                {
+                  "available": "25eafc1f90a9b6414f02c979460c2b3866aac61855522a3339d8f3edefa4f300",
+                  "component": "inputs",
+                  "field": "pose_sha256",
+                  "requested": "fd2208dbb200ed0b7c476ca1c8e8e8b09a843eff3400f282b5d1068cddd337b9"
+                }
+              ]
+            }
+          ]
+        },
+        "vina": {
+          "units": 4,
+          "reused": 0,
+          "recomputed": 4,
+          "reasons": {
+            "no_candidate": 2,
+            "signature_changed": 2
+          },
+          "spent_seconds": 3.341,
+          "avoided_seconds": 0.0,
+          "unknown_units": 0,
+          "examples": [
+            {
+              "subject": "ETHANOL",
+              "reason": "signature_changed",
+              "difference": [
+                {
+                  "available": "7c5a522cc410de5943a2ddbc3aa186d31831968ed1cba10ff13dcefcde0aad9e",
+                  "component": "recipe",
+                  "field": "ligand",
+                  "requested": "31eaa37df8b8caa399bb10e2c8006363abb79142d6cdf8f736f24ef481ae6b2c"
+                }
+              ]
+            },
+            {
+              "subject": "REF",
+              "reason": "signature_changed",
+              "difference": [
+                {
+                  "available": "f9a281d63901b15bb80670d15dafa89d6c0f3fb7c7c1002cc2531c117e2ea8f6",
+                  "component": "recipe",
+                  "field": "ligand",
+                  "requested": "15514408d67e0c81e649bf74f25d2251c445b8d77feb19d894458e121df489f4"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "units": 23,
+      "reused": 1,
+      "chr": 4.3,
+      "spent_seconds": 12.8,
+      "avoided_seconds": 0.42,
+      "acr": 3.2
+    },
+    "warm": {
+      "modules": {
+        "dock6": {
+          "units": 14,
+          "reused": 14,
+          "recomputed": 0,
+          "reasons": {
+            "reused": 14
+          },
+          "spent_seconds": 0,
+          "avoided_seconds": null,
+          "unknown_units": 14,
+          "examples": []
+        },
+        "ligand_preparation": {
+          "units": 6,
+          "reused": 6,
+          "recomputed": 0,
+          "reasons": {
+            "reused": 6
+          },
+          "spent_seconds": 0,
+          "avoided_seconds": null,
+          "unknown_units": 6,
+          "examples": []
+        },
+        "vina": {
+          "units": 4,
+          "reused": 4,
+          "recomputed": 0,
+          "reasons": {
+            "reused": 4
+          },
+          "spent_seconds": 0,
+          "avoided_seconds": null,
+          "unknown_units": 4,
+          "examples": []
+        }
+      },
+      "units": 24,
+      "reused": 24,
+      "chr": 100.0,
+      "spent_seconds": 0,
+      "avoided_seconds": 0,
+      "acr": null
+    }
+  },
+  "bytes": {
+    "checkpoint_store": 33965612,
+    "output_cold": 74161330,
+    "output_warm": 74073587
+  }
+}
