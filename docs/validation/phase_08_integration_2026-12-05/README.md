@@ -641,11 +641,22 @@ relatório.
 ### Decisões pendentes do dono, herdadas da PHASE-07
 
 - tornar a forma compacta do histórico o padrão de gravação (hoje ela é
-  verificada e opcional);
+  verificada e opcional) — [#41](https://github.com/mpiress/BioMolExplorer/issues/41);
 - no workspace real: reconstruir o catálogo das duas execuções divergentes,
-  aplicar a retenção aos três projetos excluídos e compactar os snapshots
-  (192 GB recuperáveis, medidos);
-- `backfill_projections` está disponível e não foi executada no workspace real.
+  aplicar a retenção aos três projetos excluídos, compactar os snapshots
+  (192 GB recuperáveis, medidos) e rodar `backfill_projections`, que está
+  disponível e nunca foi executada ali —
+  [#43](https://github.com/mpiress/BioMolExplorer/issues/43).
+
+As quatro continuações desta fase estão abertas como issues, com o critério de
+aceite de cada uma: remover as raízes de cache redundantes
+([#40](https://github.com/mpiress/BioMolExplorer/issues/40)), o padrão compacto
+do histórico e a revisão do limiar de `R_storage`
+([#41](https://github.com/mpiress/BioMolExplorer/issues/41)), auditar as
+identidades que as PHASE-05 a 07 moveram
+([#42](https://github.com/mpiress/BioMolExplorer/issues/42)) e a manutenção do
+workspace de referência
+([#43](https://github.com/mpiress/BioMolExplorer/issues/43)).
 
 ### Limites de medição desta fase
 
