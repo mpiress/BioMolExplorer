@@ -15,6 +15,7 @@ class StructureCache:
         self.source, self.prepared = Path(source), Path(prepared)
         self.settings, self.charge_type, self.ph = settings, charge_type, ph
         self.cache = CalculationCache('structure-preparation', self.source)
+        self.cache.ledger = False  # This cache records its units with their own components.
         self.software = None
         self.native_software={}
         # Components of each key computed here, by key: ``(components, subject)``.
