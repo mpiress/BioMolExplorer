@@ -219,6 +219,8 @@ unknown.
 | Vina, DOCK6 (compounds and site), charges, minimization, MD support (`calculation_cache`) | Keys unchanged; the unit (compound, receptor, step, pair) and the recipe recorded with the entry | Earlier entries are still reused; they have no unit recorded, so they explain no miss |
 | Receptor preparation (`preparation_cache`) | `receptor_key` unchanged; `receptor_preparation`: receptor, cofactors, pH; source and chain; tools; implementation, protocol and templates | Same |
 | Molecular dynamics and Amber Score (`md_cache`, recorded by `wrappers/dynamics.py`) | Per-pair signature unchanged; `molecular_dynamics` components: execution settings and the result cache epoch; receptor digest and ligand identity; each group of the software identity as one digest; the adapter as the implementation | Entries without components are still reused; they explain no miss |
+| PubChem responses (`crawlers/pubchem`) | Key unchanged; `pubchem:<endpoint>` components: the parameters of the query (threshold, records, property list) and the identifier asked about (SMILES, name, or the CIDs by digest and count); `tools` names the service | Responses already retrieved are still reused; an unreadable or incomplete one is fetched again |
+| wwPDB chemical definitions (`structure_selection.component_path`) | File unchanged (`<cache>/ccd/<code>.cif`); the component code is the subject | A retained definition is reused and recorded as a download avoided |
 
 The earlier ADMET recipe used the digest of the whole wrapper file, so any edit
 to it discarded every entry. The digest is now that of the calculation
@@ -261,6 +263,25 @@ project index or among the seeded runs, and whose content did not verify is
 cofactors, the periodic kernel) are units of their own and are recorded by
 `CalculationCache`; the Amber preparation records no recipe, so, like DOCK6, it
 names no difference. The MD analysis and the MD consensus have no unit cache.
+
+**Retrieval.** A cached PubChem response is the service's answer to a question,
+so the question identifies it: the endpoint, the parameters of the query and
+the identifier it asks about. The code that reads the answer is not part of the
+answer, which is why `tools` names the service alone and `implementation` is
+empty — the key does not carry them either. The subject is one kind of question
+about one identifier (`fastsimilarity_2d/smiles/cids smiles:CCO`), because the
+same molecule is asked two different things, and a changed threshold is a
+changed signature of the similarity question and not of the molecule. The
+components are kept per subject in `<cache>/pubchem/.subjects`, by the same
+`SubjectIndex` the preparation caches use. A response that cannot be parsed, or
+a property response that does not carry every CID that was asked for, is a miss
+(`content_changed`) and is fetched again: the completeness rule is the one
+already applied before writing, now applied on reading as well, so an
+incomplete response written by an earlier release no longer fails every later
+run. ChEMBL, ZINC and the structure downloads keep no response cache and have
+no unit to record; the wwPDB chemical definitions do, and a retained one is
+recorded as a download this run avoided. Its request has no parameters — it is
+the component or nothing — so there is no difference for a reason to name.
 
 **Processing identities.** Stage keys carry `operation_digest` and
 `implementation_digest`, and the ligand-preparation key carries a digest per
