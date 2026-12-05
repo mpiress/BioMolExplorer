@@ -396,9 +396,31 @@ A.7.
 | REQ-CAT-005 | `BLOCKED` | `IO` measured (report, section 18): the catalog and its indexes are 1.394 GB of 7.960 GB of database pages, and the large project's overhead is 0.60% of its bytes even when the whole catalog is charged to it. But the catalog still adds rows per indexed run — 405,919 rows for 122,572 distinct occurrences across 23 runs — so the overhead grows with the number of runs that reuse an artifact, which is what this requirement forbids. The reading path no longer depends on those copies (PHASE-05); the writing path still produces them |
 | REQ-STO-006 | `BLOCKED` | The compact history form is implemented and verified (exact round trip, restore after compaction) and 192 GB are recoverable on the large project, measured. It is not the default and the existing snapshots were not compacted: both are the owner's decision, pending since PHASE-07 |
 | REQ-VIS-001 | `BLOCKED` | The priority dashboards no longer scan directories, measured; the results screen was not moved to occurrence addressing (ADR-011) |
-| REQ-PERF-002 | `BLOCKED` | `R_query`, `R_storage` and `IO` are reported for every project size. `S_comp`, `CHR` and `ACR` with real engines were measured only on the 1ABE validation project: repeating the large pipeline with real engines takes hours per run, and molecular dynamics does not run in this environment (report, section 20). The `R_storage` threshold of ≥ 40% proposed for the small and medium projects is not met either — 3.5% and 6.2% with the default classes, 27.6% and 19.3% with the optional ones — because almost all of their bytes are published CSV tables, which ADR-006 keeps authoritative and retention never deletes. Revising that threshold for projects without history is the owner's call (report, section 16) |
+| REQ-PERF-002 | `BLOCKED` | `R_query`, `R_storage` and `IO` are reported for every project size. `S_comp`, `CHR` and `ACR` with real engines were measured only on the 1ABE validation project: repeating the large pipeline with real engines takes hours per run, and molecular dynamics does not run in this environment (report, section 20). The `R_storage` threshold of ≥ 40% proposed for the small and medium projects is not met either — 3.5% and 6.2% with the default classes, 27.6% and 19.3% with the optional ones — because almost all of their bytes are published CSV tables, which ADR-006 keeps authoritative and retention never deletes. Revising that threshold for projects without history is tracked in [#41](https://github.com/mpiress/BioMolExplorer/issues/41) (report, section 16) |
 | REQ-TEST-004 | `BLOCKED` | Scientific validation with real engines was done and reported separately for Vina, DOCK6, Chimera and antechamber/teLeap. Molecular dynamics (`sander`, `pmemd`, `parmchk2`) and ADMET-AI are not installed in this environment, so their engine-level validation is not done |
 
 ### Not applicable
 
 None. No requirement of the register was withdrawn.
+
+### Amendment of 2026-12-05: the thresholds the measurement invalidated
+
+Two of the thresholds approved on 2026-11-28 do not describe the system they were
+meant to measure, and PHASE-08 says so with the numbers rather than reporting a
+failure that is not one:
+
+- **`R_storage` ≥ 40% for the small and medium projects.** Derived by analogy with
+  the large project, where the duplication is in the history snapshots. Those two
+  projects have no snapshots: almost all of their bytes are published CSV tables,
+  which ADR-006 keeps authoritative and which retention never deletes. What can be
+  reclaimed is derived data and leftovers — 3.5% and 6.2% with the default classes,
+  27.6% and 19.3% with the optional ones. A threshold for projects without history
+  has to be set against what is reclaimable, not against the project size. Tracked
+  in [#41](https://github.com/mpiress/BioMolExplorer/issues/41).
+- **`IO` must not grow with the number of reuses.** It does not: the overhead is
+  independent of reuse. It grows with the number of **indexed runs**, which the
+  threshold did not name. That is a real defect, kept as `REQ-CAT-005` `BLOCKED`,
+  and not a threshold to relax.
+
+The other seven thresholds stand as approved. Neither amendment changes a
+measurement: the numbers are in sections 16 and 18 of the PHASE-08 report.
