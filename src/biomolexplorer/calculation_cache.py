@@ -42,6 +42,7 @@ class CalculationCache:
         self.ledger = True
         self._pending = {}
         self._reused = set()
+        self._described = {}
         with self.connect() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS experiments (
@@ -150,6 +151,18 @@ class CalculationCache:
             self._pending[key] = (time.monotonic(), existed)
         return restored
 
+    def describe(self, key, components, subject=None):
+        """Keep the ADR-004 reading of the request behind ``key``.
+
+        A caller that knows its request by component declares it here before
+        it restores.  The entry this index writes for the key then carries the
+        components and the subject they are of, so a later miss of the same
+        subject is explained by the component that changed instead of by a
+        bare "no candidate".  Declaring is not restoring: it starts no clock
+        and records nothing.
+        """
+        self._described[key] = (components, subject)
+
     def _exists(self, key):
         with self.connect() as db:
             return db.execute('SELECT 1 FROM experiments WHERE namespace=? AND key=?',
@@ -208,6 +221,11 @@ class CalculationCache:
         from .diagnostics import current_context
         metadata=dict(metadata or {})
         metadata.setdefault('origin',current_context())
+        described=self._described.pop(key,None)
+        if described is not None:
+            components,subject=described
+            if isinstance(components,dict):metadata.setdefault('components',components)
+            if subject not in (None,''):metadata.setdefault('subject',str(subject))
         entries = []
         for role, source in files.items():
             source = Path(source)

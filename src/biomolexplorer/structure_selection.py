@@ -110,8 +110,13 @@ def component_path(code,folder,config):
             path=root/(code+suffix)
             if path.is_file():return path
     cache=CalculationCache('chemical-components',folder);path=cache.root/'ccd'/(code+'.cif')
-    if not path.is_file():
-        import requests
+    from .checkpoint_ledger import record
+    if path.is_file():
+        # A retained wwPDB definition is a unit this run did not download.
+        record('chemical-components',code,'reused',subject=code)
+    else:
+        import requests,time
+        started=time.monotonic()
         with cache.locked('ccd-'+code):
             if not path.is_file():
                 try:
@@ -120,8 +125,14 @@ def component_path(code,folder,config):
                     block=gemmi_module().cif.read_string(response.text).sole_block()
                     if not len(block.find_values('_chem_comp_atom.atom_id')):raise ValueError('CCD contains no chemical graph.')
                     write_text(response.text,path)
+                    # The definition has no parameters: it is the component or
+                    # nothing, so there is no difference for a reason to name.
+                    record('chemical-components',code,'recomputed',reason='no_candidate',
+                           seconds=time.monotonic()-started,subject=code)
                 except (requests.RequestException,ValueError) as error:
                     raise ValueError('No reliable chemical definition for '+code+'. Provide chemistry/'+code+'.cif, SDF or MOL2 with atom names; topology will not be inferred from distances.') from error
+            else:
+                record('chemical-components',code,'reused',subject=code)
     return path
 
 

@@ -107,7 +107,27 @@
     "a69c1aacfc84f7321b2a9bf868b9bd7d420f557d89507f250af98404dfbe0842": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
     "348e942c543eaa50c140f90ce13fc8607d6bd214a19d4d35f83e16771a26ceb0": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
     "ef4240abeb6d87b7551b58a19cc15af9b06a9f7e20847af0a71657e968063fef": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
-    "8647d8e83f7d22276c0bd0c0ae029b7d4dd716453630bd410205493ea4560557": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
+    "8647d8e83f7d22276c0bd0c0ae029b7d4dd716453630bd410205493ea4560557": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+    "7a75c52c76e5d99be1152869ac457496812bdaffe39febe30e267413e1160a1c": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2",
+    "caea91e991526d60123a3608f490d29f3c5a6d9f1f24829b72a37a9350ef7b54": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+    "3f102bb8e6fa353a47f0e1d54d70658401481379f1e32520cce85a104e13d696": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+    "a0552b0038c054341acbf415c0c411b2ea420c7e40e4313f415ea915274da58d": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+    "8281178c070cac53238e724e780bef8da07679eb514288e01e164bdd89eadf25": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e",
+    "df97e80dd64a82bce9ce20cb4886d32439de2c4f91d4a56eb9d920cee12e3fcd": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+    "38c22834ddf4d2bf31abd43e55350c3294caefa3822bdee76e480ac10f341e5a": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
+    "943575449f08a1defa065878a6a786cf1cc7670da30518a3c1b4dd8061c16a7d": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
+    "c6ee9365a6c4ea3bb1de8172ba78a70b9bd9f4ab3fe025f8f5e5c8654d28bf5f": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+    "92915819570cc81b882ff49e94b15d6dc71e570628581a98f42016c0ede17ce9": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+    "dfb99ed3ab590e7442a0dc2e484725a0e56f65d5c66f65f66f7ee16d065fe200": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2",
+    "121c29b73a6ad33c1a35dc164bfaf6de81fc1d71b0fe09ef9f9cd06105200312": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+    "77d7719118b845ba1299c5f659894243a577cd9a1e6d9d73d80935db55541c59": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+    "b084a86179c418d4c1d01bb2cc6123db06bf7e7a6607bc1fdffb605a092a019a": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+    "dd9ee1762e3902bd49aa8c1b588d397620c47090a6af555855bbd70260c71e55": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e",
+    "2a701317b0872d86e1ab53ad92d50a044c12cb2ca7bc6cd9f1245ca6d895af24": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+    "e5c4290077a83be4998d4025b5fed99ad7036749d5bddf1bf006bbada10cc95d": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
+    "345012d154dbb4702310700388adf8b9b8e6321006008dcffd6b5babbe7cf5f2": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
+    "854b5042fffa5a3aa4f2f05d824c8e4234c2c5560e745513228ebc38045fce8b": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+    "2fefe79dcc0788ee59fb613df2a1e8214743827e7eeead6637ac741da0e8f1b3": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
   },
   "operations": [
     "prepare_structures",
@@ -883,6 +903,194 @@
         "scope": "operation",
         "operation": "retrieve_zinc",
         "current": "c62df92ad53c4a5e1bcdbebccc113ced7c9a5ff0b23b8c50069c684e2424da9a",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      }
+    ]
+  },
+  "audit_2026_12_04_phase_08_dynamics_units": {
+    "reason": "PHASE-08 (#15), PR 4, records every molecular-dynamics pair (the Amber Score simulation) as one unit in the job's checkpoint ledger, with the reason a pair was recomputed: content that did not verify, a request whose ADR-004 components differ (which setting, input, tool group or adapter), no candidate, or reuse turned off. Bookkeeping only. The per-pair signature is untouched: it is still the SHA-256 of the same request (version, execution settings, software identity, receptor digest, ligand identity, result cache epoch), and md_cache.py, md_engine.py and the other files whose digests enter that signature are not edited, so every simulation already computed stays reusable; the wrapper only reads the same request a second time by component. CalculationCache gains describe(), which keeps those components with the entry it writes and adds a 'subject' row to the derived subjects table; restore and remember return and store what they did before. The MD wrapper turns the index's own recording off because it records these units itself. calculation_cache.py is read by implementation_digest and is in the import closure of every operation except fingerprints and similarity, and wrappers/dynamics.py is read by implementation_digest and is in the closure of dynamics_dock6, which is why these 15 identities moved; they are mapped back to the PHASE-07 values, as PRs 1 to 3 of this phase are.",
+    "entries": [
+      {
+        "scope": "implementation",
+        "current": "7a75c52c76e5d99be1152869ac457496812bdaffe39febe30e267413e1160a1c",
+        "previous": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
+      },
+      {
+        "scope": "operation",
+        "operation": "admet",
+        "current": "caea91e991526d60123a3608f490d29f3c5a6d9f1f24829b72a37a9350ef7b54",
+        "previous": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752"
+      },
+      {
+        "scope": "operation",
+        "operation": "consensus",
+        "current": "3f102bb8e6fa353a47f0e1d54d70658401481379f1e32520cce85a104e13d696",
+        "previous": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_dock6",
+        "current": "a0552b0038c054341acbf415c0c411b2ea420c7e40e4313f415ea915274da58d",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_vina",
+        "current": "a0552b0038c054341acbf415c0c411b2ea420c7e40e4313f415ea915274da58d",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "dynamics_dock6",
+        "current": "8281178c070cac53238e724e780bef8da07679eb514288e01e164bdd89eadf25",
+        "previous": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e"
+      },
+      {
+        "scope": "operation",
+        "operation": "expand_similar_compounds",
+        "current": "df97e80dd64a82bce9ce20cb4886d32439de2c4f91d4a56eb9d920cee12e3fcd",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "graphs",
+        "current": "38c22834ddf4d2bf31abd43e55350c3294caefa3822bdee76e480ac10f341e5a",
+        "previous": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e"
+      },
+      {
+        "scope": "operation",
+        "operation": "pose_validation",
+        "current": "943575449f08a1defa065878a6a786cf1cc7670da30518a3c1b4dd8061c16a7d",
+        "previous": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0"
+      },
+      {
+        "scope": "operation",
+        "operation": "prepare_structures",
+        "current": "c6ee9365a6c4ea3bb1de8172ba78a70b9bd9f4ab3fe025f8f5e5c8654d28bf5f",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "redocking",
+        "current": "c6ee9365a6c4ea3bb1de8172ba78a70b9bd9f4ab3fe025f8f5e5c8654d28bf5f",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_compounds",
+        "current": "df97e80dd64a82bce9ce20cb4886d32439de2c4f91d4a56eb9d920cee12e3fcd",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_pubchem",
+        "current": "92915819570cc81b882ff49e94b15d6dc71e570628581a98f42016c0ede17ce9",
+        "previous": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_structures",
+        "current": "df97e80dd64a82bce9ce20cb4886d32439de2c4f91d4a56eb9d920cee12e3fcd",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_zinc",
+        "current": "df97e80dd64a82bce9ce20cb4886d32439de2c4f91d4a56eb9d920cee12e3fcd",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      }
+    ]
+  },
+  "audit_2026_12_04_phase_08_retrieval_units": {
+    "reason": "PHASE-08 (#15), PR 5, records the retrieval checkpoints: each cached PubChem response and each retained wwPDB chemical definition, with the reason a request had to be made again. The cache keys are unchanged: a PubChem response is still found by the SHA-256 of [endpoint, data, params], and a definition is still the file <cache>/ccd/<code>.cif, so every response and definition already retrieved stays reusable and no new request is made for one that is present. crawlers/pubchem.py reads the same question a second time by component (request_components) and keeps it per subject in the derived, disposable <cache>/pubchem/.subjects, so a changed similarity threshold or property list is reported as such. Two reads of a cached response changed, both in the direction of completing a run that could not complete before: a response file that cannot be parsed, and a property response that does not carry every CID that was asked for, are now treated as a miss and fetched again instead of failing the step; before, an incomplete property response written by an earlier release failed every later run with 'rerun to resume from cache' and nothing could replace it. The completeness rule itself is the one already applied before writing, moved into _complete and now also applied on reading; no response that passed it is read differently, and no retrieved data, compound record, provenance row or scientific parameter changes. crawlers/pubchem.py and biomolexplorer/structure_selection.py are read by implementation_digest and are in the import closures above, which is why these 15 identities moved; they are mapped back to the PHASE-07 values, as PRs 1 to 4 of this phase are.",
+    "entries": [
+      {
+        "scope": "implementation",
+        "current": "dfb99ed3ab590e7442a0dc2e484725a0e56f65d5c66f65f66f7ee16d065fe200",
+        "previous": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
+      },
+      {
+        "scope": "operation",
+        "operation": "admet",
+        "current": "121c29b73a6ad33c1a35dc164bfaf6de81fc1d71b0fe09ef9f9cd06105200312",
+        "previous": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752"
+      },
+      {
+        "scope": "operation",
+        "operation": "consensus",
+        "current": "77d7719118b845ba1299c5f659894243a577cd9a1e6d9d73d80935db55541c59",
+        "previous": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_dock6",
+        "current": "b084a86179c418d4c1d01bb2cc6123db06bf7e7a6607bc1fdffb605a092a019a",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_vina",
+        "current": "b084a86179c418d4c1d01bb2cc6123db06bf7e7a6607bc1fdffb605a092a019a",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "dynamics_dock6",
+        "current": "dd9ee1762e3902bd49aa8c1b588d397620c47090a6af555855bbd70260c71e55",
+        "previous": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e"
+      },
+      {
+        "scope": "operation",
+        "operation": "expand_similar_compounds",
+        "current": "2a701317b0872d86e1ab53ad92d50a044c12cb2ca7bc6cd9f1245ca6d895af24",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "graphs",
+        "current": "e5c4290077a83be4998d4025b5fed99ad7036749d5bddf1bf006bbada10cc95d",
+        "previous": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e"
+      },
+      {
+        "scope": "operation",
+        "operation": "pose_validation",
+        "current": "345012d154dbb4702310700388adf8b9b8e6321006008dcffd6b5babbe7cf5f2",
+        "previous": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0"
+      },
+      {
+        "scope": "operation",
+        "operation": "prepare_structures",
+        "current": "854b5042fffa5a3aa4f2f05d824c8e4234c2c5560e745513228ebc38045fce8b",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "redocking",
+        "current": "854b5042fffa5a3aa4f2f05d824c8e4234c2c5560e745513228ebc38045fce8b",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_compounds",
+        "current": "2a701317b0872d86e1ab53ad92d50a044c12cb2ca7bc6cd9f1245ca6d895af24",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_pubchem",
+        "current": "2fefe79dcc0788ee59fb613df2a1e8214743827e7eeead6637ac741da0e8f1b3",
+        "previous": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_structures",
+        "current": "2a701317b0872d86e1ab53ad92d50a044c12cb2ca7bc6cd9f1245ca6d895af24",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_zinc",
+        "current": "2a701317b0872d86e1ab53ad92d50a044c12cb2ca7bc6cd9f1245ca6d895af24",
         "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
       }
     ]
