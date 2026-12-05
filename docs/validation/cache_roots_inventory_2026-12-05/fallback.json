@@ -1,0 +1,30 @@
+{
+  "calculation_cache": {
+    "out_a": {
+      "bytes": 68091,
+      "digests": [
+        "b3da26feeb8631f62ae6c09b9d0536882684d3fa9ca315a64d04e9cb0f5d691f",
+        "e4ad7449778f3c519d4c6cafe3aa35ebd584442a0d12f8da14c4e888c2aa15b4"
+      ],
+      "distinct_bytes": 68091,
+      "distinct_contents": 2,
+      "entries": 2,
+      "files": 2
+    },
+    "out_b": {
+      "bytes": 68091,
+      "digests": [
+        "b3da26feeb8631f62ae6c09b9d0536882684d3fa9ca315a64d04e9cb0f5d691f",
+        "f944ec41efac152869145064375880dcb30865e6b43c3cbc16db1b7ed69f5133"
+      ],
+      "distinct_bytes": 68091,
+      "distinct_contents": 2,
+      "entries": 2,
+      "files": 2
+    }
+  },
+  "calculation_cache_roots": [
+    "<scratch>/fallback40/out_a/.calculation-cache",
+    "<scratch>/fallback40/out_b/.calculation-cache"
+  ]
+}

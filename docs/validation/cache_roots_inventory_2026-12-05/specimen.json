@@ -1,0 +1,191 @@
+{
+  "catalog_contents": 34762,
+  "overlap": [],
+  "places": {
+    "<cache_dir>": "<measured path>",
+    "<preparation_cache>": "<measured path>",
+    "<project>": null
+  },
+  "roots": {
+    "calculation_cache": {
+      "also_in_published_tree": {
+        "bytes": 33826719,
+        "contents": 22,
+        "published_contents": 95
+      },
+      "holds": "unit checkpoints of every module, with index.sqlite3, locks and a content store; the chemical definitions of structure_selection live in its ccd subtree, and when BIOMOL_PREPARATION_CACHE is unset the whole root falls back to <output>/.calculation-cache",
+      "measured": {
+        "bytes": 33920927,
+        "entries": 3,
+        "files": 36
+      },
+      "objects": 22,
+      "objects_known_to_catalog": 0,
+      "owner": "calculation_cache",
+      "path": "<calculations>",
+      "present": true,
+      "readers": [
+        "calculation_cache",
+        "structure_selection"
+      ],
+      "store": true,
+      "writers": [
+        "calculation_cache"
+      ]
+    },
+    "input_views": {
+      "holds": "input views materialized for a run, and the graph selections",
+      "measured": null,
+      "owner": "pipeline",
+      "path": null,
+      "present": false,
+      "readers": [
+        "pipeline",
+        "graph_inputs",
+        "redocking_curation",
+        "lifecycle",
+        "clear_results",
+        "project_archive"
+      ],
+      "store": false,
+      "writers": [
+        "pipeline"
+      ]
+    },
+    "ligand_preparation": {
+      "duplicated_in_a_store": {
+        "bytes": 0,
+        "contents": 1
+      },
+      "holds": "prepared ligands, one entry per key, with the derived .subjects index",
+      "measured": {
+        "bytes": 28107,
+        "entries": 13,
+        "files": 24
+      },
+      "owner": "ligand_cache",
+      "path": "<ligand-preparation>",
+      "present": true,
+      "readers": [
+        "docking_data",
+        "docking_preparation",
+        "molecular_adapters",
+        "vina_batch",
+        "vina_session",
+        "structure_cache",
+        "artifact_validation"
+      ],
+      "store": false,
+      "writers": [
+        "ligand_cache"
+      ]
+    },
+    "molecular_cache": {
+      "holds": "descriptor frames of one caller, in its own layout",
+      "measured": null,
+      "owner": "molecular_cache",
+      "path": "<molecular>",
+      "present": false,
+      "readers": [
+        "molecular_cache"
+      ],
+      "store": false,
+      "writers": [
+        "molecular_cache"
+      ]
+    },
+    "project_store": {
+      "holds": "published artifact content (PHASE-02)",
+      "measured": null,
+      "owner": "artifact_manager",
+      "path": null,
+      "present": false,
+      "readers": [
+        "artifact_manager",
+        "query_service",
+        "result_files",
+        "lifecycle",
+        "integrity",
+        "recovery"
+      ],
+      "store": true,
+      "writers": [
+        "result_transactions",
+        "artifact_manager"
+      ]
+    },
+    "pubchem": {
+      "holds": "PubChem responses with the derived .subjects index; without BIOMOL_CACHE_DIR it falls back to <output>/cache, one copy per retrieval output",
+      "measured": null,
+      "owner": "crawlers.pubchem",
+      "path": "<pubchem>",
+      "present": false,
+      "readers": [
+        "crawlers.pubchem"
+      ],
+      "store": false,
+      "writers": [
+        "crawlers.pubchem"
+      ]
+    },
+    "receptor_preparation": {
+      "holds": "prepared receptors, one entry per key with a manifest",
+      "measured": null,
+      "owner": "preparation_cache",
+      "path": "<receptors>",
+      "present": false,
+      "readers": [
+        "caad.docking",
+        "redocking_dock6",
+        "stage_cache"
+      ],
+      "store": false,
+      "writers": [
+        "preparation_cache"
+      ]
+    },
+    "receptor_store": {
+      "holds": "the bytes a prepared receptor is materialized from (PHASE-03)",
+      "measured": null,
+      "owner": "preparation_cache",
+      "path": "<store>",
+      "present": false,
+      "readers": [
+        "preparation_cache"
+      ],
+      "store": true,
+      "writers": [
+        "preparation_cache"
+      ]
+    },
+    "result_index": {
+      "holds": "derived table indexes, rebuilt on demand",
+      "measured": null,
+      "owner": "result_catalog",
+      "path": null,
+      "present": false,
+      "readers": [
+        "result_catalog",
+        "query_service"
+      ],
+      "store": false,
+      "writers": [
+        "result_catalog"
+      ]
+    },
+    "view_cache": {
+      "holds": "rendered views keyed by source content (PHASE-06)",
+      "measured": null,
+      "owner": "view_cache",
+      "path": null,
+      "present": false,
+      "readers": [
+        "result_files"
+      ],
+      "store": false,
+      "writers": [
+        "result_files"
+      ]
+    }
+  }
+}
