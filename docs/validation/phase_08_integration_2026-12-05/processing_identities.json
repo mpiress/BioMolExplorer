@@ -1,0 +1,81 @@
+{
+  "method": "canonical operation_digest and implementation_digest of each phase commit, each with its own processing_compatibility.json; a worktree per commit",
+  "commits": {
+    "PHASE-01": "d9e53fe",
+    "PHASE-02": "1f0d949",
+    "PHASE-03": "cf174f3",
+    "PHASE-04": "71921da",
+    "PHASE-05": "67edd07",
+    "PHASE-06": "dcf7cad",
+    "PHASE-07": "8ff5675",
+    "PHASE-08": "head"
+  },
+  "moves": [
+    {
+      "frm": "PHASE-01",
+      "to": "PHASE-02",
+      "moved": 0,
+      "identities": []
+    },
+    {
+      "frm": "PHASE-02",
+      "to": "PHASE-03",
+      "moved": 0,
+      "identities": []
+    },
+    {
+      "frm": "PHASE-03",
+      "to": "PHASE-04",
+      "moved": 0,
+      "identities": []
+    },
+    {
+      "frm": "PHASE-04",
+      "to": "PHASE-05",
+      "moved": 6,
+      "identities": [
+        "consensus",
+        "docking_dock6",
+        "docking_vina",
+        "dynamics_dock6",
+        "prepare_structures",
+        "redocking"
+      ]
+    },
+    {
+      "frm": "PHASE-05",
+      "to": "PHASE-06",
+      "moved": 8,
+      "identities": [
+        "consensus",
+        "docking_dock6",
+        "docking_vina",
+        "dynamics_dock6",
+        "graphs",
+        "implementation",
+        "prepare_structures",
+        "redocking"
+      ]
+    },
+    {
+      "frm": "PHASE-06",
+      "to": "PHASE-07",
+      "moved": 7,
+      "identities": [
+        "consensus",
+        "docking_dock6",
+        "docking_vina",
+        "dynamics_dock6",
+        "implementation",
+        "prepare_structures",
+        "redocking"
+      ]
+    },
+    {
+      "frm": "PHASE-07",
+      "to": "PHASE-08",
+      "moved": 0,
+      "identities": []
+    }
+  ]
+}

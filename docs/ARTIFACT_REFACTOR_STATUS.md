@@ -1,11 +1,50 @@
 # Artifact refactor status
 
-Updated: 2026-11-06
+Updated: 2026-12-05
 
 > Historical implementation/validation snapshot. The statuses and test counts below are dated evidence, not a fresh certification of the current checkout. See the [current source reference](en/current_reference.md) and [documentation audit](documentation_audit_2026-11-13.md).
 
-This file records verified progress for the semantic artifact migration. A
-step is marked complete only after its focused regressions pass.
+## Scientific artifact architecture (#6), PHASE-00 to PHASE-08
+
+The work of [#6](https://github.com/mpiress/BioMolExplorer/issues/6) — identity
+model, catalog, content store, cache signature, dependency-aware execution, data
+access, visualization, lifecycle and the integration of the remaining modules —
+ran in nine phases, each with its own report under `docs/validation/`. The
+decisions are in the twelve [ADRs](adr/) (bilingual). The requirement register
+and the final state of every requirement and acceptance criterion are in
+[requirements.md](validation/artifact_architecture_assessment_2026-11-26/requirements.md).
+
+| Phase | Subject | Status | Evidence |
+| --- | --- | --- | --- |
+| PHASE-00 (#7) | Assessment, inventory and baseline benchmarks | Complete | [artifact_architecture_assessment_2026-11-26](validation/artifact_architecture_assessment_2026-11-26/README.md) |
+| PHASE-01 (#8) | Identity model and versioned catalog schema | Complete | [phase_01_identity_catalog_2026-11-28](validation/phase_01_identity_catalog_2026-11-28/README.md) |
+| PHASE-02 (#9) | Content-addressed store and artifact manager | Complete | [phase_02_content_store_2026-11-28](validation/phase_02_content_store_2026-11-28/README.md) |
+| PHASE-03 (#10) | Receptor reuse pilot, with real engines | Complete | [phase_03_receptor_reuse_2026-11-28](validation/phase_03_receptor_reuse_2026-11-28/README.md) |
+| PHASE-04 (#11) | Dependency-aware incremental execution, recovery, concurrency | Complete | [phase_04_incremental_2026-11-29](validation/phase_04_incremental_2026-11-29/README.md) |
+| PHASE-05 (#12) | Unified data access and analytical storage | Complete | [phase_05_data_access_2026-12-02](validation/phase_05_data_access_2026-12-02/README.md) |
+| PHASE-06 (#13) | Visualization data retrieval | Complete | [phase_06_visualization_2026-12-03](validation/phase_06_visualization_2026-12-03/README.md) |
+| PHASE-07 (#14) | Legacy migration, integrity and artifact lifecycle | Complete | [phase_07_lifecycle_2026-12-04](validation/phase_07_lifecycle_2026-12-04/README.md) |
+| PHASE-08 (#15) | Remaining modules, validation, benchmarks and final report | Complete, with the limits listed in its report | [phase_08_integration_2026-12-05](validation/phase_08_integration_2026-12-05/README.md) |
+
+What PHASE-08 integrated, one pull request per module group: fingerprints,
+similarity/graphs and ADMET; ligand, receptor and structure preparation; the
+remaining DOCK6 modes, consensus and pose validation; Amber Score and molecular
+dynamics; retrieval. Every unit-level cache now records its reuse decision with
+the reason, and the stage identities of the five pull requests move to no new
+value: measured 0 canonical identities moved between PHASE-07 and PHASE-08.
+
+Open items are not marked complete: the final report lists, with its
+justification, every requirement left in `BLOCKED` (molecular dynamics and
+ADMET-AI not validated with their real engines, for want of `sander`/`pmemd` and
+of the ADMET-AI model; cleanup application and per-block force without an
+interface entry point; the compact history form not yet the default) and the
+stage identities that PHASE-05 to PHASE-07 moved without an audited alias.
+
+## Semantic artifact migration (2026-11-06)
+
+The section below records the semantic artifact migration that preceded #6, as
+verified on 2026-11-06. A step is marked complete only after its focused
+regressions pass.
 
 | Step | Status | Evidence |
 | --- | --- | --- |

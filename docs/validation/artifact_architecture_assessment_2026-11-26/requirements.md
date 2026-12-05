@@ -340,3 +340,65 @@ Reported in
 | REQ-INT-002 | `IMPLEMENTED` | `recovery.rebuild_catalog` replays pending transactions and derives the catalog again; fixed point tested |
 | REQ-STO-006 | `IN_PROGRESS` | Existing full snapshots can be compacted (192 GB measured on the large project); most history events are still written in the full form |
 | REQ-ARCH-004 | `IMPLEMENTED` | All twelve ADRs of the plan accepted in both languages (ADR-001 to ADR-012) |
+
+## Status at the end of PHASE-08
+
+Reported in
+[phase_08_integration_2026-12-05](../phase_08_integration_2026-12-05/README.md).
+This is the final state of every identifier of the register, as section 04 of #6
+requires: `VALIDATED` with evidence, or `BLOCKED` / `NOT_APPLICABLE` with a
+justification. Nothing unimplemented, skipped or untested is marked complete.
+"Report" below means the PHASE-08 report; its section numbers follow Appendix
+A.7.
+
+### Validated
+
+| Identifier | State | Evidence |
+| --- | --- | --- |
+| AC-08-01 | `VALIDATED` | The pipeline runs end to end with the installed engines, cold and warm: preparation, Vina, DOCK6, pose exchange in both directions and three consensus tables, plus fingerprints, similarity, graphs and local ADMET (report, sections 11 and 14) |
+| AC-08-02 | `VALIDATED` | Performance measured against the thresholds approved on 2026-11-28 (report, section 16): `R_storage` 90.7% on the large project, `R_query` 99.2%, `CHR` and `ACR` 100% on the identical rerun, 0 directory scans of project results, and a no-reuse workload 1.1% faster than the PHASE-07 code. The two thresholds that were **not** met are reported with their cause: `R_storage` on projects without history, and the JSON a fully reused run writes (REQ-CAT-005) |
+| AC-08-03 | `VALIDATED` | The cold and warm passes produce an identical `validation.json` and byte-identical published results (46 of 52 scientific files identical, 0 different, 6 intermediates not recreated); every reuse decision is recorded with its reason (report, section 14) |
+| AC-08-04 | `VALIDATED` | This table |
+| AC-00-01 … AC-00-06 | `VALIDATED` | PHASE-00 report; no production code was modified in that phase |
+| AC-01-01 … AC-01-04 | `VALIDATED` | PHASE-01 report and tests; ADR-001 and ADR-002 merged in both languages |
+| AC-02-01 … AC-02-04 | `VALIDATED` | PHASE-02 report and tests; ADR-003 and ADR-008 merged |
+| AC-03-01 … AC-03-05 | `VALIDATED` | PHASE-03 report, with real DOCK6; ADR-004 merged |
+| AC-04-01 … AC-04-04 | `VALIDATED` | PHASE-04 report and tests; ADR-005 merged with the approved behaviour change |
+| AC-05-01 … AC-05-05 | `VALIDATED` | PHASE-05 report; golden equivalence repeated in PHASE-08 on a stratified sample of the four reference projects: 136 tables, 854 pages, 0 mismatches |
+| AC-06-01 … AC-06-04 | `VALIDATED` | PHASE-06 report; dashboard latency re-measured in PHASE-08 |
+| AC-07-01 … AC-07-05 | `VALIDATED` | PHASE-07 report; ADR-009, ADR-010 and ADR-012 merged |
+| REQ-ID-001 … REQ-ID-004 | `VALIDATED` | SHA-256 content identity, path-independent artifact and occurrence identities, canonical scientific entities, operation identity from the ADR-004 signature |
+| REQ-CAT-001, REQ-CAT-002, REQ-CAT-003, REQ-CAT-004 | `VALIDATED` | Rows rather than embedded JSON; four ordered, idempotent, non-destructive migrations; lookup by entity, content and producer with no directory traversal; query plans in the report, section 7 |
+| REQ-STO-001, REQ-STO-002, REQ-STO-003, REQ-STO-004, REQ-STO-005 | `VALIDATED` | One object per content (34,271 contents for 122,572 occurrences in the large project), verification before reuse, read-only materialization, atomic publication after validation, nothing deleted automatically |
+| REQ-CACHE-001, REQ-CACHE-002, REQ-CACHE-003 | `VALIDATED` | One signature model shared by every module, each existing key mapped onto it; a failed validation is a miss (report, sections 10 and 11) |
+| REQ-CACHE-005 | `VALIDATED` | Single-flight claims per signature with orphan recovery (PHASE-04) |
+| REQ-DEP-002, REQ-DEP-003 | `VALIDATED` | Invalidation marks and deletes nothing; the plan is deterministic and persisted with the run |
+| REQ-REUSE-001, REQ-REUSE-002, REQ-REUSE-003, REQ-REUSE-004 | `VALIDATED` | Receptors reused across redocking, Vina and DOCK6; refusal by dimension and by component with the reason recorded; 24 of 24 units of the identical rerun recorded as hits; exclusions and failures are never turned into successes |
+| REQ-API-001 … REQ-API-005 | `VALIDATED` | `QueryService`; equivalence with the readers re-measured in PHASE-08 |
+| REQ-VIS-002, REQ-VIS-003, REQ-VIS-004 | `VALIDATED` | On-demand structures and poses, filtering and sorting in the data layer, view cache keyed by source content |
+| REQ-INT-001, REQ-INT-002, REQ-INT-003 | `VALIDATED` | Integrity assessment run read-only on the reference workspace; catalog rebuilt as a fixed point; resume adopts only hash-verified outputs |
+| REQ-PROV-001, REQ-PROV-002, REQ-PROV-003, REQ-PROV-004 | `VALIDATED` | Producer, inputs, parameters, software and run recorded; provenance levels gate every reuse path; provenance survives reuse, migration, export and import; distinct experiments stay distinguishable when they share content |
+| REQ-MIG-001, REQ-MIG-002, REQ-MIG-003, REQ-MIG-004 | `VALIDATED` | Indexing in place, `.bme.zip` v2 with v1 still read, cleanup with dry run, digest confirmation, protected set and audit, compatibility stated and tested. The missing interface entry point for applying a cleanup is recorded as a gap in the report, section 20, and in ADR-010; the requirement's own behaviour is implemented and tested |
+| REQ-ARCH-002, REQ-ARCH-003, REQ-ARCH-004 | `VALIDATED` | One catalog and one store, generalized from the existing components; no external server; twelve ADRs accepted in both languages and reviewed in the report |
+| REQ-PERF-001, REQ-PERF-003 | `VALIDATED` | Baseline and final measurements follow A.5; thresholds derived from the baseline and approved on 2026-11-28 |
+| REQ-PERF-004 | `VALIDATED` | Measured on a workload with reuse refused at both levels, three repetitions each, against the PHASE-07 code on the same workload: 167.85 s against 169.66 s, **1.1% faster**, inside the ≤ 5% threshold and inside two standard deviations of the baseline. All 22 units recorded with the reason `reuse_disabled` (report, section 16) |
+| REQ-PERF-005 | `VALIDATED` | Visualization latency measured on the real projects in PHASE-06 and re-measured in PHASE-08 |
+| REQ-TEST-001, REQ-TEST-002, REQ-TEST-003, REQ-TEST-005 | `VALIDATED` | Suite green at the end of every phase, with the new tests of each; crash injection and concurrency; golden comparisons of readers and views |
+| REQ-ENG-001 … REQ-ENG-010 | `VALIDATED` | Generalization instead of duplication, scientific invariants preserved, bilingual documentation, ADRs, reproducible scripts, and the rule that nothing unimplemented is marked complete — applied to this very table |
+
+### Blocked, with justification
+
+| Identifier | State | Justification |
+| --- | --- | --- |
+| REQ-ARCH-001 | `BLOCKED` | The computational modules and the priority dashboards go through the services; the results screen still addresses files directly. Scope decision recorded with the maintainer in ADR-011 |
+| REQ-CACHE-004 | `BLOCKED` | Per-block cache bypass and forced recomputation with a cascade are implemented and tested **through the service**; the interface offers only the all-or-nothing reuse prompt, so the requirement's "users can" is not satisfied in the application (report, section 20) |
+| REQ-DEP-001 | `BLOCKED` | Operations that publish artifacts record their input and output edges; operations that publish nothing stay outside the graph, because recording them requires observing the execution rather than reconstructing it (ADR-005, PHASE-04) |
+| REQ-CAT-005 | `BLOCKED` | `IO` measured (report, section 18): the catalog and its indexes are 1.394 GB of 7.960 GB of database pages, and the large project's overhead is 0.60% of its bytes even when the whole catalog is charged to it. But the catalog still adds rows per indexed run — 405,919 rows for 122,572 distinct occurrences across 23 runs — so the overhead grows with the number of runs that reuse an artifact, which is what this requirement forbids. The reading path no longer depends on those copies (PHASE-05); the writing path still produces them |
+| REQ-STO-006 | `BLOCKED` | The compact history form is implemented and verified (exact round trip, restore after compaction) and 192 GB are recoverable on the large project, measured. It is not the default and the existing snapshots were not compacted: both are the owner's decision, pending since PHASE-07 |
+| REQ-VIS-001 | `BLOCKED` | The priority dashboards no longer scan directories, measured; the results screen was not moved to occurrence addressing (ADR-011) |
+| REQ-PERF-002 | `BLOCKED` | `R_query`, `R_storage` and `IO` are reported for every project size. `S_comp`, `CHR` and `ACR` with real engines were measured only on the 1ABE validation project: repeating the large pipeline with real engines takes hours per run, and molecular dynamics does not run in this environment (report, section 20). The `R_storage` threshold of ≥ 40% proposed for the small and medium projects is not met either — 3.5% and 6.2% with the default classes, 27.6% and 19.3% with the optional ones — because almost all of their bytes are published CSV tables, which ADR-006 keeps authoritative and retention never deletes. Revising that threshold for projects without history is the owner's call (report, section 16) |
+| REQ-TEST-004 | `BLOCKED` | Scientific validation with real engines was done and reported separately for Vina, DOCK6, Chimera and antechamber/teLeap. Molecular dynamics (`sander`, `pmemd`, `parmchk2`) and ADMET-AI are not installed in this environment, so their engine-level validation is not done |
+
+### Not applicable
+
+None. No requirement of the register was withdrawn.
