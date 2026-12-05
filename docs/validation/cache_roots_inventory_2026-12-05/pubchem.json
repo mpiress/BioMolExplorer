@@ -1,0 +1,66 @@
+{
+  "fallback_out_a": {
+    "bytes": 629,
+    "digests": [
+      "10a01936aa1de62b597e3ac27db02597b40ef46f2707272bbc3fb055d907af9a",
+      "14df9754fbc0ab30042bc18c602be1cb153c52cdad127fcd8000106077467ed5",
+      "e6b540f9060bc2fb1256ea33fd52d8d56e9bf7fbce4c23c49f6363c66d6a81de"
+    ],
+    "distinct_contents": 3,
+    "files": 3,
+    "names": [
+      ".request-rate.lock",
+      "9b240c2ad7d44d3f918e5a00df9a308709c0a82c3f7bba7e6e39dff298fc62cb.json",
+      "ea100c9471a03087af112a668230409969ae5c6be8074772550f7ce3795e229c.json"
+    ],
+    "path": "<scratch>/pubchem40/out_a/cache"
+  },
+  "fallback_out_b": {
+    "bytes": 629,
+    "digests": [
+      "10a01936aa1de62b597e3ac27db02597b40ef46f2707272bbc3fb055d907af9a",
+      "14df9754fbc0ab30042bc18c602be1cb153c52cdad127fcd8000106077467ed5",
+      "5a532a074195e3b48a13c88d2f9dae2e93011c51bd50f3c4bcf4fb46d55ea6ec"
+    ],
+    "distinct_contents": 3,
+    "files": 3,
+    "names": [
+      ".request-rate.lock",
+      "9b240c2ad7d44d3f918e5a00df9a308709c0a82c3f7bba7e6e39dff298fc62cb.json",
+      "ea100c9471a03087af112a668230409969ae5c6be8074772550f7ce3795e229c.json"
+    ],
+    "path": "<scratch>/pubchem40/out_b/cache"
+  },
+  "shared_after_first": {
+    "bytes": 629,
+    "digests": [
+      "10a01936aa1de62b597e3ac27db02597b40ef46f2707272bbc3fb055d907af9a",
+      "14df9754fbc0ab30042bc18c602be1cb153c52cdad127fcd8000106077467ed5",
+      "408b23139b2dc24cf024247be79927766247aad274c55aa571e7e953f12e6dca"
+    ],
+    "distinct_contents": 3,
+    "files": 3,
+    "names": [
+      ".request-rate.lock",
+      "9b240c2ad7d44d3f918e5a00df9a308709c0a82c3f7bba7e6e39dff298fc62cb.json",
+      "ea100c9471a03087af112a668230409969ae5c6be8074772550f7ce3795e229c.json"
+    ],
+    "path": "<scratch>/pubchem40/cache/pubchem"
+  },
+  "shared_after_second_output": {
+    "bytes": 629,
+    "digests": [
+      "10a01936aa1de62b597e3ac27db02597b40ef46f2707272bbc3fb055d907af9a",
+      "14df9754fbc0ab30042bc18c602be1cb153c52cdad127fcd8000106077467ed5",
+      "408b23139b2dc24cf024247be79927766247aad274c55aa571e7e953f12e6dca"
+    ],
+    "distinct_contents": 3,
+    "files": 3,
+    "names": [
+      ".request-rate.lock",
+      "9b240c2ad7d44d3f918e5a00df9a308709c0a82c3f7bba7e6e39dff298fc62cb.json",
+      "ea100c9471a03087af112a668230409969ae5c6be8074772550f7ce3795e229c.json"
+    ],
+    "path": "<scratch>/pubchem40/cache/pubchem"
+  }
+}

@@ -1,0 +1,299 @@
+# Inventário das raízes de cache — 05/12/2026
+
+Primeiro passo da [#40](https://github.com/mpiress/BioMolExplorer/issues/40):
+onde está cada raiz de cache, o que ela guarda, quem a escreve, quem a lê e
+quanto do que ela guarda já existe em outro lugar. Nada foi apagado nem
+alterado aqui; este documento existe para que a decisão de remover uma raiz seja
+tomada sobre medição, e não sobre leitura de código.
+
+| Medida | Resultado |
+| --- | --- |
+| Raízes de cache declaradas | **10**, em três lugares: a pasta do projeto, o diretório de cache da execução e o cache de preparação |
+| Raízes medidas com dado dentro, pelo caminho que as cria | **10 de 10** |
+| Raízes que não duplicam nada | **4** — `project_store`, `result_index`, `view_cache`, `ligand_preparation` |
+| Raízes que duplicam conteúdo já endereçado | **3** — `input_views`, `calculation_cache`, `receptor_preparation`/`receptor_store` |
+| Raízes cujo custo é perda de reuso, não espaço | **3** — os dois fallbacks por saída e o `molecular_cache` |
+| Maior passivo medido | `.input-cache`: **1.995,1 MB para 439,2 MB distintos**, dos quais **294,7 MB já estão no catálogo** |
+| Conteúdo do store de checkpoints que já está na saída publicada | **22 de 22 objetos, 33,83 MB** (84% em um único arquivo de grade DOCK6) |
+| Arquivos de um receptor preparado, num redocking real | **1,1 MB em quatro inodes distintos**: entrada, `receptor_store`, store de checkpoints e saída publicada |
+| Materialização de receptor para o consumidor | **0 bytes extras**, por link rígido — mas vive num diretório temporário, apagado ao fim da execução |
+
+## Método
+
+`scripts/audit_cache_roots.py` declara cada raiz como o código a resolve, mede
+entradas, arquivos e bytes, e compara conteúdos por digest: entre os *content
+stores*, contra o catálogo e, com `--published`, contra a árvore publicada de
+uma execução. Ele só lê: o banco é aberto com `mode=ro` e nenhum
+`WorkspaceStore` é construído.
+
+```bash
+python scripts/audit_cache_roots.py --project <id> --project-dir <projeto> --output workspace.json
+python scripts/audit_cache_roots.py --cache-dir <execução>/cache --content --published <execução>/out --output specimen.json
+```
+
+Cada raiz foi medida pelo caminho que a cria, sempre com o ambiente que
+`jobs.py` monta para um bloco (`BIOMOL_CACHE_DIR=<raiz>/cache`,
+`BIOMOL_PREPARATION_CACHE=<raiz>/cache/ligand-preparation`):
+
+| Raiz | Caminho que a criou |
+| --- | --- |
+| `input_views`, `result_index` | o workspace real, aberto somente para leitura |
+| `calculation_cache`, `ligand_preparation` | a validação com motores reais (`validate_docking.py --prepare-inputs --dock6-mode denovo`) |
+| `receptor_preparation` | um redocking real com preparação de complexo (4M0E/1YL, cadeia A, vina) |
+| `receptor_store` | o mesmo par pelo motor DOCK6, o único que chama `materialize_receptor` |
+| `view_cache` | o projeto pequeno replayado numa cópia, com os dashboards abertos (`benchmark_dashboards.py --projects small --keep`) |
+| `molecular_cache` | a cadeia de análise do especime, medida à parte da raiz que a contém |
+| `pubchem` | uma consulta de propriedades de dois CIDs, repetida numa segunda saída |
+| os dois fallbacks | as mesmas chamadas sem a variável de ambiente correspondente |
+
+Nenhum dado do usuário foi escrito: o banco do workspace é aberto com `mode=ro`,
+o redocking lê uma **cópia** de uma estrutura do projeto e tudo o que é criado
+fica no diretório temporário da sessão.
+
+`tests/test_cache_root_inventory.py` deriva as raízes do código-fonte em vez de
+confiar na lista: um módulo que resolve `BIOMOL_CACHE_DIR`,
+`BIOMOL_PREPARATION_CACHE` ou constrói um `ContentStore` tem de aparecer como
+dono de uma raiz declarada, ou constar explicitamente como contido em outra.
+Esse teste encontrou duas lacunas neste inventário quando ele foi escrito: a
+raiz do PubChem, que eu não tinha visto, e `.input-cache`, cujo dono eu havia
+atribuído a um módulo inexistente.
+
+Evidência: [workspace.json](workspace.json) (projeto real, somente leitura),
+[specimen.json](specimen.json) (a execução com motores reais) e
+[receptor.json](receptor.json) (as duas raízes de receptor).
+
+## As dez raízes
+
+| Raiz | Onde | O que guarda | Dono |
+| --- | --- | --- | --- |
+| `project_store` | `<projeto>/.biomolexplorer/store` | conteúdo publicado, endereçado por SHA-256 (PHASE-02) | `artifact_manager` |
+| `result_index` | `<projeto>/.biomolexplorer/cache/result-index` | índices de tabela, refeitos quando necessários | `result_catalog` |
+| `view_cache` | `<projeto>/.biomolexplorer/cache/views` | visões renderizadas, chaveadas pelo conteúdo da fonte (PHASE-06) | `view_cache` |
+| `input_views` | `<projeto>/.input-cache` | visões de entrada materializadas e seleções de grafo | `pipeline` |
+| `receptor_preparation` | `<cache>/preparation/receptors` | receptores preparados, uma entrada por chave, com manifesto | `preparation_cache` |
+| `receptor_store` | `<cache>/store` | os bytes de onde o receptor preparado é materializado (PHASE-03) | `preparation_cache` |
+| `ligand_preparation` | `BIOMOL_PREPARATION_CACHE` | ligantes preparados e o índice derivado `.subjects` | `ligand_cache` |
+| `calculation_cache` | `<preparação>/../calculations` | checkpoints de unidade de todos os módulos, com `index.sqlite3`, travas, um *content store* e as definições químicas em `ccd` | `calculation_cache` |
+| `molecular_cache` | `<cache>/calculations/molecular` | quadros de descritores de um único chamador, em layout próprio | `molecular_cache` |
+| `pubchem` | `<cache>/pubchem` | respostas do PubChem e o índice `.subjects` | `crawlers.pubchem` |
+
+São **três** *content stores* com a mesma implementação em lugares diferentes
+(`project_store`, `receptor_store` e o store interno do `calculation_cache`) e
+**dois** fallbacks que trocam a raiz compartilhada por uma cópia por saída:
+`<saída>/.calculation-cache`, quando `BIOMOL_PREPARATION_CACHE` não está
+definida, e `<saída>/cache` do PubChem, quando `BIOMOL_CACHE_DIR` não está.
+
+## O que existe hoje no workspace real
+
+| Raiz | Presente | Medido |
+| --- | --- | --- |
+| `input_views` | sim | 73.375 arquivos, 153 pastas, 1.995,1 MB |
+| `result_index` | sim | 14 arquivos, 21,9 MB |
+| as outras oito | **não** | — |
+
+O catálogo do projeto grande conhece 34.271 conteúdos, e **nenhuma raiz de
+unidade existe ali**: elas nascem com execuções das versões novas, e esse
+projeto não executou nada desde a migração. Os três projetos excluídos não têm
+nem a pasta `.biomolexplorer`.
+
+Isso muda o enunciado da issue. A redundância a tratar é **estrutural** —
+caminhos de código e layouts que guardam a mesma coisa duas vezes —, não um
+passivo de bytes a recuperar no workspace do usuário. O risco de remover é
+menor do que o relatório da PHASE-08 sugeria, e a prova tem de vir de um
+especime que crie as raízes, que é o que foi feito aqui.
+
+## Duplicação medida
+
+**O store de checkpoints guarda o que a execução já publicou.** Na execução do
+especime, os 22 objetos do store (33,92 MB) correspondem, byte a byte, a 22 dos
+95 conteúdos distintos da árvore publicada: 33,83 MB em duplicidade. Um único
+arquivo responde por 28,57 MB — a grade `gridbox/binding_site.nrg` do DOCK6, que
+aparece em **duas** pastas de execução e mais uma vez no store, três cópias dos
+mesmos bytes numa só execução. Nenhum desses objetos é conhecido pelo catálogo,
+porque o store de checkpoints é alheio a ele.
+
+Isso não quer dizer que o store seja desperdício: ele é o que sobrevive quando
+as pastas de execução são limpas, e é dele que vem o reuso entre execuções. Diz
+que ele guarda **cópia** onde poderia guardar **referência**, como a
+materialização de receptores já faz.
+
+**A entrada de receptor duplica o store de receptores** (medido pela API de
+preparação, com arquivos reais). Para um receptor:
+
+| Lugar | Arquivos | Bytes |
+| --- | ---: | ---: |
+| Pasta preparada (origem) | 4 | 1.051.872 |
+| `preparation/receptors/<chave>` | 4 + manifesto | 1.052.107 |
+| `store` | 2 | 825.871 |
+| Consumidor materializado | 2 links rígidos | **0 adicionais** |
+
+Dos 1.052.107 B da entrada, **825.871 B (78,5%) já estão no store** — os dois
+arquivos que o store guarda (`.dockprep.mol2` e `.noH.pdb`). A entrada guarda
+ainda o `.pdbqt` e o `.preparation.json`, que o store não tem, e o manifesto com
+um digest por arquivo. O manifesto é justamente o que torna a correção possível:
+a entrada já sabe o digest de cada arquivo que guarda.
+
+**No caminho da aplicação, a entrada de receptor duplica o store de
+checkpoints.** Um redocking real com preparação de complexo (4M0E, ligante 1YL,
+cadeia A, motor vina, `prepare_complex=True`) criou as raízes pelo caminho que a
+aplicação usa: **307,9 s** na execução frio e **0,2 s** na morna, com reuso no
+nível do par (`redocking-pair` e `chemical-components` com `reused` no ledger).
+
+| Raiz | Medido | Já existe em outro lugar |
+| --- | --- | --- |
+| `receptor_preparation` | 1 chave, 6 arquivos, 1.516.597 B | **1.513.498 B em 4 conteúdos (99,8%)** também estão no store do `calculation_cache` |
+| `calculation_cache` | 14 objetos, 2.926.465 B | **2.819.428 B em 14 de 16 conteúdos** da árvore publicada |
+| `receptor_store` (`<cache>/store`) | **não foi criada** | — |
+
+Dois fatos novos saem disso. O primeiro é que a entrada de receptor e o store de
+checkpoints guardam os mesmos bytes: a duplicação não é entre a entrada e um
+store de receptores, é entre a entrada e o checkpoint da unidade que a produziu.
+O segundo é que `receptor_store` não aparece numa execução vina: o único
+chamador de `materialize_receptor` é `redocking_dock6`, logo essa raiz só existe
+quando há um redocking DOCK6 — que é o que a execução seguinte mediu.
+
+**O caminho DOCK6 cria a quarta cópia.** O mesmo par, com a preparação de
+receptor já em cache (`structure_preparation` com `reused` no ledger), rodou em
+**310,6 s** e criou `<cache>/store`:
+
+| Raiz | Medido | Já existe em outro lugar |
+| --- | --- | --- |
+| `receptor_store` | 1 entrada, 2 objetos, 1.112.735 B | **os 2 objetos (1.112.735 B)** estão também no store do `calculation_cache` e na árvore publicada |
+| `receptor_preparation` | 1 chave, 6 arquivos, 1.516.597 B | 1.513.498 B em 4 conteúdos, como acima |
+| `calculation_cache` | 19 objetos, 2.968.047 B | 2.838.251 B em 18 de 19 conteúdos da árvore publicada |
+
+Medido por inode, os dois arquivos do receptor (783.086 B e 329.649 B,
+1.112.735 B somados) existem como **quatro inodes distintos, cada um com uma só
+ligação**: a entrada de preparação, o `receptor_store`, o store de checkpoints e
+a saída publicada. São 3,3 MB por chave de receptor onde 1,1 MB bastaria, numa
+execução de um único par.
+
+**A materialização por link rígido existe, e é transitória.** `materialize_receptor`
+entrega os arquivos em `stage/'receptor'`, dentro de um `TemporaryDirectory` que
+o `redocking_dock6` apaga ao fim da execução. Enquanto existe, custa 0 bytes —
+medido por inode na prova pela API, e é o que eliminou as 36 a 37 cópias
+idênticas que a F-06 havia medido. O que sobra em disco depois são as quatro
+cópias acima, nenhuma delas ligada às outras. A técnica para não duplicar já
+está na árvore; ela é usada justamente no lugar que não persiste.
+
+Evidência: [redock.json](redock.json) (vina) e
+[redock_dock6.json](redock_dock6.json) (DOCK6).
+
+## O maior passivo medido: `.input-cache`
+
+Essa é a raiz com mais bytes em jogo, e a medição por conteúdo responde às duas
+perguntas que faltavam:
+
+| Medida | Valor |
+| --- | --- |
+| Total na raiz | 73.375 arquivos, 153 entradas, **1.995,1 MB** |
+| Conteúdos distintos | 10.720, **439,2 MB** |
+| Repetição interna | **78,0% dos bytes** são cópias do mesmo conteúdo dentro da própria raiz |
+| Conteúdos que o catálogo já conhece | **10.609 de 10.720 (294,7 MB)**, 67,1% dos bytes distintos |
+
+Ou seja: de 1.995,1 MB, só 439,2 MB são conteúdo distinto, e dois terços desse
+conteúdo distinto o catálogo já endereça por digest. Uma materialização por link
+rígido a partir do conteúdo que já existe reduziria a raiz a uma ordem de
+grandeza menor, sem mover nenhuma chave de cache — é a mesma correção da
+materialização de receptor, aplicada ao caminho de entrada. Os 111 conteúdos
+restantes (144,6 MB) são entradas que o catálogo não conhece, e continuam
+precisando de bytes próprios.
+
+Evidência: [input_cache.json](input_cache.json).
+
+## As raízes que ainda não tinham dado dentro
+
+**`view_cache` não duplica nada.** Com o projeto pequeno replayado numa cópia e
+os dashboards abertos pelo caminho da aplicação (`benchmark_dashboards.py
+--projects small --keep`, que chama `graph_png`), a raiz nasceu com **1 entrada
+de 516.750 B**. Nenhum dos seus bytes está no catálogo (137 conteúdos) nem em
+qualquer *content store*: a visão renderizada é conteúdo derivado que não existe
+em outro lugar. Na mesma cópia, `result_index` ficou com **2 arquivos e 41,9 MB**,
+também sem interseção — índices refeitos sob demanda, não cópias.
+
+**`molecular_cache` tem layout próprio e não duplica.** Na cadeia de análise do
+especime a raiz ficou com **53.248 B**, e o `calculation_cache` que a contém com
+**81.920 B** medidos à parte dela — sem nenhum conteúdo em comum. Ela não é um
+passivo de bytes; é um segundo mecanismo de cache fazendo o trabalho que o
+`calculation_cache` faz com assinatura e registro no ledger. Essa medição também
+corrigiu o próprio script: antes da correção de aninhamento, a raiz contida era
+contada duas vezes e aparecia como 53.248 B "duplicados" de si mesmos.
+
+**`pubchem` reutiliza entre saídas quando a raiz é compartilhada, e não
+reutiliza quando não é.** Uma consulta de propriedades de dois CIDs deixa a raiz
+com **3 arquivos e 629 B**: a resposta (186 B), o índice `.subjects` e a trava
+de taxa. Uma segunda saída, com `BIOMOL_CACHE_DIR` definida, registrou `reused`
+no ledger e a raiz **não cresceu**.
+
+**Os dois fallbacks por saída custam reuso, não bytes.** Sem a variável de
+ambiente, cada saída ganha a sua própria raiz com os mesmos conteúdos:
+
+| Fallback | Raiz | Por saída | O que se perde |
+| --- | --- | --- | --- |
+| `<saída>/cache` (PubChem) | uma por saída | 3 arquivos, 629 B | uma requisição de rede por saída: duas saídas, dois `no_candidate` no ledger |
+| `<saída>/.calculation-cache` | uma por saída | 2 arquivos, 68.091 B (objeto de 10.747 B + `index.sqlite3` de 57.344 B) | o reuso: a segunda saída registrou `no_candidate` e recomputou uma unidade idêntica, com o mesmo digest `b3da26fe…` guardado nas duas raízes |
+
+O custo em bytes é desprezível; o custo real é que a unidade é recalculada e a
+requisição é refeita. Isso move o tratamento dos fallbacks de "duplicação de
+armazenamento" para "perda de reuso", que é o enunciado correto deles.
+
+Medido de passagem nesse mesmo caminho: `CalculationCache.restore` entrega o
+arquivo ao consumidor por **cópia** (inode distinto, uma ligação), enquanto
+`ContentStore.materialize` entrega por link rígido. É a mesma assimetria da
+correção 2 abaixo, vista do outro lado.
+
+Evidência: [views.json](views.json), [pubchem.json](pubchem.json) e
+[fallback.json](fallback.json).
+
+## O que o inventário conclui
+
+As dez raízes estão medidas, cada uma pelo caminho que a aplicação usa para
+criá-la. O resultado separa-as em três grupos, e é essa separação, não a
+contagem de raízes, que decide o que remover.
+
+**Raízes que não duplicam nada** (4): `view_cache` e `result_index` guardam
+conteúdo derivado que não existe em nenhum outro lugar; `project_store` é o
+endereçamento por conteúdo em si; `ligand_preparation` mediu 1 conteúdo em comum
+com um store, de 0 B. Remover qualquer uma delas custaria recomputação sem
+devolver bytes.
+
+**Raízes que duplicam conteúdo já endereçado** (3), em ordem de bytes:
+
+| Raiz | Duplicação medida | Correção |
+| --- | --- | --- |
+| `input_views` | 1.995,1 MB para 439,2 MB distintos, dos quais 294,7 MB o catálogo já conhece | materializar por link rígido a partir do conteúdo conhecido |
+| `calculation_cache` | 33,83 MB numa execução de validação, 2,84 MB numa de redocking, sempre bytes que a saída publicada também tem | publicar por link rígido quando a origem está no mesmo sistema de arquivos |
+| `receptor_preparation` + `receptor_store` | 1,1 MB por chave de receptor em quatro inodes distintos | ligar a entrada ao store pelo digest que o manifesto já grava |
+
+**Raízes cujo problema é reuso, não espaço** (3): os dois fallbacks por saída
+(`<saída>/.calculation-cache` e `<saída>/cache`) e o `molecular_cache`. Os
+fallbacks custam uma recomputação e uma requisição de rede por saída; o
+`molecular_cache` custa um layout paralelo ao que o `calculation_cache` já faz
+com assinatura e registro.
+
+### Correções em ordem de retorno
+
+As três primeiras têm a propriedade que importa: **não movem nenhuma chave de
+cache**, porque não mudam assinatura, parâmetro nem implementação de operação —
+logo não exigem alias auditado e não recalculam nada já computado.
+
+1. `input_views` materializa por link rígido o conteúdo que o catálogo já tem.
+   Medido: 1.995,1 MB caem para a ordem de 144,6 MB de bytes próprios mais os
+   links, no projeto real, sem recomputar nada. É a correção com mais bytes em
+   jogo, e de longe.
+2. O store de checkpoints publica por link rígido quando a origem está no mesmo
+   sistema de arquivos, como `ContentStore.materialize` já faz no outro sentido.
+   Medido: até 33,83 MB numa execução de validação, 28,57 MB deles numa única
+   grade do DOCK6 que existia em três cópias.
+3. A entrada de receptor liga os seus arquivos ao store, ou o referencia pelo
+   digest que o manifesto já grava. Medido: 1,1 MB por chave de receptor, com
+   `receptor_store` deixando de ser uma cópia separada.
+
+Duas decisões que **movem** chaves, e por isso são separadas: fazer os dois
+fallbacks por saída caírem numa raiz compartilhada do usuário em vez de uma
+cópia por saída, e absorver o `molecular_cache` pelo `calculation_cache`. Ambas
+exigem alias auditado em `resources/processing_compatibility.json`; sem ele,
+recalculariam o que já está calculado.
+
+Nada foi removido nem alterado por este inventário. A remoção de qualquer raiz
+acontece só a pedido explícito, e com estes números como base.

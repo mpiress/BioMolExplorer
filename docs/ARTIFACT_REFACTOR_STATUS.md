@@ -40,6 +40,12 @@ of the ADMET-AI model; cleanup application and per-block force without an
 interface entry point; the compact history form not yet the default) and the
 stage identities that PHASE-05 to PHASE-07 moved without an audited alias.
 
+Follow-up work opened from that report is tracked in its own issues. The first
+of them, #40 (redundant cache roots), has its measurement in
+[cache_roots_inventory_2026-12-05](validation/cache_roots_inventory_2026-12-05/README.md):
+the ten declared roots, each measured with data by the path that creates it, and
+what each one duplicates. Nothing was removed by that inventory.
+
 ## Semantic artifact migration (2026-11-06)
 
 The section below records the semantic artifact migration that preceded #6, as
