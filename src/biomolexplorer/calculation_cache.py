@@ -36,6 +36,12 @@ class CalculationCache:
         self.namespace = namespace
         self.reuse = os.environ.get('BIOMOL_REUSE_PREPARATIONS', '1') != '0'
         self.database = self.root / 'index.sqlite3'
+        # Every unit a caller restores and, on a miss, remembers is recorded in
+        # the job's checkpoint ledger.  A caller that records its own units
+        # (with ADR-004 components of its own) turns this off.
+        self.ledger = True
+        self._pending = {}
+        self._reused = set()
         with self.connect() as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS experiments (
@@ -125,6 +131,31 @@ class CalculationCache:
         except (TypeError,ValueError):return None
 
     def restore(self, key, targets, validate=None):
+        import time
+        restored = self._restore(key, targets, validate)
+        if not self.ledger:
+            return restored
+        if restored is not None:
+            self._pending.pop(key, None)
+            if key not in self._reused:
+                self._reused.add(key)
+                from .checkpoint_ledger import record
+                record(self.namespace, key, 'reused', subject=_subject(restored))
+        else:
+            # The last miss before the computation starts its clock; a
+            # pre-check miss followed by a locked one is one unit.
+            existed = self._pending.get(key, (None, None))[1]
+            if existed is None:
+                existed = self.reuse and self._exists(key)
+            self._pending[key] = (time.monotonic(), existed)
+        return restored
+
+    def _exists(self, key):
+        with self.connect() as db:
+            return db.execute('SELECT 1 FROM experiments WHERE namespace=? AND key=?',
+                              (self.namespace, key)).fetchone() is not None
+
+    def _restore(self, key, targets, validate=None):
         if not self.reuse:
             return None
         with self.connect() as db:
@@ -211,11 +242,45 @@ class CalculationCache:
                 if role in recipe and role not in subjects:
                     subjects[role]=(str(recipe[role]),str(recipe[role]))
             if metadata.get('subject'):subjects['subject']=(str(metadata['subject']),None)
+            unit=_unit(metadata)
+            if unit:subjects['unit']=(unit,None)
             for role,(identifier,digest) in subjects.items():
                 db.execute('INSERT INTO subjects VALUES (?,?,?,?,?)',(self.namespace,key,role,identifier,digest))
             for role, digest, size in entries:
                 db.execute('INSERT OR IGNORE INTO objects VALUES (?,?)', (digest, size))
                 db.execute('INSERT INTO artifacts VALUES (?,?,?,?)', (self.namespace, key, role, digest))
+        pending=self._pending.pop(key,None) if self.ledger else None
+        if pending is not None:
+            import time
+            from .checkpoint_ledger import record
+            reason,changes=self._why(key,metadata,existed=pending[1])
+            record(self.namespace,key,'recomputed',reason=reason,seconds=time.monotonic()-pending[0],
+                   difference=changes,subject=_subject(metadata))
+
+    def _why(self,key,metadata,*,existed):
+        """Why ``key`` was computed, once its metadata is known.
+
+        Another entry of the same unit (compound, receptor, step, pair) under
+        another key is a changed signature; the recipes, or the ADR-004
+        components, say how when both entries recorded them.  Entries written
+        before units were recorded are never matched, so they explain nothing
+        rather than something wrong.
+        """
+        if not self.reuse:return 'reuse_disabled',None
+        if existed:return 'content_changed',None
+        unit=_unit(metadata)
+        if not unit:return 'no_candidate',None
+        with self.connect() as db:
+            row=db.execute('''SELECT e.metadata FROM subjects s JOIN experiments e
+                ON e.namespace=s.namespace AND e.key=s.experiment_key
+                WHERE s.namespace=? AND s.role='unit' AND s.identifier=? AND s.experiment_key<>? LIMIT 1''',
+                (self.namespace,unit,key)).fetchone()
+        if row is None:return 'no_candidate',None
+        try:
+            other=json.loads(row[0])
+        except (TypeError,ValueError):
+            return 'signature_changed',None
+        return 'signature_changed',_recipe_difference(other,metadata)
 
     def explain(self, key, components, subject, *, detail=True):
         """Why ``key`` has no usable entry, in the terms of ADR-004.
@@ -242,3 +307,38 @@ class CalculationCache:
             other=None
         if not isinstance(other,dict):return 'no_candidate',None
         return 'signature_changed',(difference(other,components) if detail else None)
+
+
+def _unit(metadata):
+    """What a checkpoint is a computation of, apart from how: its identity.
+
+    Built from the fields callers already record (compound, receptor, step,
+    pair, component, subject); ``None`` when there are none.
+    """
+    if not isinstance(metadata,dict):return None
+    record=metadata.get('record')
+    unit=dict(compound=metadata.get('compound_identifier') or metadata.get('compound'),
+              receptor=metadata.get('receptor_identifier'),step=metadata.get('step'),
+              component=metadata.get('component'),kind=metadata.get('kind'),subject=metadata.get('subject'),
+              pair='|'.join(map(str,record[:4])) if isinstance(record,(list,tuple)) else None)
+    unit={name:str(value) for name,value in unit.items() if value not in (None,'')}
+    return json.dumps(unit,sort_keys=True) if unit else None
+
+
+def _subject(metadata):
+    if not isinstance(metadata,dict):return None
+    record=metadata.get('record')
+    return (metadata.get('compound_identifier') or metadata.get('compound') or metadata.get('subject')
+            or ('|'.join(map(str,record[:4])) if isinstance(record,(list,tuple)) else None)
+            or metadata.get('component') or metadata.get('kind'))
+
+
+def _recipe_difference(available,requested):
+    """The fields that differ between two entries' components or recipes."""
+    from .cache_signature import difference
+    if isinstance(available.get('components'),dict) and isinstance(requested.get('components'),dict):
+        return difference(available['components'],requested['components'])
+    first,second=available.get('recipe'),requested.get('recipe')
+    if not (isinstance(first,dict) and isinstance(second,dict)):return None
+    return [{'component':'recipe','field':name,'available':first.get(name),'requested':second.get(name)}
+            for name in sorted(set(first)|set(second)) if first.get(name)!=second.get(name)]

@@ -171,7 +171,8 @@ on the first open — index work, never scientific work.
 | One dimension per refusal | `test_receptor_reuse.ReceptorCompatibilityTests`, one test per dimension |
 | The reason for a refused reuse | `test_reuse_decisions`, including the case F-11 counted |
 | CHR and ACR | `test_reuse_decisions.MetricTests` |
-| Stage key unchanged; components, difference and decision; ledger, CHR and ACR per module; fingerprint and ADMET migration | `test_module_signatures` |
+| Stage key unchanged; components, difference and decision; ledger, CHR and ACR per module; fingerprint and ADMET migration; ligand, structure and receptor preparation | `test_module_signatures` |
+| Audited processing identities | `test_processing_identity` |
 | Scientific validation | `docs/validation/phase_03_receptor_reuse_2026-11-28/README.md`, with real engines |
 
 ## PHASE-08 integration
@@ -206,17 +207,54 @@ stage metrics. The avoided time is estimated from the median of the units that
 computed in the same job; a module whose every unit was reused reports it as
 unknown.
 
-**Modules migrated in this PR.**
+**Migrated modules.**
 
 | Module | Signed key | Earlier entries |
 | --- | --- | --- |
 | Fingerprints (`molecular_cache`) | `fingerprint`: `kind`, `radius`, `bits`; input: SHA-256 of the canonical SMILES; RDKit; digest of the worker and of the parser | Table `entries`, read, verified by SHA-256 and copied into `signed`; never written |
 | ADMET descriptors (`admet_descriptors`) | `admet_descriptors`: alert catalogs, legacy profile; input: SHA-256 of the SMILES; RDKit; digest of the evaluator and of `calculate` | Key of the earlier recipe recomputed for the wrapper of each release that wrote it (`LEGACY_WRAPPERS`) and copied under the signature |
 | Similarity and graphs | Stage components | No unit cache |
+| Ligand preparation (`ligand_cache`) | Key unchanged; `ligand_preparation` components: options, pH, engines; code and structure (SMILES or pose digest); Chimera and Open Babel, one digest each; the eight adapter files | Entries without components are still reused; reuse records the subject in the index |
+| Redocking structure preparation (`structure_cache`) | Keys unchanged; `structure_receptor_preparation` and `structure_ligand_preparation` | Entries without components are still reused |
+| Vina, DOCK6 (compounds and site), charges, minimization, MD support (`calculation_cache`) | Keys unchanged; the unit (compound, receptor, step, pair) and the recipe recorded with the entry | Earlier entries are still reused; they have no unit recorded, so they explain no miss |
+| Receptor preparation (`preparation_cache`) | `receptor_key` unchanged; `receptor_preparation`: receptor, cofactors, pH; source and chain; tools; implementation, protocol and templates | Same |
 
 The earlier ADMET recipe used the digest of the whole wrapper file, so any edit
 to it discarded every entry. The digest is now that of the calculation
 function, and an edit unrelated to the calculation invalidates nothing.
+
+The preparation caches keep their keys: the components read the same request,
+as the mapping above prescribes. A file-based cache cannot tell whether the
+same compound or receptor was prepared under other settings, so
+`checkpoint_ledger.SubjectIndex` keeps, per subject, the components of its
+latest entry in `<root>/.subjects`. The index is derived and disposable: losing
+it only turns `signature_changed` into `no_candidate`. Receptors are prepared
+together in one Chimera session, so the time of one is not measured and the
+avoided time is reported as unknown.
+
+Vina, DOCK6, charges, minimizations and MD support all go through
+`CalculationCache.restore` and `remember`, and the files that build their keys
+(`vina_batch.py`, `vina_session.py`, `dock6_cache.py`, `caad/docking.py`) enter
+those keys as direct digests. So the recording lives in `CalculationCache`
+itself: the last miss before the computation starts the clock, and `remember`
+records the unit. The reason is decided once the metadata is known: another
+entry of the same unit under another key is `signature_changed`, with the
+difference between the recipes (or the components) when both recorded them.
+DOCK6 records no recipe, so its difference stays empty instead of being
+guessed. A cache that records its own units turns this recording off
+(`structure_cache`). Consensus and pose validation have no unit cache; the
+stage components cover them.
+
+**Processing identities.** Stage keys carry `operation_digest` and
+`implementation_digest`, and the ligand-preparation key carries a digest per
+adapter file. Any edit to those files moves these identities, and every earlier
+result stops being reused even when the science does not change. The
+platform's answer is an audited alias in `resources/processing_compatibility.json`.
+PHASE-08 found that PHASE-05 to 07 moved these identities without one; the
+PHASE-08 changes got theirs (`audit_2026_12_04_phase_08_signatures`, to the
+PHASE-07 values), and `test_processing_identity` now compares the identities
+with a reviewed snapshot, including the files other keys hash directly, with no
+alias.
 
 ## Deviations from the reference specification
 

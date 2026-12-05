@@ -172,7 +172,8 @@ na primeira abertura — trabalho de índice, nunca de ciência.
 | Uma dimensão por recusa | `test_receptor_reuse.ReceptorCompatibilityTests`, um teste por dimensão |
 | Motivo de uma recusa de reuso | `test_reuse_decisions`, incluindo o caso que F-11 contava |
 | CHR e ACR | `test_reuse_decisions.MetricTests` |
-| Chave de etapa inalterada; componentes, diferença e decisão; ledger, CHR e ACR por módulo; migração de impressões digitais e ADMET | `test_module_signatures` |
+| Chave de etapa inalterada; componentes, diferença e decisão; ledger, CHR e ACR por módulo; migração de impressões digitais e ADMET; preparo de ligantes, estruturas e receptores | `test_module_signatures` |
+| Identidades de processamento auditadas | `test_processing_identity` |
 | Validação científica | `docs/validation/phase_03_receptor_reuse_2026-11-28/README.md`, com motores reais |
 
 ## Integração da PHASE-08
@@ -207,18 +208,56 @@ métricas de etapa. O tempo evitado é estimado pela mediana das unidades que
 calcularam no mesmo job; um módulo em que tudo foi reusado o declara
 desconhecido.
 
-**Módulos migrados neste PR.**
+**Módulos migrados.**
 
 | Módulo | Chave assinada | Entradas anteriores |
 | --- | --- | --- |
 | Impressões digitais (`molecular_cache`) | `fingerprint`: `kind`, `radius`, `bits`; entrada: SHA-256 do SMILES canônico; RDKit; digest do worker e do parser | Tabela `entries`, lida, verificada pelo SHA-256 e copiada para `signed`; nunca escrita |
 | Descritores ADMET (`admet_descriptors`) | `admet_descriptors`: catálogos de alertas, perfil legado; entrada: SHA-256 do SMILES; RDKit; digest do avaliador e de `calculate` | Chave da receita anterior recalculada para o wrapper de cada versão que a gravou (`LEGACY_WRAPPERS`) e copiada sob a assinatura |
 | Similaridade e grafos | Componentes da etapa | Não têm cache de unidade |
+| Preparo de ligantes (`ligand_cache`) | Chave inalterada; componentes `ligand_preparation`: opções, pH, motores; código e estrutura (SMILES ou digest da pose); Chimera e Open Babel, um digest cada; os oito arquivos do adaptador | Entradas sem componentes continuam reusadas; o reuso registra o sujeito no índice |
+| Preparo de estruturas do redocking (`structure_cache`) | Chaves inalteradas; `structure_receptor_preparation` e `structure_ligand_preparation` | Entradas sem componentes continuam reusadas |
+| Vina, DOCK6 (compostos e sítio), cargas, minimização, suporte de MD (`calculation_cache`) | Chaves inalteradas; a unidade (composto, receptor, etapa, par) e a receita gravadas na entrada | Entradas anteriores continuam reusadas; não têm unidade gravada, então não explicam uma falha |
+| Preparo de receptores (`preparation_cache`) | `receptor_key` inalterada; `receptor_preparation`: receptor, cofatores, pH; fonte e cadeia; ferramentas; implementação, protocolo e templates | Idem |
 
 A receita anterior do ADMET usava o digest do arquivo inteiro do wrapper, de
 modo que qualquer edição dele descartava todas as entradas. O digest agora é
 o da função de cálculo, e uma edição sem relação com o cálculo não invalida
 nada.
+
+Nos caches de preparo as chaves não mudam: os componentes são a leitura da
+mesma requisição, como prevê o mapeamento acima. Os caches de arquivos não
+sabem dizer se o mesmo composto ou receptor foi preparado com outras
+configurações; `checkpoint_ledger.SubjectIndex` guarda, por sujeito, os
+componentes da última entrada em `<raiz>/.subjects`. O índice é derivado e
+descartável: perdê-lo só transforma `signature_changed` em `no_candidate`.
+Os receptores são preparados juntos numa sessão do Chimera; o tempo de um não
+é medido, e o tempo evitado é declarado desconhecido.
+
+Vina, DOCK6, cargas, minimizações e o suporte de MD passam todos por
+`CalculationCache.restore` e `remember`, e os arquivos que montam as suas
+chaves (`vina_batch.py`, `vina_session.py`, `dock6_cache.py`,
+`caad/docking.py`) entram nelas como digest direto. Por isso o registro mora no
+próprio `CalculationCache`: a última falha antes do cálculo inicia o relógio,
+e `remember` registra a unidade. O motivo é decidido quando os metadados são
+conhecidos: outra entrada da mesma unidade sob outra chave é
+`signature_changed`, com a diferença das receitas (ou dos componentes) quando
+ambas as gravaram; o DOCK6 não grava receita, e a diferença fica vazia em vez
+de adivinhada. Um cache que registra as próprias unidades desliga esse
+registro (`structure_cache`). Consenso e validação de poses não têm cache de
+unidade; os componentes da etapa os cobrem.
+
+**Identidades de processamento.** As chaves de etapa carregam
+`operation_digest` e `implementation_digest`, e a chave de preparo de ligante
+carrega o digest de cada arquivo do adaptador. Qualquer edição nesses arquivos
+move essas identidades, e todo resultado anterior deixa de ser reusado, mesmo
+que a ciência não mude. A resposta da plataforma é um alias auditado em
+`resources/processing_compatibility.json`. A PHASE-08 descobriu que as
+PHASE-05 a 07 moveram essas identidades sem alias; as mudanças da PHASE-08
+receberam o seu (`audit_2026_12_04_phase_08_signatures`, para os valores da
+PHASE-07), e `test_processing_identity` passa a comparar as identidades com
+um instantâneo revisado, incluindo os arquivos que outras chaves leem
+diretamente, sem alias.
 
 ## Desvios da especificação de referência
 

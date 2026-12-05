@@ -14,6 +14,13 @@ from uuid import uuid4
 from .stage_cache import file_digest
 from .redocking_config import DEFAULTS
 
+LEDGER='receptor_preparation'
+# ``receptor_key`` notes the components of each key it computes, and the
+# subject, so ``restore`` and ``publish`` can record the unit and explain a
+# miss without a change to their callers' signatures.  Process-local.
+_described={}
+_pending={}
+
 
 def receptor_key(source,record,options,ph):
     import ast
@@ -32,7 +39,38 @@ def receptor_key(source,record,options,ph):
     payload=dict(schema=1,source=file_digest(source),chain=str(record[3]),
         receptor=dict(DEFAULTS,**options.get('receptor',{})),cofactors=sorted(set(options.get('cofactors',[]))),
         ph=ph,templates=templates,tools=tools,implementation=file_digest(chimera_preparation.__file__),protocol=protocol.hexdigest())
-    return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
+    key=hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
+    _described[key]=(payload_components(payload,code=str(record[0])),f'{record[0]}_{record[3]}')
+    return key
+
+
+def payload_components(payload,code=None):
+    """The ADR-004 reading of a ``receptor_key`` payload.
+
+    The key is not rebuilt from these: ADR-004 maps the existing signature,
+    so no published receptor is invalidated.  ``code`` only names the
+    structure in a difference; the key identifies it by ``source``.
+    """
+    from .cache_signature import components
+    inputs=dict(source=payload['source'],chain=payload['chain'])
+    if code is not None:inputs['code']=code
+    return components(operation='receptor_preparation',
+        parameters=dict(receptor=payload['receptor'],cofactors=payload['cofactors'],ph=payload['ph']),
+        inputs=inputs,tools=payload['tools'],
+        implementation=dict(implementation=payload['implementation'],protocol=payload['protocol'],
+                            **{'template:'+name:digest for name,digest in payload['templates'].items()}),
+        schema_version=payload['schema'])
+
+
+def _record(key,outcome,**details):
+    from .checkpoint_ledger import record
+    described=_described.get(key)
+    record(LEDGER,key,outcome,subject=described[1] if described else None,**details)
+
+
+def _index(base):
+    from .checkpoint_ledger import SubjectIndex
+    return SubjectIndex(base)
 
 
 def tool_manifest(search_path=None):
@@ -122,6 +160,19 @@ def entry_descriptor(key):
 def restore(key,prepared,prefix):
     base=root()
     if base is None:return False
+    restored=_restore(base,key,prepared,prefix)
+    described=_described.get(key)
+    if restored:
+        _record(key,'reused')
+        if described:_index(base).remember(described[1],described[0])
+    elif key not in _pending:
+        reason,changes=(_index(base).explain(described[0],described[1],exists=(base/key).exists())
+                        if described else ('no_candidate',None))
+        _pending[key]=(reason,changes)
+    return restored
+
+
+def _restore(base,key,prepared,prefix):
     entry=base/key;prepared=Path(prepared)
     try:
         manifest=json.loads((entry/'manifest.json').read_text())
@@ -167,6 +218,13 @@ def publish(key,prepared,prefix,descriptor=None):
         try:work.rename(target)
         except OSError:
             if not restore_valid(target):raise
+    described=_described.get(key)
+    if described:_index(base).remember(described[1],described[0])
+    pending=_pending.pop(key,None)
+    if pending is not None:
+        # Receptors are prepared together in one Chimera session, so the
+        # time of one is not measured; its avoided time is reported unknown.
+        _record(key,'recomputed',reason=pending[0],difference=pending[1])
 
 
 def restore_valid(entry):
