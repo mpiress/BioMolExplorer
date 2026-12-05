@@ -552,3 +552,128 @@ class DynamicsCheckpointTests(unittest.TestCase):
 def _digest_of(value):
     from wrappers.dynamics import _digest
     return _digest(value)
+
+
+class PubChemCheckpointTests(unittest.TestCase):
+    """A cached PubChem response is a retrieval checkpoint: one record per request."""
+    def setUp(self):
+        self.folder=tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
+        self.root=Path(self.folder.name);self.ledger=self.root/'checkpoints.jsonl'
+        environment=patch.dict(os.environ,{checkpoint_ledger.ENV:str(self.ledger),
+                                           'BIOMOL_CACHE_DIR':str(self.root/'cache')})
+        environment.start();self.addCleanup(environment.stop)
+        slot=patch('crawlers.pubchem.wait_for_slot')
+        slot.start();self.addCleanup(slot.stop)
+        self.calls=[]
+
+    def crawler(self,threshold=75):
+        from unittest.mock import Mock
+        from crawlers.pubchem import PubChemSimilarMols
+        crawler=PubChemSimilarMols(self.root/'out',threshold=threshold)
+        crawler.session=Mock()
+        def post(url,data,params,timeout):
+            self.calls.append((url,dict(data)))
+            if '/fastsimilarity_2d/' in url:result={'IdentifierList':{'CID':[7]}}
+            elif '/smiles/cids/' in url:result={'IdentifierList':{'CID':[1]}}
+            else:result={'PropertyTable':{'Properties':[{'CID':int(cid),'SMILES':'CCC','MolecularWeight':'44',
+                        'InChIKey':'key'+cid} for cid in str(data['cid']).split(',')]}}
+            response=Mock(status_code=200);response.json.return_value=result
+            return response
+        crawler.session.post.side_effect=post
+        return crawler
+
+    def references(self):
+        import pandas as pd
+        return pd.DataFrame([{'molecule_chembl_id':'CHEMBL1','canonical_smiles':'CCO'},
+                             {'molecule_chembl_id':'CHEMBL2','canonical_smiles':'CCN'}])
+
+    def decisions(self):
+        entries=[entry for entry in ledger(self.ledger) if entry['namespace']=='pubchem']
+        self.ledger.unlink(missing_ok=True)
+        return entries
+
+    def test_each_response_is_recorded_and_a_changed_threshold_is_explained(self):
+        self.crawler().search(self.references())
+        first=self.decisions()
+        self.assertEqual(sorted((e['outcome'],e['reason']) for e in first),[('recomputed','no_candidate')]*5)
+        self.assertTrue(all(e['seconds'] is not None for e in first))
+        self.assertEqual({e['subject'] for e in first},
+            {'smiles/cids smiles:CCO','smiles/cids smiles:CCN',
+             'fastsimilarity_2d/smiles/cids smiles:CCO','fastsimilarity_2d/smiles/cids smiles:CCN',
+             'cid/property/* cids:'+hashlib.sha256(b'7').hexdigest()[:16]})
+        self.crawler().search(self.references())
+        self.assertEqual(sorted((e['outcome'],e['reason']) for e in self.decisions()),[('reused','reused')]*5)
+        self.assertEqual(len(self.calls),5)
+        self.crawler(threshold=90).search(self.references())
+        changed=self.decisions()
+        self.assertEqual(sorted((e['outcome'],e['reason']) for e in changed),
+                         [('recomputed','signature_changed')]*2+[('reused','reused')]*3)
+        difference=[e['difference'] for e in changed if e['outcome']=='recomputed'][0]
+        self.assertEqual([(d['component'],d['field'],d['available'],d['requested']) for d in difference],
+                         [('parameters','Threshold',75,90)])
+
+    def test_an_unreadable_response_is_a_miss_and_says_so(self):
+        crawler=self.crawler()
+        crawler._request('smiles/cids/JSON',{'smiles':'CCO'});self.decisions()
+        cached,=sorted(crawler.cache_path.glob('*.json'))
+        cached.write_text('{truncated')
+        self.assertEqual(crawler._request('smiles/cids/JSON',{'smiles':'CCO'}),{'IdentifierList':{'CID':[1]}})
+        self.assertEqual([(e['outcome'],e['reason']) for e in self.decisions()],[('recomputed','content_changed')])
+
+    def test_an_incomplete_property_response_of_an_earlier_release_is_replaced(self):
+        crawler=self.crawler()
+        endpoint='cid/property/SMILES,InChIKey/JSON'
+        # An earlier release could write a response missing a CID; a run that
+        # found one could only fail, every time, with no way to replace it.
+        from biomolexplorer.storage import write_json
+        key=hashlib.sha256(json.dumps([endpoint,{'cid':'7,8'},None],sort_keys=True).encode()).hexdigest()
+        write_json({'PropertyTable':{'Properties':[{'CID':7,'SMILES':'CCC'}]}},crawler.cache_path/(key+'.json'))
+        result=crawler._request(endpoint,{'cid':'7,8'})
+        self.assertEqual({p['CID'] for p in result['PropertyTable']['Properties']},{7,8})
+        self.assertEqual([(e['outcome'],e['reason']) for e in self.decisions()],[('recomputed','content_changed')])
+
+    def test_the_components_read_the_question_asked(self):
+        from crawlers.pubchem import SERVICE,request_components
+        components,subject=request_components('cid/property/InChIKey,SMILES/JSON',{'cid':'9,8'})
+        self.assertEqual(components['operation'],'pubchem:cid/property/*')
+        self.assertEqual(components['parameters'],{'properties':['InChIKey','SMILES']})
+        self.assertEqual(components['inputs'],{'cid_count':2,'cids':'sha256:'+hashlib.sha256(b'9,8').hexdigest()})
+        self.assertEqual(components['tools'],{'service':SERVICE})
+        self.assertIsNone(components['implementation'])
+        self.assertEqual(subject,'cid/property/* cids:'+hashlib.sha256(b'9,8').hexdigest()[:16])
+        components,subject=request_components('fastsimilarity_2d/smiles/cids/JSON',{'smiles':'CCO'},
+                                              {'Threshold':75,'MaxRecords':1000})
+        self.assertEqual(components['operation'],'pubchem:fastsimilarity_2d/smiles/cids')
+        self.assertEqual(components['parameters'],{'Threshold':75,'MaxRecords':1000})
+        self.assertEqual((components['inputs'],subject),
+                         ({'smiles':'CCO'},'fastsimilarity_2d/smiles/cids smiles:CCO'))
+
+
+CCD='data_LIG\nloop_\n_chem_comp_atom.comp_id\n_chem_comp_atom.atom_id\n_chem_comp_atom.type_symbol\nLIG C1 C\n'
+
+
+class ChemicalComponentCheckpointTests(unittest.TestCase):
+    """A retained wwPDB definition is a download this run avoided."""
+    def setUp(self):
+        self.folder=tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
+        self.root=Path(self.folder.name);self.ledger=self.root/'checkpoints.jsonl'
+        environment=patch.dict(os.environ,{checkpoint_ledger.ENV:str(self.ledger)})
+        environment.start();self.addCleanup(environment.stop)
+        os.environ.pop('BIOMOL_CCD_PATH',None)
+
+    def decisions(self):
+        entries=[entry for entry in ledger(self.ledger) if entry['namespace']=='chemical-components']
+        self.ledger.unlink(missing_ok=True)
+        return entries
+
+    def test_the_definition_is_downloaded_once_and_then_reused(self):
+        from unittest.mock import Mock
+        from biomolexplorer.structure_selection import component_path
+        response=Mock(status_code=200,text=CCD)
+        with patch('requests.get',return_value=response) as get:
+            first=component_path('LIG',self.root,{})
+            self.assertEqual([(e['outcome'],e['reason'],e['subject']) for e in self.decisions()],
+                             [('recomputed','no_candidate','LIG')])
+            self.assertEqual(component_path('LIG',self.root,{}),first)
+            self.assertEqual([(e['outcome'],e['subject']) for e in self.decisions()],[('reused','LIG')])
+            self.assertEqual(get.call_count,1)

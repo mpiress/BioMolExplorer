@@ -16,10 +16,53 @@ from rdkit import Chem
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from biomolexplorer.compound_properties import COMMON_COLUMNS,compound_properties
+from biomolexplorer.checkpoint_ledger import SubjectIndex,record
+
+SERVICE = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug'
+LEDGER = 'pubchem'
+PROPERTY = 'cid/property/'
+
+
+def request_components(endpoint, data, params=None):
+    """The ADR-004 reading of one PubChem request, and the subject it is of.
+
+    A cached response is the service's answer to a question, so the question
+    identifies it: the endpoint, the parameters of the query and the identifier
+    it asks about.  The code that reads the answer is not part of the answer,
+    which is why ``tools`` names the service alone and ``implementation`` is
+    empty; the cache key, which this maps and does not rewrite, does not carry
+    them either.  A list of CIDs is kept by digest and by count, so a
+    difference stays readable.
+
+    The subject is one kind of question about one identifier, because the same
+    molecule is asked two different things (its CIDs, then its similars); a
+    changed threshold is then a changed signature of the similarity question,
+    not of the molecule.
+    """
+    from biomolexplorer.cache_signature import components
+    data = dict(data or {})
+    parameters = dict(params or {})
+    operation = endpoint[:-len('/JSON')] if endpoint.endswith('/JSON') else endpoint
+    if operation.startswith(PROPERTY):
+        parameters['properties'] = sorted(operation[len(PROPERTY):].split(','))
+        operation = PROPERTY + '*'
+    inputs = {}
+    identifier = None
+    if data.get('cid'):
+        cids = [value for value in str(data.pop('cid')).split(',') if value]
+        digest = hashlib.sha256(','.join(cids).encode()).hexdigest()
+        inputs.update(cid_count=len(cids), cids='sha256:' + digest)
+        identifier = 'cids:' + digest[:16]
+    for name, value in sorted(data.items()):
+        inputs[name] = value
+        if identifier is None:
+            identifier = name + ':' + str(value)
+    return components(operation='pubchem:' + operation, parameters=parameters, inputs=inputs,
+                      tools={'service': SERVICE}, schema_version=1), operation + ' ' + str(identifier)
 
 
 class PubChemSimilarMols:
-    BASE_URL = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug'
+    BASE_URL = SERVICE
     COLUMNS = list(dict.fromkeys(['molecule_chembl_id', 'canonical_smiles', 'molecule_properties',
                'source', 'PubChem_CID', 'InChIKey', 'Molecular_Formula',
                'Molecular_Weight', 'PubChem_Threshold_Percent','InChI','Title','IUPACName','XLogP',
@@ -37,6 +80,9 @@ class PubChemSimilarMols:
         self.output_path.mkdir(parents=True, exist_ok=True)
         self.cache_path.mkdir(parents=True, exist_ok=True)
         self.threshold, self.max_records = threshold, max_records
+        # The response cache is a directory of files, so what each subject was
+        # last asked is kept beside it, to explain the next miss (ADR-004).
+        self.index = SubjectIndex(self.cache_path)
         self.logger = logging.getLogger(__name__)
         self.session = requests.Session()
         retry = Retry(total=2, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504],
@@ -45,11 +91,41 @@ class PubChemSimilarMols:
         self.session.headers['User-Agent'] = 'BioMolExplorer PubChem retrieval'
         self.last_request = 0
 
+    @staticmethod
+    def _complete(endpoint, data, result):
+        """A property response must carry every CID that was asked for."""
+        if not endpoint.startswith(PROPERTY):
+            return True
+        expected = set(map(int, str(data['cid']).split(',')))
+        returned = {p.get('CID') for p in result.get('PropertyTable', {}).get('Properties', [])}
+        return expected == returned
+
+    def _cached(self, endpoint, data, path):
+        """A cached response, when there is one and it is readable and complete.
+
+        An unreadable or incomplete file is a miss, not a failure: an earlier
+        release could write a truncated property response, and a run that found
+        one could only fail, every time, with no way to replace it.
+        """
+        if not path.is_file():
+            return None
+        try:
+            result = json.loads(path.read_text())
+        except (OSError, ValueError):
+            return None
+        return result if self._complete(endpoint, data, result) else None
+
     def _request(self, endpoint, data, params=None):
         key = hashlib.sha256(json.dumps([endpoint, data, params], sort_keys=True).encode()).hexdigest()
         path = self.cache_path / (key + '.json')
-        if path.exists():
-            return json.loads(path.read_text())
+        components, subject = request_components(endpoint, data, params)
+        cached = self._cached(endpoint, data, path)
+        if cached is not None:
+            self.index.remember(subject, components)
+            record(LEDGER, key, 'reused', subject=subject)
+            return cached
+        reason, difference = self.index.explain(components, subject, exists=path.is_file())
+        started = time.monotonic()
         wait_for_slot(self.cache_path / '.request-rate.lock')
         try:
             response = self.session.post(f'{self.BASE_URL}/compound/{endpoint}',
@@ -59,12 +135,12 @@ class PubChemSimilarMols:
             else:
                 response.raise_for_status()
                 result = response.json()
-            if endpoint.startswith('cid/property/'):
-                expected = set(map(int, data['cid'].split(',')))
-                returned = {p['CID'] for p in result.get('PropertyTable', {}).get('Properties', [])}
-                if expected != returned:
-                    raise RuntimeError('Incomplete PubChem property response; response was not cached')
+            if not self._complete(endpoint, data, result):
+                raise RuntimeError('Incomplete PubChem property response; response was not cached')
             write_json(result, path)
+            self.index.remember(subject, components)
+            record(LEDGER, key, 'recomputed', reason=reason, seconds=time.monotonic() - started,
+                   difference=difference, subject=subject)
             return result
         except requests.RequestException as exc:
             response = getattr(exc, 'response', None)
