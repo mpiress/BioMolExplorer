@@ -217,6 +217,7 @@ desconhecido.
 | Similaridade e grafos | Componentes da etapa | Não têm cache de unidade |
 | Preparo de ligantes (`ligand_cache`) | Chave inalterada; componentes `ligand_preparation`: opções, pH, motores; código e estrutura (SMILES ou digest da pose); Chimera e Open Babel, um digest cada; os oito arquivos do adaptador | Entradas sem componentes continuam reusadas; o reuso registra o sujeito no índice |
 | Preparo de estruturas do redocking (`structure_cache`) | Chaves inalteradas; `structure_receptor_preparation` e `structure_ligand_preparation` | Entradas sem componentes continuam reusadas |
+| Vina, DOCK6 (compostos e sítio), cargas, minimização, suporte de MD (`calculation_cache`) | Chaves inalteradas; a unidade (composto, receptor, etapa, par) e a receita gravadas na entrada | Entradas anteriores continuam reusadas; não têm unidade gravada, então não explicam uma falha |
 | Preparo de receptores (`preparation_cache`) | `receptor_key` inalterada; `receptor_preparation`: receptor, cofatores, pH; fonte e cadeia; ferramentas; implementação, protocolo e templates | Idem |
 
 A receita anterior do ADMET usava o digest do arquivo inteiro do wrapper, de
@@ -232,6 +233,19 @@ componentes da última entrada em `<raiz>/.subjects`. O índice é derivado e
 descartável: perdê-lo só transforma `signature_changed` em `no_candidate`.
 Os receptores são preparados juntos numa sessão do Chimera; o tempo de um não
 é medido, e o tempo evitado é declarado desconhecido.
+
+Vina, DOCK6, cargas, minimizações e o suporte de MD passam todos por
+`CalculationCache.restore` e `remember`, e os arquivos que montam as suas
+chaves (`vina_batch.py`, `vina_session.py`, `dock6_cache.py`,
+`caad/docking.py`) entram nelas como digest direto. Por isso o registro mora no
+próprio `CalculationCache`: a última falha antes do cálculo inicia o relógio,
+e `remember` registra a unidade. O motivo é decidido quando os metadados são
+conhecidos: outra entrada da mesma unidade sob outra chave é
+`signature_changed`, com a diferença das receitas (ou dos componentes) quando
+ambas as gravaram; o DOCK6 não grava receita, e a diferença fica vazia em vez
+de adivinhada. Um cache que registra as próprias unidades desliga esse
+registro (`structure_cache`). Consenso e validação de poses não têm cache de
+unidade; os componentes da etapa os cobrem.
 
 **Identidades de processamento.** As chaves de etapa carregam
 `operation_digest` e `implementation_digest`, e a chave de preparo de ligante

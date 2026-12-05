@@ -380,3 +380,99 @@ class StructurePreparationCheckpointTests(unittest.TestCase):
         self.assertEqual([(d['component'],d['field']) for d in entries[4]['difference']],[('parameters','ph')])
         # The reference ligand's key includes the receptor key: that is the input that changed.
         self.assertEqual([(d['component'],d['field']) for d in entries[5]['difference']],[('inputs','receptor')])
+
+
+class CalculationCheckpointTests(unittest.TestCase):
+    """Vina, DOCK6, MD and charges go through ``CalculationCache``: one recording for all."""
+    def setUp(self):
+        self.folder=tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
+        self.root=Path(self.folder.name);self.ledger=self.root/'checkpoints.jsonl'
+        environment=patch.dict(os.environ,{checkpoint_ledger.ENV:str(self.ledger),'BIOMOL_REUSE_PREPARATIONS':'1'})
+        environment.start();self.addCleanup(environment.stop)
+        os.environ.pop('BIOMOL_PREPARATION_CACHE',None)
+        self.output=self.root/'pose.pdbqt'
+
+    def cache(self):
+        from biomolexplorer.calculation_cache import CalculationCache
+        return CalculationCache('vina',self.root)
+
+    def dock(self,cache,recipe,compound='CHEMBL1'):
+        from biomolexplorer.calculation_cache import identity
+        key=identity(recipe)
+        # The pre-check miss and the locked miss of one unit are one decision.
+        if cache.restore(key,{'pose':self.output}) is None and cache.restore(key,{'pose':self.output}) is None:
+            self.output.write_text('pose of '+json.dumps(recipe))
+            cache.remember(key,{'pose':self.output},dict(recipe=recipe,compound_identifier=compound,receptor_identifier='1ABC_A'))
+        return key
+
+    def decisions(self):
+        entries=ledger(self.ledger);self.ledger.unlink(missing_ok=True)
+        return entries
+
+    def test_reuse_and_a_changed_option_are_recorded_and_explained(self):
+        recipe=dict(exhaustiveness=8,ligand='sha-ligand',receptor='sha-receptor')
+        self.dock(self.cache(),recipe)
+        self.assertEqual([(e['namespace'],e['outcome'],e['reason'],e['subject']) for e in self.decisions()],
+                         [('vina','recomputed','no_candidate','CHEMBL1')])
+        self.dock(self.cache(),recipe)
+        self.assertEqual([(e['outcome'],e['reason']) for e in self.decisions()],[('reused','reused')])
+        self.dock(self.cache(),dict(recipe,exhaustiveness=16))
+        entry,=self.decisions()
+        self.assertEqual((entry['outcome'],entry['reason']),('recomputed','signature_changed'))
+        self.assertEqual(entry['difference'],[{'component':'recipe','field':'exhaustiveness','available':8,'requested':16}])
+        # Another compound is another unit, not a changed signature.
+        self.dock(self.cache(),dict(recipe,ligand='other'),compound='CHEMBL2')
+        self.assertEqual([e['reason'] for e in self.decisions()],['no_candidate'])
+
+    def test_a_damaged_object_and_disabled_reuse_say_so(self):
+        recipe=dict(exhaustiveness=8)
+        cache=self.cache();key=self.dock(cache,recipe);self.decisions()
+        with cache.connect() as db:digest=db.execute('SELECT sha256 FROM artifacts WHERE experiment_key=?',(key,)).fetchone()[0]
+        path=cache.object_path(digest);path.chmod(0o644);path.write_text('damaged')
+        self.dock(self.cache(),recipe)
+        self.assertEqual([e['reason'] for e in self.decisions()],['content_changed'])
+        with patch.dict(os.environ,{'BIOMOL_REUSE_PREPARATIONS':'0'}):self.dock(self.cache(),recipe)
+        self.assertEqual([e['reason'] for e in self.decisions()],['reuse_disabled'])
+
+    def test_a_cache_that_records_its_own_units_is_not_recorded_twice(self):
+        cache=self.cache();cache.ledger=False
+        self.dock(cache,dict(exhaustiveness=8))
+        self.assertEqual(self.decisions(),[])
+
+
+import importlib.util
+
+
+@unittest.skipUnless(importlib.util.find_spec('vina'),'Vina Python API is not installed')
+class RealVinaCheckpointTests(unittest.TestCase):
+    def test_the_native_worker_records_its_poses_and_a_changed_exhaustiveness(self):
+        from biomolexplorer.vina_batch import run_resilient
+        with tempfile.TemporaryDirectory(prefix='bme ledger ') as folder:
+            root=Path(folder);journal=root/'checkpoints.jsonl'
+            atom='ATOM      1  C   ALA A   1       0.000   0.000   0.000  1.00  0.00     0.000 C\n'
+            (root/'rec.pdbqt').write_text(atom)
+            def configurations(exhaustiveness):
+                configs=[]
+                for kind in ('OA','NA'):
+                    (root/(kind+'.pdbqt')).write_text('ROOT\n'+atom+
+                        f'ATOM      2  X   UNL A   1       1.400   0.000   0.000  1.00  0.00     0.000 {kind}\nENDROOT\nTORSDOF 0\n')
+                    config=root/(kind+'.vina')
+                    config.write_text(f'receptor = rec.pdbqt\nligand = {kind}.pdbqt\nout = {kind}.out.pdbqt\n'
+                        'center_x = 0\ncenter_y = 0\ncenter_z = 0\nsize_x = 6\nsize_y = 6\nsize_z = 6\n'
+                        f'cpu = 1\nseed = 73\nverbosity = 0\nexhaustiveness = {exhaustiveness}\nnum_modes = 1\n')
+                    configs.append(config)
+                return configs
+            def run(exhaustiveness):
+                run_resilient(configurations(exhaustiveness),root)
+                entries=ledger(journal);journal.unlink(missing_ok=True)
+                return entries
+            with patch.dict(os.environ,{'PYTHONPATH':str(Path(__file__).parents[1]/'src'),
+                                       'BIOMOL_PREPARATION_CACHE':str(root/'cache/ligands'),
+                                       'BIOMOL_REUSE_PREPARATIONS':'1',checkpoint_ledger.ENV:str(journal)}):
+                first=run(1)
+                self.assertEqual(sorted((e['outcome'],e['reason']) for e in first),[('recomputed','no_candidate')]*2)
+                self.assertTrue(all(e['seconds']>0 for e in first))
+                self.assertEqual(sorted(e['outcome'] for e in run(1)),['reused','reused'])
+                changed=run(2)
+                self.assertEqual({e['reason'] for e in changed},{'signature_changed'})
+                self.assertIn('exhaustiveness',[d['field'] for d in changed[0]['difference']])
