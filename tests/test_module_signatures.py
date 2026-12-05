@@ -476,3 +476,79 @@ class RealVinaCheckpointTests(unittest.TestCase):
                 changed=run(2)
                 self.assertEqual({e['reason'] for e in changed},{'signature_changed'})
                 self.assertIn('exhaustiveness',[d['field'] for d in changed[0]['difference']])
+
+
+import test_molecular_dynamics as dynamics_harness
+
+
+class DynamicsCheckpointTests(unittest.TestCase):
+    """One simulation is one unit: the MD wrapper records it with its components."""
+    _harness=dynamics_harness.MDPairCacheTests
+    compute,run_batch,seed=_harness.compute,_harness.run_batch,_harness.seed
+
+    def setUp(self):
+        self._harness.setUp(self)
+        self.ledger=self.root/'checkpoints.jsonl'
+        self.stack.enter_context(patch.dict(os.environ,{checkpoint_ledger.ENV:str(self.ledger),
+            'BIOMOL_PREPARATION_CACHE':str(self.root/'cache'/'preparations'),'BIOMOL_REUSE_PREPARATIONS':'1'}))
+
+    def decisions(self):
+        entries=[entry for entry in ledger(self.ledger) if entry['namespace']=='molecular-dynamics']
+        self.ledger.unlink(missing_ok=True)
+        return entries
+
+    def test_each_pair_is_recorded_once_and_a_changed_setting_is_explained(self):
+        self.run_batch('first',self.pairs[:2])
+        first=self.decisions()
+        self.assertEqual(sorted((e['outcome'],e['reason']) for e in first),[('recomputed','no_candidate')]*2)
+        self.assertEqual({e['subject'] for e in first},{pair['id'] for pair in self.pairs[:2]})
+        self.assertTrue(all(e['seconds'] is not None for e in first))
+        self.run_batch('second',self.pairs[:2])
+        self.assertEqual(sorted((e['outcome'],e['reason']) for e in self.decisions()),[('reused','reused')]*2)
+        self.run_batch('changed',self.pairs[:2],amber_score_temperature=310.)
+        changed=self.decisions()
+        self.assertEqual({(e['outcome'],e['reason']) for e in changed},{('recomputed','signature_changed')})
+        self.assertEqual([(d['component'],d['field'],d['available'],d['requested']) for d in changed[0]['difference']],
+                         [('parameters','amber_score_temperature',300.,310.)])
+        self.assertEqual(self.runner.call_count,4)
+
+    def test_a_damaged_object_and_disabled_reuse_say_so(self):
+        self.run_batch('first',self.pairs[:1]);self.decisions()
+        objects=sorted((self.root/'cache'/'calculations'/'objects').rglob('*'))
+        damaged=[path for path in objects if path.is_file()]
+        self.assertTrue(damaged)
+        for path in damaged:
+            path.chmod(0o644);path.write_text('damaged')
+        self.run_batch('damaged',self.pairs[:1])
+        self.assertEqual([(e['outcome'],e['reason']) for e in self.decisions()],[('recomputed','content_changed')])
+        with patch.dict(os.environ,{'BIOMOL_REUSE_PREPARATIONS':'0'}):
+            self.run_batch('off',self.pairs[:1])
+        self.assertEqual([(e['outcome'],e['reason']) for e in self.decisions()],[('recomputed','reuse_disabled')])
+
+    def test_a_seeded_run_is_recorded_and_a_tampered_seed_says_so(self):
+        self.run_batch('first',self.pairs[:1]);self.decisions()
+        seed=self.seed('first')
+        with patch.dict(os.environ,{'BIOMOL_PREPARATION_CACHE':str(self.root/'empty-b'/'preparations')}):
+            self.assertEqual(self.run_batch('seeded',self.pairs[:1],seed)[0]['md_reused'],1)
+            self.assertEqual([(e['outcome'],e['reason']) for e in self.decisions()],[('reused','reused')])
+        next(Path(seed).rglob('final.pdb')).write_text('tampered')
+        with patch.dict(os.environ,{'BIOMOL_PREPARATION_CACHE':str(self.root/'empty-c'/'preparations')}):
+            self.assertEqual(self.run_batch('tampered',self.pairs[:1],seed)[0]['md_reused'],0)
+            self.assertEqual([(e['outcome'],e['reason']) for e in self.decisions()],[('recomputed','content_changed')])
+
+    def test_the_components_read_the_request_of_the_pair(self):
+        from wrappers.dynamics import pair_components
+        request=dict(version=2,settings=dict(amber_score_md_steps=3000),software=dict(tools={'dock6':'abc'},adapter={'md_engine.py':'def'}),
+                     receptor='sha-receptor',ligand=dict(compound='CHEMBL1',pose='sha-pose'))
+        components=pair_components(request,request['software'])
+        self.assertEqual(components['operation'],'molecular_dynamics')
+        self.assertEqual(components['operation_version'],2)
+        self.assertEqual(components['parameters'],dict(amber_score_md_steps=3000))
+        self.assertEqual(components['inputs'],dict(receptor='sha-receptor',ligand_compound='CHEMBL1',ligand_pose='sha-pose'))
+        self.assertEqual(components['tools'],{'tools':_digest_of({'dock6':'abc'})})
+        self.assertEqual(components['implementation'],_digest_of({'md_engine.py':'def'}))
+
+
+def _digest_of(value):
+    from wrappers.dynamics import _digest
+    return _digest(value)

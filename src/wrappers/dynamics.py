@@ -12,6 +12,52 @@ from biomolexplorer.stage_cache import file_digest
 from biomolexplorer.storage import write_json,write_text
 from biomolexplorer.progress import report_progress
 from biomolexplorer.diagnostics import event,get_logger
+from biomolexplorer.checkpoint_ledger import record as record_checkpoint
+
+LEDGER='molecular-dynamics'
+
+
+def _digest(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True,allow_nan=False,default=str).encode()).hexdigest()
+
+
+def pair_components(request,software):
+    """The ADR-004 reading of a pair's request: the same request, by component.
+
+    The per-pair key is not rebuilt from these (ADR-004 maps the existing
+    signatures instead of rewriting them), so no simulation already computed
+    is invalidated.  Each group of the software identity is one digest, as the
+    preparation signatures do, so a difference names the group (the leap
+    parameters, the residue profiles, the adapter) instead of listing the
+    hundreds of files in it.
+    """
+    from biomolexplorer.cache_signature import components
+    software=software if isinstance(software,dict) else {}
+    tools={name:(_digest(value) if isinstance(value,(dict,list)) else value)
+           for name,value in software.items() if name!='adapter'}
+    parameters=dict(request['settings'])
+    if request.get('result_cache_epoch'):parameters['result_cache_epoch']=request['result_cache_epoch']
+    ligand=request['ligand']
+    inputs=dict(receptor=request['receptor'])
+    if isinstance(ligand,dict):inputs.update({'ligand_'+name:value for name,value in ligand.items()})
+    else:inputs['ligand']=ligand
+    return components(operation='molecular_dynamics',operation_version=request['version'],
+        parameters=parameters,inputs=inputs,tools=tools,
+        implementation=_digest(software.get('adapter') or {}),schema_version=1)
+
+
+def _missed(cache,signature,components,key):
+    """Why this pair has no usable simulation, in the terms of ADR-004.
+
+    An entry under the signature itself, in the project index or among the
+    seeded runs, is content that did not verify; an entry of the same pair
+    under another signature is a changed request, and the components say
+    which part changed.
+    """
+    if not cache.index.reuse:return dict(reason='reuse_disabled')
+    reason,difference=cache.index.explain(signature,components,key)
+    if reason=='no_candidate' and signature in cache.previous:reason='content_changed'
+    return dict(reason=reason,difference=difference)
 
 
 def perform_dynamics_dock6(base_input_path,base_selected_mols,base_output_path,
@@ -33,6 +79,9 @@ def perform_dynamics_dock6(base_input_path,base_selected_mols,base_output_path,
     identity=md_engine.tool_identity(root,found)
     output=Path(base_output_path);output.mkdir(parents=True,exist_ok=True)
     cache=PairCache(output,md_seed_path);records=[]
+    # One simulation is one unit: this wrapper records it with the components
+    # of its own request, so the index does not record it a second time.
+    cache.index.ledger=False
     logger=get_logger('scientific_tools')
     def checkpoint():
         write_json(dict(version=1,settings=settings,pairs=records),output/'dynamics_results.json')
@@ -55,13 +104,20 @@ def perform_dynamics_dock6(base_input_path,base_selected_mols,base_output_path,
                 receptor=file_digest(pair['receptor']['path']),ligand=ligand_identity)
             if md_cache_epoch:request['result_cache_epoch']=md_cache_epoch
             signature=hashlib.sha256(json.dumps(request,sort_keys=True,allow_nan=False).encode()).hexdigest()
+            components=pair_components(request,identity)
+            cache.index.describe(signature,components,subject=key)
             reused=cache.restore(signature,directory)
+            decision=dict(outcome='reused')
             if reused:
                 # Labels and identities belong to the current selection.
                 record.update({k:v for k,v in reused.items() if k not in ('id','receptor','ligand','directory')})
             else:
+                decision=dict(_missed(cache,signature,components,key),outcome='recomputed')
+                computed=time.monotonic()
                 record.update(md_engine.run_pair(pair,directory,root,found,settings,ambertools_path,ambertools_env),status='succeeded')
+                decision['seconds']=time.monotonic()-computed
             cache.remember(signature,directory,record)
+            record_checkpoint(LEDGER,signature,subject=key,**decision)
             event(logger,'dynamics.pair.reused' if reused else 'dynamics.pair.completed',
                 'Dinâmica do par concluída.',compound_identifier=pair['ligand']['name'],duration_ms=round((time.monotonic()-started)*1000))
         except (ValueError,RuntimeError,OSError,subprocess.SubprocessError) as error:

@@ -219,6 +219,7 @@ desconhecido.
 | Preparo de estruturas do redocking (`structure_cache`) | Chaves inalteradas; `structure_receptor_preparation` e `structure_ligand_preparation` | Entradas sem componentes continuam reusadas |
 | Vina, DOCK6 (compostos e sítio), cargas, minimização, suporte de MD (`calculation_cache`) | Chaves inalteradas; a unidade (composto, receptor, etapa, par) e a receita gravadas na entrada | Entradas anteriores continuam reusadas; não têm unidade gravada, então não explicam uma falha |
 | Preparo de receptores (`preparation_cache`) | `receptor_key` inalterada; `receptor_preparation`: receptor, cofatores, pH; fonte e cadeia; ferramentas; implementação, protocolo e templates | Idem |
+| Dinâmica molecular e Amber Score (`md_cache`, registrado por `wrappers/dynamics.py`) | Assinatura por par inalterada; componentes `molecular_dynamics`: configurações de execução e a geração do cache de resultados; digest do receptor e identidade do ligante; cada grupo da identidade de software como um digest; o adaptador como implementação | Entradas sem componentes continuam reusadas; não explicam uma falha |
 
 A receita anterior do ADMET usava o digest do arquivo inteiro do wrapper, de
 modo que qualquer edição dele descartava todas as entradas. O digest agora é
@@ -247,6 +248,23 @@ de adivinhada. Um cache que registra as próprias unidades desliga esse
 registro (`structure_cache`). Consenso e validação de poses não têm cache de
 unidade; os componentes da etapa os cobrem.
 
+Um par de dinâmica molecular — a simulação do Amber Score, a unidade mais longa
+que a plataforma calcula — é registrado pelo wrapper que o conduz
+(`wrappers/dynamics.py`), porque `md_cache.py` e `md_engine.py` entram na
+assinatura por par como digest direto e não podem ser editados. O wrapper lê
+uma segunda vez, por componente, a mesma requisição que já resume em hash,
+declara-a com `CalculationCache.describe` e registra o par depois que o
+`remember` conclui: um par que falhou não é checkpoint e não é registrado. O
+`describe` guarda os componentes e o sujeito (a identidade do par) na entrada
+que o índice escreve, de modo que a próxima falha do mesmo par é explicada pela
+configuração, entrada, grupo de ferramentas ou adaptador que mudou. Um candidato
+que existia, no índice do projeto ou nas execuções semeadas, e cujo conteúdo não
+confere é `content_changed`. Os checkpoints de suporte de uma simulação
+(topologia, cargas, cofatores, kernel periódico) são unidades próprias e são
+registrados pelo `CalculationCache`; o preparo Amber não grava receita e, como o
+DOCK6, não nomeia a diferença. A análise e o consenso de MD não têm cache de
+unidade.
+
 **Identidades de processamento.** As chaves de etapa carregam
 `operation_digest` e `implementation_digest`, e a chave de preparo de ligante
 carrega o digest de cada arquivo do adaptador. Qualquer edição nesses arquivos
@@ -254,7 +272,7 @@ move essas identidades, e todo resultado anterior deixa de ser reusado, mesmo
 que a ciência não mude. A resposta da plataforma é um alias auditado em
 `resources/processing_compatibility.json`. A PHASE-08 descobriu que as
 PHASE-05 a 07 moveram essas identidades sem alias; as mudanças da PHASE-08
-receberam o seu (`audit_2026_12_04_phase_08_signatures`, para os valores da
+receberam o seu (uma entrada auditada por PR da fase, todas para os valores da
 PHASE-07), e `test_processing_identity` passa a comparar as identidades com
 um instantâneo revisado, incluindo os arquivos que outras chaves leem
 diretamente, sem alias.
