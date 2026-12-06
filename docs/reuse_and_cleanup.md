@@ -147,10 +147,27 @@ A simulação roda assim, e não escreve nada no workspace:
 python scripts/catalog_maintenance.py plan --project <id> --all-classes --yes
 ```
 
-A aplicação é uma ação do dono do projeto. Nesta versão ela não está ligada à
-interface: a simulação é o que está disponível, e o relatório final registra
-isso como uma lacuna conhecida. Antes dela, vale rodar a avaliação de
-integridade, que só lê:
+**Apagar** o que a simulação lista é uma ação do dono do projeto. Nesta versão
+ela não está ligada à interface: a simulação é o que está disponível por fora, e
+o relatório final registra isso como uma lacuna conhecida.
+
+**Reescrever os snapshots antigos** na forma compacta, por outro lado, tem
+comando próprio, porque é a migração de quem já tem histórico gravado pela
+forma completa. Ele aplica uma classe só, `history_snapshots`, e não apaga nada:
+cada snapshot é substituído por um equivalente cujo digest foi conferido, ou
+fica como estava. São dois passos, e o segundo exige o digest do primeiro:
+
+```bash
+python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots
+python scripts/catalog_maintenance.py compact-history --project <id> --digest <digest> --yes
+```
+
+Se o projeto mudar entre um passo e o outro, o digest não confere e a aplicação
+é recusada. Cada aplicação deixa uma linha em `lifecycle_actions` e um arquivo
+de auditoria em `.history/cleanup/`. Com `--verbose`, o comando informa cada
+snapshot à medida que o reescreve.
+
+Antes de qualquer um deles, vale rodar a avaliação de integridade, que só lê:
 
 ```bash
 python scripts/catalog_maintenance.py assess --output relatorio.json

@@ -145,10 +145,28 @@ The dry run goes like this, and writes nothing to the workspace:
 python scripts/catalog_maintenance.py plan --project <id> --all-classes --yes
 ```
 
-Applying it is the project owner's action. In this release it is not wired into
-the interface: the dry run is what is available, and the final report records
-that as a known gap. Before it, the integrity assessment is worth running, and
-it only reads:
+**Deleting** what the dry run lists is the project owner's action. In this
+release it is not wired into the interface: the dry run is what is available
+outside the application, and the final report records that as a known gap.
+
+**Rewriting old snapshots** in the compact form has a command of its own,
+because it is the migration for anyone whose history was already written in the
+full form. It applies one class, `history_snapshots`, and deletes nothing: each
+snapshot is replaced by an equivalent whose digest was checked, or left as it
+was. Two steps, and the second needs the digest of the first:
+
+```bash
+python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots
+python scripts/catalog_maintenance.py compact-history --project <id> --digest <digest> --yes
+```
+
+If the project changes between the two steps, the digest does not match and the
+application is refused. Each application leaves a row in `lifecycle_actions` and
+an audit file in `.history/cleanup/`. With `--verbose` the command reports each
+snapshot as it rewrites it.
+
+Before either of them, the integrity assessment is worth running, and it only
+reads:
 
 ```bash
 python scripts/catalog_maintenance.py assess --output report.json

@@ -9,6 +9,64 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-06 — History: migrating the snapshots already written, and the restated threshold (#41)
+
+The remaining three of the four things
+[#41](https://github.com/mpiress/BioMolExplorer/issues/41) asks for.
+Evidence: [history_compact_default_2026-12-06](docs/validation/history_compact_default_2026-12-06/README.md).
+
+### Added
+
+- `scripts/catalog_maintenance.py compact-history` migrates the history
+  snapshots a project still holds in the full form, through ADR-010's two steps:
+  it needs the digest of the dry run of that same class (`plan --classes
+  history_snapshots`, also new), writes the row in `lifecycle_actions` and the
+  audit file, and refuses if the project changed in between. It applies one
+  class and **deletes nothing** — each snapshot is replaced by an equivalent
+  verified byte by byte, or left as it was. Deleting what a cleanup lists still
+  has no entry point outside the application, and ADR-010 is amended to say so.
+- `lifecycle.apply_project`, the application without the owner check, for local
+  maintenance; `lifecycle.apply` keeps the check and delegates to it, the same
+  pair `plan`/`plan_project` already formed. Both now take a `progress` hook,
+  which the script reports per snapshot with `--verbose`.
+
+### Verified
+
+- The migration was applied to a **copy** of the reference workspace — a SQLite
+  backup plus a sampled copy of the snapshot files, in a scratch folder; the
+  real workspace was opened read-only and never written. 35 snapshots across
+  three project sizes, 18.18 GB. The bytes the application returned were exactly
+  the bytes the dry run promised, in all three projects. On the large project's
+  three biggest, 18,155,341,696 B of snapshots became 316,129,385 B plus
+  6,816,623,714 B of blobs, and each file's final size was exactly what `assess`
+  had predicted before any write.
+- Every compacted snapshot's original bytes were rebuilt from the compact file
+  and its blobs, by the report's own code rather than by the code under test,
+  and the sha256 compared with the one recorded beforehand: **35 of 35
+  identical**. The 32 that are small enough to decode were also compared through
+  `read_snapshot`: 32 of 32 identical. The three multi-gigabyte ones cannot be
+  decoded, which is the reason ADR-009 gives for compacting by byte ranges.
+
+### Changed
+
+- `REQ-STO-006` moves from `BLOCKED` to `IMPLEMENTED` in the requirement
+  register, with this evidence. Applying the migration to the workspace in use
+  is the owner's action, not a code gap.
+- The `R_storage` threshold is restated, with the owner's approval. It stays
+  ≥ 40% for a project whose history dominates its bytes (90.7% measured). For a
+  project where it does not, the metric is inverted: the bytes that are **not**
+  authoritative — derived views, leftovers and materialized copies — must be at
+  most 30% of the project. Measured 27.6% and 19.3%. A ceiling improves as the
+  architecture stops duplicating; the old floor could only be met by deleting a
+  user's results, which ADR-006 forbids.
+- One correction to the PHASE-08 report: the small and medium projects do have
+  history snapshots (35 files/5.8 MB and 61 files/16.8 MB), contrary to what it
+  says. The conclusion holds and is now measured instead of inferred —
+  compacting every snapshot of both returns 0.80 MB (0.40%) and 1.90 MB (0.09%).
+- `REQ-PERF-002` stays `BLOCKED`, on the half this does not touch: `S_comp`,
+  `CHR` and `ACR` with real engines outside the 1ABE project, and molecular
+  dynamics, which does not run in this environment.
+
 ## 2026-12-06 — History: the compact snapshot form becomes the default on write (#41)
 
 The first of the four things [#41](https://github.com/mpiress/BioMolExplorer/issues/41)

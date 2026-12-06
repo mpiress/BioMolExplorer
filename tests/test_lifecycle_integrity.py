@@ -433,6 +433,53 @@ class SnapshotCompactionTests(WorkspaceCase):
         self.assertEqual(compacted,state)
 
 
+    def test_the_script_migrates_the_snapshots_it_showed_and_nothing_else(self):
+        """#41: dry run, digest confirmation, audit record, and no deletion."""
+        import importlib.util
+        event,path,state=self.full_snapshot()
+        # Earlier releases repeated the same runs in every event.
+        copies=[path.with_name(uuid4().hex+'-before.json') for _ in range(3)]
+        for copy in copies:copy.write_bytes(path.read_bytes())
+        spec=importlib.util.spec_from_file_location('catalog_maintenance',
+            Path(__file__).resolve().parents[1]/'scripts'/'catalog_maintenance.py')
+        script=importlib.util.module_from_spec(spec);spec.loader.exec_module(script)
+        base=['--data-dir',str(self.store.root),'--project',self.pid]
+        planned=self.base/'history-plan.json'
+        script.main(['plan',*base,'--classes','history_snapshots','--yes','--output',str(planned)])
+        report=json.loads(planned.read_text())
+        self.assertEqual(list(report['classes']),['history_snapshots'])
+        self.assertEqual(report['classes']['history_snapshots']['files'],4)
+        with self.assertRaisesRegex(SystemExit,'--yes'):
+            script.main(['compact-history',*base,'--digest',report['digest']])
+        with self.assertRaisesRegex(SystemExit,'--digest'):
+            script.main(['compact-history',*base,'--yes'])
+        with self.assertRaisesRegex(ValueError,'simulação'):
+            script.main(['compact-history',*base,'--yes','--digest','0'*64])
+        files=tree(self.root)
+        self.assertEqual(script.main(['compact-history',*base,'--yes','--digest',report['digest'],
+                                      '--output',str(self.base/'done.json')]),0)
+        summary=json.loads((self.base/'done.json').read_text())
+        self.assertEqual(summary['classes']['history_snapshots']['files'],4)
+        self.assertGreater(summary['bytes'],0)
+        # Nothing was removed: the same names are there, the snapshots smaller,
+        # and what is new is the stage blobs plus the audit record on disk.
+        audit=self.root/'.history'/'cleanup'/(summary['action_id']+'.json')
+        self.assertTrue(audit.is_file())
+        self.assertEqual(set(tree(self.root)),set(files)|{str(audit.relative_to(self.root))}|{
+            str(blob.relative_to(self.root)) for blob in (self.root/'.history'/'run-stages').glob('*')})
+        for item in (path,*copies):
+            self.assertTrue(item.read_bytes().startswith(b'{"_compact_runs": true, '))
+        compacted=read_snapshot(self.store,self.pid,event);compacted.pop('_compact_runs',None)
+        self.assertEqual(compacted,state)
+        with self.store.connect() as db:
+            row=db.execute('SELECT action,plan_digest,finished FROM lifecycle_actions WHERE project_id=?',(self.pid,)).fetchone()
+        self.assertEqual(row['action'],'cleanup');self.assertEqual(row['plan_digest'],report['digest'])
+        self.assertIsNotNone(row['finished'])
+        # A second dry run has nothing left to list.
+        self.assertEqual(lifecycle.plan(self.store,self.owner,self.pid,
+                                        ['history_snapshots'])['classes']['history_snapshots']['files'],0)
+
+
 class DeletedProjectRetentionTests(WorkspaceCase):
     def test_only_eligible_deleted_projects_are_purged_after_confirmation(self):
         old=self.store.create_project(self.owner,'Old deleted',directory=self.base/'old')['id']
