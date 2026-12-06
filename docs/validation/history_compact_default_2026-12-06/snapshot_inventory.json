@@ -1,0 +1,215 @@
+{
+  "measured": "2026-12-06",
+  "method": {
+    "database": "<home>/.local/share/biomolexplorer/workspace.sqlite3 opened with mode=ro and PRAGMA query_only=ON",
+    "classification": "first 200 bytes of each snapshot file: \"_snapshot_reference\" -> reference, \"_compact_runs\" -> compact, neither -> full",
+    "attribution": "snapshot file name <event>-<side>.json joined to project_history.action",
+    "writes": "none; no WorkspaceStore was constructed"
+  },
+  "projects": [
+    {
+      "project_id": "44701cb596e04a4ea017b806e7f44994",
+      "runs": 6,
+      "snapshot_files": 61,
+      "snapshot_bytes": 16841904,
+      "by_side_and_form": {
+        "after/full": {
+          "files": 31,
+          "bytes": 9215621
+        },
+        "before/full": {
+          "files": 30,
+          "bytes": 7626283
+        }
+      },
+      "run_stages_files": 0,
+      "run_stages_bytes": 0,
+      "history_blobs_bytes": 860359037
+    },
+    {
+      "project_id": "5187a2bd1e2943e0ad59715ffc0407ee",
+      "runs": 2,
+      "snapshot_files": 35,
+      "snapshot_bytes": 5818026,
+      "by_side_and_form": {
+        "after/full": {
+          "files": 18,
+          "bytes": 3309438
+        },
+        "before/full": {
+          "files": 17,
+          "bytes": 2508588
+        }
+      },
+      "run_stages_files": 0,
+      "run_stages_bytes": 0,
+      "history_blobs_bytes": 85346689
+    },
+    {
+      "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+      "runs": 23,
+      "snapshot_files": 463,
+      "snapshot_bytes": 211688406141,
+      "by_side_and_form": {
+        "after/compact": {
+          "files": 25,
+          "bytes": 2633828351
+        },
+        "after/full": {
+          "files": 207,
+          "bytes": 104528528399
+        },
+        "before/compact": {
+          "files": 19,
+          "bytes": 2001822171
+        },
+        "before/full": {
+          "files": 206,
+          "bytes": 102524226764
+        },
+        "before/reference": {
+          "files": 6,
+          "bytes": 456
+        }
+      },
+      "run_stages_files": 32,
+      "run_stages_bytes": 9768971057,
+      "history_blobs_bytes": 2728363053
+    }
+  ],
+  "large_project_by_action": [
+    {
+      "action": "pipeline",
+      "side": "before",
+      "form": "full",
+      "files": 159,
+      "bytes": 71921771448
+    },
+    {
+      "action": "pipeline",
+      "side": "after",
+      "form": "full",
+      "files": 159,
+      "bytes": 71561474657
+    },
+    {
+      "action": "execution",
+      "side": "after",
+      "form": "full",
+      "files": 16,
+      "bytes": 12607007122
+    },
+    {
+      "action": "rollback",
+      "side": "before",
+      "form": "full",
+      "files": 2,
+      "bytes": 12538680895
+    },
+    {
+      "action": "rollback",
+      "side": "after",
+      "form": "full",
+      "files": 2,
+      "bytes": 11233319647
+    },
+    {
+      "action": "execution",
+      "side": "before",
+      "form": "full",
+      "files": 16,
+      "bytes": 8540097836
+    },
+    {
+      "action": "remove_stage_results",
+      "side": "before",
+      "form": "full",
+      "files": 3,
+      "bytes": 7295687131
+    },
+    {
+      "action": "remove_stage_results",
+      "side": "after",
+      "form": "full",
+      "files": 3,
+      "bytes": 6898735103
+    },
+    {
+      "action": "pipeline",
+      "side": "before",
+      "form": "compact",
+      "files": 19,
+      "bytes": 2001822171
+    },
+    {
+      "action": "pipeline",
+      "side": "after",
+      "form": "compact",
+      "files": 19,
+      "bytes": 2001819605
+    },
+    {
+      "action": "curation",
+      "side": "after",
+      "form": "full",
+      "files": 1,
+      "bytes": 1570895408
+    },
+    {
+      "action": "curation",
+      "side": "before",
+      "form": "full",
+      "files": 1,
+      "bytes": 1570894599
+    },
+    {
+      "action": "curate_pdb_ligands",
+      "side": "after",
+      "form": "full",
+      "files": 24,
+      "bytes": 657088990
+    },
+    {
+      "action": "curate_pdb_ligands",
+      "side": "before",
+      "form": "full",
+      "files": 24,
+      "bytes": 657088196
+    },
+    {
+      "action": "execution",
+      "side": "after",
+      "form": "compact",
+      "files": 6,
+      "bytes": 632008746
+    },
+    {
+      "action": "execution_order",
+      "side": "after",
+      "form": "full",
+      "files": 1,
+      "bytes": 7039
+    },
+    {
+      "action": "execution_order",
+      "side": "before",
+      "form": "full",
+      "files": 1,
+      "bytes": 6659
+    },
+    {
+      "action": "execution",
+      "side": "before",
+      "form": "reference",
+      "files": 6,
+      "bytes": 456
+    },
+    {
+      "action": "create",
+      "side": "after",
+      "form": "full",
+      "files": 1,
+      "bytes": 433
+    }
+  ]
+}

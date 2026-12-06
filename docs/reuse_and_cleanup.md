@@ -130,6 +130,17 @@ você as escolher, e a mais valiosa delas costuma ser `history_snapshots`: na
 medição da PHASE-07, os 463 snapshots do projeto grande ocupavam 211,7 GB e
 caberiam em 19,6 GB na forma compacta, sem perder uma restauração.
 
+Desde esta versão a forma compacta é a que uma alteração auditada **escreve**,
+sem sinalizador: o snapshot guarda o JSON das execuções num objeto endereçado
+por conteúdo e passa a referenciá-lo. As execuções que a forma completa repetia
+eram dois terços daqueles 211,7 GB no projeto medido, e esse crescimento para.
+A classe `history_snapshots` continua, porque trata do que as versões
+anteriores já escreveram: ela lista apenas snapshots na forma completa e nunca
+compacta um sem a sua confirmação. A forma completa continua sendo lida, então
+um projeto escrito por uma versão anterior continua abrindo e restaurando, e a
+exportação `.bme.zip` mantém as execuções embutidas, porque o pacote não leva
+objeto para elas.
+
 A simulação roda assim, e não escreve nada no workspace:
 
 ```bash

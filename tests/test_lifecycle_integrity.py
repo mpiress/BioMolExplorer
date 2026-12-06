@@ -412,12 +412,16 @@ class SnapshotCompactionTests(WorkspaceCase):
     def test_snapshots_class_compacts_through_lifecycle(self):
         event,path,state=self.full_snapshot()
         alone=lifecycle.plan(self.store,self.owner,self.pid,['history_snapshots'])
+        # Since #41 a save writes the compact form, so this is the project's
+        # only full snapshot, and a snapshot whose runs appear once is not
+        # worth compacting: the reference costs more than it returns.
+        self.assertEqual(alone['classes']['history_snapshots']['files'],0)
 
         # Earlier releases repeated the same runs in every event.
         copies=[path.with_name(uuid4().hex+'-before.json') for _ in range(3)]
         for copy in copies:copy.write_bytes(path.read_bytes())
         planned=lifecycle.plan(self.store,self.owner,self.pid,['history_snapshots'])
-        self.assertEqual(planned['classes']['history_snapshots']['files'],alone['classes']['history_snapshots']['files']+3)
+        self.assertEqual(planned['classes']['history_snapshots']['files'],4)
         self.assertGreater(planned['classes']['history_snapshots']['bytes'],alone['classes']['history_snapshots']['bytes'])
         sizes=sum(item.stat().st_size for item in (path,*copies))
         summary=lifecycle.apply(self.store,self.owner,self.pid,planned['digest'],['history_snapshots'])

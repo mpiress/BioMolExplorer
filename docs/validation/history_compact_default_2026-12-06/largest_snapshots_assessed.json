@@ -1,0 +1,71 @@
+{
+  "measured": "2026-12-06",
+  "method": {
+    "tool": "biomolexplorer.history_compaction.assess, read-only, on the six largest snapshot files of the large project",
+    "database": "<home>/.local/share/biomolexplorer/workspace.sqlite3 opened with mode=ro and PRAGMA query_only=ON",
+    "writes": "none; assess reads the file through mmap and hashes each stages vector without decoding the snapshot"
+  },
+  "note": "compact_size is what the same file would occupy in the compact form; stage_blobs are the vectors it would reference, shared with every other snapshot that repeats the run",
+  "snapshots": [
+    {
+      "action": "rollback",
+      "side": "before",
+      "size": 6922020934,
+      "compact_size": 105400099,
+      "ratio": 0.9848,
+      "seconds": 67.2,
+      "stage_blob_bytes": 6816623714,
+      "stage_blob_count": 24
+    },
+    {
+      "action": "pipeline",
+      "side": "before",
+      "size": 5616660381,
+      "compact_size": 105364643,
+      "ratio": 0.9812,
+      "seconds": 53.2,
+      "stage_blob_bytes": 5511298379,
+      "stage_blob_count": 22
+    },
+    {
+      "action": "pipeline",
+      "side": "after",
+      "size": 5616660381,
+      "compact_size": 105364643,
+      "ratio": 0.9812,
+      "seconds": 52.5,
+      "stage_blob_bytes": 5511298379,
+      "stage_blob_count": 22
+    },
+    {
+      "action": "pipeline",
+      "side": "before",
+      "size": 5616660197,
+      "compact_size": 105364459,
+      "ratio": 0.9812,
+      "seconds": 51.4,
+      "stage_blob_bytes": 5511298379,
+      "stage_blob_count": 22
+    },
+    {
+      "action": "pipeline",
+      "side": "after",
+      "size": 5616660196,
+      "compact_size": 105364458,
+      "ratio": 0.9812,
+      "seconds": 51.9,
+      "stage_blob_bytes": 5511298379,
+      "stage_blob_count": 22
+    },
+    {
+      "action": "pipeline",
+      "side": "after",
+      "size": 5616660195,
+      "compact_size": 105364457,
+      "ratio": 0.9812,
+      "seconds": 54.9,
+      "stage_blob_bytes": 5511298379,
+      "stage_blob_count": 22
+    }
+  ]
+}

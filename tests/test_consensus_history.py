@@ -33,8 +33,10 @@ class ConsensusHistoryTests(unittest.TestCase):
         rid,item=self.completed()
         user=self.store.user(self.owner)['id']
         with self.store.connect() as db:
-            legacy=record(self.store,db,self.pid,user,'execution','legacy')
-            expected=snapshot(self.store,db,self.pid)
+            # Written in the full form of releases before #41, which is what
+            # the reference the compact event carries has to keep reading.
+            legacy=record(self.store,db,self.pid,user,'execution','legacy',compact_runs=False)
+            expected=snapshot(self.store,db,self.pid,compact_runs=False)
             event=record(self.store,db,self.pid,user,'execution','compact',
                          {'_snapshot_reference':legacy,'side':'after'},compact_runs=True)
         return rid,item,expected,event,legacy
@@ -65,6 +67,36 @@ class ConsensusHistoryTests(unittest.TestCase):
         (self.folder/'.history/run-stages'/(key+'.json')).write_text('[]')
         with self.assertRaisesRegex(ValueError,'Corrupt'):
             read_snapshot(self.store,self.pid,event,'after')
+
+    def test_the_compact_form_is_the_default_on_write(self):
+        """#41: an audited change writes the compact form without being asked."""
+        self.completed()
+        with self.store.connect() as db:
+            event=record(self.store,db,self.pid,self.store.user(self.owner)['id'],'execution','default')
+            full=snapshot(self.store,db,self.pid,compact_runs=False)
+        path=self.folder/'.history/snapshots'/f'{event}-after.json'
+        # The marker is the first key: the readers that scan a prefix instead
+        # of parsing the whole snapshot depend on finding it there.
+        self.assertTrue(path.read_bytes().startswith(b'{"_compact_runs": true, '))
+        raw=json.loads(path.read_text())
+        self.assertIsInstance(raw['runs'][0]['stages'],dict)
+        self.assertLess(path.stat().st_size,len(json.dumps(full,ensure_ascii=False)))
+        read=read_snapshot(self.store,self.pid,event,'after')
+        self.assertIs(read.pop('_compact_runs'),True)
+        # ``record`` stamps the project as updated, after its own snapshot.
+        for state in (read,full):state['project'].pop('updated')
+        self.assertEqual(read,full)
+
+    def test_the_archive_manifest_keeps_the_runs_inline(self):
+        """The archive ships no stage blob, so its own state cannot refer to one."""
+        import zipfile
+        self.compact_event()
+        with zipfile.ZipFile(self.store.export_project(self.owner,self.pid)) as bundle:
+            manifest=json.loads(bundle.read('manifest.json'))
+            names=bundle.namelist()
+        self.assertNotIn('_compact_runs',manifest['state'])
+        self.assertIsInstance(manifest['state']['runs'][0]['stages'],list)
+        self.assertEqual([name for name in names if 'run-stages' in name],[])
 
     def test_compact_history_exports_in_existing_portable_format(self):
         rid,item,expected,event,legacy=self.compact_event()
