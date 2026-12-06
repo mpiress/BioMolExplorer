@@ -1,0 +1,106 @@
+{
+  "issue": 40,
+  "attempt": "restore the DOCK6 site checkpoint as hard links instead of isolated copies",
+  "date": "2026-12-06",
+  "outcome": "refuted; the change was reverted and nothing was committed to the tree",
+  "what_was_tried": [
+    "CalculationCache.restore gained an opt-in mode, default 'isolated' for every existing",
+    "caller, and Dock6Checkpoints.restore_site asked for 'shared' so the restored site",
+    "(surface, showbox, gridbox) would be hard links to the read-only objects."
+  ],
+  "how_it_was_measured": [
+    "scripts/validate_docking.py --dock6-mode denovo, with BIOMOL_PREPARATION_CACHE set so",
+    "that the two DOCK6 runs of one invocation share one checkpoint root. That is the shape",
+    "in which this inventory measured 33.83 MB of duplication, with 28.57 MB of it in one",
+    "grid. Run once on the merged code and once with the change, measured by inode."
+  ],
+  "baseline_reproduces_the_inventory": {
+    "store_objects": 22,
+    "store_bytes": 33826719,
+    "grid": "Validation/1ABE_A/Dock6/gridbox/binding_site.nrg",
+    "grid_bytes": 28572688,
+    "grid_inodes": 3,
+    "where": [
+      "dock6_independent run folder",
+      "vina_to_dock6 run folder",
+      "the checkpoint store"
+    ]
+  },
+  "result": {
+    "site_bytes_on_disk": {
+      "before": 102762391,
+      "after": 102762381,
+      "difference": -10
+    },
+    "whole_validation_and_cache_on_disk": {
+      "before": 107028828,
+      "after": 107028792,
+      "difference": -36
+    },
+    "site_files_linked_to_the_store": {
+      "before": 0,
+      "after": 0
+    },
+    "exported_grid_mode": {
+      "before": "-rw-------",
+      "after": "-r--r--r--"
+    },
+    "validation": "passed in both runs, with one dock6 reuse in the ledger in both"
+  },
+  "why_it_cannot_work_at_that_call_site": [
+    "Dock6 works in a runtime directory (tempfile.mkdtemp in /tmp) and exports with",
+    "shutil.copytree(base_output_path, export_path) before removing it (caad/docking.py).",
+    "Dock6Checkpoints receives the runtime path, so the hard link is created there and dies",
+    "with the runtime directory, exactly like materialize_receptor's transient link. What",
+    "persists in the run folder is a copy2 of that link, which is why the only lasting effect",
+    "measured is the 0444 mode copy2 carried into the exported grid: a published result made",
+    "read-only, with no bytes saved.",
+    "The duplication that persists is therefore between the checkpoint store object and the",
+    "exported copy, and the export is made by the engine wrapper, not by the cache."
+  ],
+  "what_a_working_version_would_cost": [
+    "Linking on the export side means editing caad/docking.py, which is hashed directly into",
+    "DOCK6 checkpoint keys (RAW_KEYED in tests/test_processing_identity.py) and into",
+    "Dock6Checkpoints.adapter and site_adapter. No audited alias is available for those keys:",
+    "editing that file invalidates every DOCK6 site and compound checkpoint by design.",
+    "dock6_cache.py carries the same cost, because it hashes its own file into the adapter.",
+    "So the trade is 28.57 MB per run of this shape against recomputing every DOCK6",
+    "checkpoint in the workspace. That is the owner's decision, not a storage detail."
+  ],
+  "what_remains_available_without_that_cost": [
+    "Nothing, as first written here. That paragraph claimed the checkpoint store's 22 objects",
+    "were content the project's artifact store also holds, so the two could be linked with no",
+    "mutability hazard. Checked directly, the claim is false: the inventory measured the",
+    "overlap against the published run tree, not against that store, and recorded",
+    "objects_known_to_catalog: 0. No project in the real workspace has a",
+    ".biomolexplorer/store directory at all."
+  ],
+  "what_the_check_found_instead": {
+    "first_framing_was_wrong": "Reported here at first as a gap: the store never populated, probably a call missing from the run path. Investigated on request, it is the opposite of a gap.",
+    "the_decision_is_explicit": "ADR-003, section Compromissos: \"Resultados publicados continuam nas pastas das execuções. Nesta fase o armazenamento gerenciado contem os checkpoints de calculo e o que o gerenciador registra explicitamente. Trazer todo resultado publicado para o armazenamento duplicaria bytes num sistema sem reflink; faze-lo por link exige provar que todo consumidor e somente-leitura, o que a propria #9 condiciona. A decisao fica para ADR-010 (PHASE-07), com a retencao.\"",
+    "what_happened_to_the_deferral": "ADR-010 was written and accepted on 2026-12-04 and is silent about it: it covers retention classes, the two-step cleanup and deleted-project purging. The destination of the deferral came and went, so the decision is open and has no owner. It is not a missing call.",
+    "measured_read_only_on_the_real_workspace": {
+      "content_objects": 34762,
+      "with_a_storage_ref": 0,
+      "with_a_size": 0,
+      "artifact_instances": 417449,
+      "instances_available": 417307,
+      "instances_unavailable": 142,
+      "projects_with_a_biomolexplorer_store_directory": 0,
+      "projects_examined": 3
+    },
+    "measured_on_a_fresh_run": {
+      "how": "A real pipeline run (import_results then fingerprints) through PipelineService in a temporary workspace, on the merged code.",
+      "artifact_instances": 1,
+      "content_objects": 1,
+      "with_a_size": 1,
+      "with_a_storage_ref": 0,
+      "store_directory_exists": false,
+      "objects_on_disk": 0,
+      "reading": "Identity and size are recorded (PHASE-01) and the bytes are not put under management (PHASE-02), exactly as ADR-003 committed. The NULL sizes in the real workspace are a separate, legacy effect of the backfill: a fresh run does fill size."
+    },
+    "why_nothing_breaks": "ArtifactManager.resolve falls back to the artifact's origin path whenever the store has no object, and verifies the digest there.",
+    "consequence_for_this_issue": "The checkpoint store's duplication is with mutable job outputs in the run folders and nothing else. There is no second immutable store to link to, so the route this attempt reached for does not exist.",
+    "what_is_newly_known_for_that_open_decision": "ADR-003 made the link route conditional on proving every consumer is read-only. Two measurements of #40 now bear on it: a real redocking completed against a 0444 hard-linked input with the structure byte-identical, and the DOCK6 export path copies out of a runtime directory, so a link there is transient. The condition is testable per consumer, and the DOCK6 one carries the RAW_KEYED cost that the PHASE-08 report had already recorded for the same files."
+  }
+}

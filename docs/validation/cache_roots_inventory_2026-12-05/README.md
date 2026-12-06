@@ -96,6 +96,10 @@ unidade existe ali**: elas nascem com execuções das versões novas, e esse
 projeto não executou nada desde a migração. Os três projetos excluídos não têm
 nem a pasta `.biomolexplorer`.
 
+Uma exceção a essa explicação, verificada em 06/12 e registrada na emenda do
+fim deste documento: o `project_store` **não nasce com uma execução nova**. Isso
+é decisão do ADR-003, não ausência de execuções.
+
 Isso muda o enunciado da issue. A redundância a tratar é **estrutural** —
 caminhos de código e layouts que guardam a mesma coisa duas vezes —, não um
 passivo de bytes a recuperar no workspace do usuário. O risco de remover é
@@ -291,6 +295,10 @@ recalcular o que já está calculado.
    sistema de arquivos, como `ContentStore.materialize` já faz no outro sentido.
    Medido: até 33,83 MB numa execução de validação, 28,57 MB deles numa única
    grade do DOCK6 que existia em três cópias.
+   *Implementada e **revertida** em 06/12/2026: a medição mostrou que não
+   funciona nesse ponto, e que uma versão funcional invalidaria todos os
+   checkpoints do DOCK6. Veja a
+   [emenda de 06/12](#emenda-de-06122026-a-correção-nº-2-não-se-sustenta-como-enunciada).*
 3. A entrada de receptor liga os seus arquivos ao store, ou o referencia pelo
    digest que o manifesto já grava. Medido: 1,1 MB por chave de receptor, com
    `receptor_store` deixando de ser uma cópia separada.
@@ -435,3 +443,140 @@ Alias auditado: `audit_2026_12_06_issue_40_input_views`. Moveu-se apenas
 operação mudou.
 
 Evidência: [input_views_fix.json](input_views_fix.json).
+
+## Emenda de 06/12/2026: a correção nº 2 não se sustenta como enunciada
+
+A terceira correção da lista — "o store de checkpoints publica por link rígido
+quando a origem está no mesmo sistema de arquivos" — foi implementada, medida e
+**revertida**. Nada dela está na árvore. O que segue é o que a medição mostrou,
+porque uma proposta derrubada por medição vale mais registrada que esquecida.
+
+### O que foi tentado
+
+`CalculationCache.restore` ganhou um modo opcional, com `isolated` como padrão
+para os vinte chamadores existentes, e `Dock6Checkpoints.restore_site` pediu
+`shared`, para que o site restaurado (surface, showbox, gridbox) fosse link
+rígido para os objetos somente-leitura.
+
+### O que a medição deu
+
+A validação real (`scripts/validate_docking.py --dock6-mode denovo`, com
+`BIOMOL_PREPARATION_CACHE` definido para que as duas execuções DOCK6 de uma
+invocação compartilhem um só store) reproduziu a base exatamente como este
+inventário mediu: 22 objetos, 33.826.719 B, e a grade de 28.572.688 B em três
+inodes. Com a correção:
+
+| Medida | Antes | Depois |
+| --- | ---: | ---: |
+| Bytes do site em disco | 102.762.391 B | 102.762.381 B |
+| Validação e cache inteiros, em disco | 107.028.828 B | 107.028.792 B |
+| Arquivos do site ligados ao store | 0 | **0** |
+| Modo da grade exportada | `-rw-------` | **`-r--r--r--`** |
+
+Trinta e seis bytes em 107 MB: ruído. Nenhum arquivo ficou ligado ao store. O
+único efeito duradouro foi o modo da grade exportada virar somente-leitura — um
+resultado publicado que ninguém pediu para congelar.
+
+### Por que não funciona nesse ponto
+
+O DOCK6 trabalha num diretório de runtime (`tempfile.mkdtemp` em `/tmp`) e
+exporta com `shutil.copytree(base_output_path, export_path)` antes de apagá-lo.
+`Dock6Checkpoints` recebe o caminho de **runtime**, então o link é criado lá e
+morre com o diretório — exatamente como o link transitório de
+`materialize_receptor` que este inventário já havia descrito. O que persiste na
+pasta da execução é um `copy2` desse link, e é daí que vem o 0444 herdado.
+
+Ou seja: a duplicação que persiste é entre o objeto do store e a **cópia
+exportada**, e quem faz a exportação é o wrapper do motor, não o cache.
+
+### O que uma versão funcional custaria
+
+Ligar no lado da exportação significa editar `caad/docking.py`, que é hasheado
+direto nas chaves de checkpoint do DOCK6 (`RAW_KEYED` em
+`tests/test_processing_identity.py`) e também em `Dock6Checkpoints.adapter` e
+`site_adapter`. Para essas chaves **não existe alias auditado**: editar esse
+arquivo invalida todo site e todo composto já calculado no DOCK6, por projeto.
+O `dock6_cache.py` tem o mesmo custo, porque hasheia o próprio arquivo no
+adapter.
+
+A troca, então, é 28,57 MB por execução dessa forma contra recalcular todos os
+checkpoints DOCK6 do workspace. Isso é decisão do dono, não detalhe de
+armazenamento — e por isso está aqui como decisão, não como correção aplicada.
+
+### Uma afirmação minha que a verificação derrubou
+
+A primeira versão desta seção dizia que restava um caminho limpo: ligar os
+**dois stores imutáveis**, porque os 22 objetos do store de checkpoints seriam
+conteúdo que o store de artefatos do projeto também guarda. **É falso.** Este
+inventário mediu a sobreposição contra a **árvore publicada**, não contra aquele
+store, e registrou `objects_known_to_catalog: 0`. Eu li a minha própria medição
+errado.
+
+Verificado direto, somente leitura, no workspace real:
+
+| Medida | Valor |
+| --- | ---: |
+| `content_objects` no catálogo | 34.762 |
+| …com `storage_ref` | **0** |
+| …com `size` | **0** |
+| `artifact_instances` | 417.449 |
+| Projetos com pasta `.biomolexplorer/store` | **0 de 3** |
+
+O store de artefatos do projeto **nunca é populado por uma execução normal**.
+`ArtifactManager.register`, o passo que põe os bytes publicados sob gestão e
+preenche `storage_ref` e `size`, é chamado apenas por
+`legacy_index.index_project` e pelos testes. Nada quebra porque
+`ArtifactManager.resolve` cai no caminho de origem do artefato quando o store
+não tem o objeto, verificando o digest lá.
+
+Para a #40, a consequência é direta: a duplicação do store de checkpoints é com
+saídas de job **mutáveis** nas pastas de execução, e nada mais — o caso que o
+invariante do módulo recusa e que o experimento acima refutou. Não existe um
+segundo store imutável para ligar.
+
+### E não é lacuna: é decisão registrada cujo destino se perdeu
+
+Eu também cheguei a escrever aqui que o store nunca populado parecia uma
+chamada que faltou no caminho de execução. Investigado, é o contrário de uma
+lacuna. O ADR-003, em Compromissos, diz:
+
+> **Resultados publicados continuam nas pastas das execuções.** Nesta fase o
+> armazenamento gerenciado contém os checkpoints de cálculo e o que o
+> gerenciador registra explicitamente. Trazer todo resultado publicado para o
+> armazenamento duplicaria bytes num sistema sem reflink; fazê-lo por link
+> exige provar que todo consumidor é somente-leitura, o que a própria #9
+> condiciona. A decisão fica para ADR-010 (PHASE-07), com a retenção.
+
+O `register` está fora do caminho de execução **de propósito**, com o motivo
+escrito. O que de fato aconteceu é outra coisa: o ADR-010 foi escrito e aceito
+em 04/12/2026 e **não trata disso** — ele cobre classes de retenção, a limpeza
+em dois passos e a purga de projetos excluídos. O destino do adiamento veio e
+passou. A decisão está aberta e sem dono.
+
+Verificado numa execução nova, no código mesclado (um pipeline real
+`import_results` → `fingerprints` via `PipelineService`, em workspace
+temporário):
+
+| Medida | Valor |
+| --- | ---: |
+| `artifact_instances` | 1 |
+| `content_objects` | 1 |
+| …com `size` | 1 |
+| …com `storage_ref` | **0** |
+| Pasta do store criada | **não** |
+
+Identidade e tamanho gravados (PHASE-01), bytes não postos sob gestão
+(PHASE-02), exatamente como o ADR-003 se comprometeu. De passagem, isso explica
+os `size` nulos do workspace real: são efeito do backfill da migração, não do
+código de hoje — uma execução nova preenche o `size`.
+
+O que hoje se sabe de novo sobre essa decisão aberta: o ADR-003 condicionou a
+rota por link a **provar que todo consumidor é somente-leitura**, e duas
+medições da #40 falam disso. Um redocking real completou contra uma entrada
+0444 ligada por hardlink, com a estrutura byte a byte idêntica; e o caminho de
+exportação do DOCK6 copia de um diretório de runtime, onde um link é
+transitório. A condição é testável consumidor por consumidor, e o caso DOCK6
+carrega o custo de chave crua que o próprio relatório da PHASE-08 já havia
+registrado para esses mesmos arquivos.
+
+Evidência: [checkpoint_store_attempt.json](checkpoint_store_attempt.json).
