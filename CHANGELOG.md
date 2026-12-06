@@ -9,6 +9,36 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-06 — History: the execution audit names the previous event instead of copying it (#41)
+
+The last write path that still inlined a full snapshot.
+Evidence: [history_compact_default_2026-12-06](docs/validation/history_compact_default_2026-12-06/README.md).
+
+### Changed
+
+- A finished run's audit records **which** earlier event its `before` state is,
+  instead of reading that event's snapshot and writing a copy of it inline.
+  Until now only runs of `consensus`, `docking_vina`, `docking_dock6` and
+  `redocking` did that; every other run copied. Both branches already read the
+  same source — the previous history event's `after` — so the content of the
+  audit is unchanged and only its representation is: measured on the reference
+  workspace's large project, 456 B in six events against **8.54 GB in sixteen**.
+  With the compact form now the default for the `after` side as well, an
+  execution event of that project costs 105.4 MB and 76 B instead of up to
+  5.6 GB twice.
+- `workspace.py` no longer asks for `compact_runs=True` when saving the
+  pipeline: it has been the default since earlier today. `compact_md` stays,
+  because what it really decides is the molecular-dynamics branch below it.
+
+### Identity
+
+- `pipeline.py` is read directly by `stage_cache.implementation_digest`, so that
+  identity moved: `68f968c7…` → `0b1657c7…`. Measured across all sixteen
+  operations before and after, **no `operation_digest` moved**. The audited
+  alias `audit_2026_12_06_issue_41_execution_audit` maps the new value onto the
+  previous one with its reason, and `tests/test_processing_identity.py` confirms
+  the resolved identity is unchanged. No checkpoint is invalidated.
+
 ## 2026-12-06 — History: migrating the snapshots already written, and the restated threshold (#41)
 
 The remaining three of the four things

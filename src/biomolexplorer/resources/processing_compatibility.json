@@ -131,7 +131,8 @@
     "5917251c9b4961fb0d2604c1132fcd3d0c3326062b370adebb40e77c063b1277": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
     "3f58b4b8e27cecdf76e5460ff057eeb5a7ddd5f654362c4fa14230dfd5a381f0": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
     "0feffee5c7e3d57cb17e4f77c57acb75fb516478ab4a8e75a8c01581590882e2": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
-    "9fd96e2c4a9f119c1857ea2744fdced1f552510ad7a334ed874dd71ae1ac19f1": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
+    "9fd96e2c4a9f119c1857ea2744fdced1f552510ad7a334ed874dd71ae1ac19f1": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2",
+    "0b1657c7868ba52bca126d48bdf2790309848e8e4cc16c57ff1564b702a24a9f": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
   },
   "operations": [
     "prepare_structures",
@@ -1141,6 +1142,17 @@
         "scope": "implementation",
         "operation": "implementation_digest",
         "current": "9fd96e2c4a9f119c1857ea2744fdced1f552510ad7a334ed874dd71ae1ac19f1",
+        "previous": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
+      }
+    ]
+  },
+  "audit_2026_12_06_issue_41_execution_audit": {
+    "reason": "#41: the audit of a finished execution records which earlier event its \"before\" state is, instead of reading that event's snapshot and writing a copy of it inline. Both branches already used the same source - the previous history event's \"after\" - so the content of the audit is unchanged and only its representation is: a reference of 76 bytes where the large project of the reference workspace was writing 8.54 GB in sixteen events. read_snapshot follows the reference and returns the same state, and the compact form of the runs is now the default on write, so the explicit request for it is gone with the branch that needed it. Audit only: no recipe, parameter, engine setting, template, validation rule or scientific byte changes, and no stage key changes. pipeline.py is read directly by stage_cache.implementation_digest, which is the only reason this identity moved; no operation_digest moved, measured over all sixteen operations before and after the change.",
+    "entries": [
+      {
+        "scope": "implementation",
+        "operation": "implementation_digest",
+        "current": "0b1657c7868ba52bca126d48bdf2790309848e8e4cc16c57ff1564b702a24a9f",
         "previous": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
       }
     ]

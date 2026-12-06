@@ -425,7 +425,10 @@ class WorkspaceStore:
         from .result_sync import finish
         moved=[];journal=None
         try:
-            with self.change(token, project_id, 'editor', 'pipeline', 'Pipeline e configurações dos blocos alterados',reuse_snapshot=not prune_results,**({'compact_runs':True} if compact_md else {})) as db:
+            # ``compact_runs`` is not asked for here: it is the default since
+            # #41.  ``compact_md`` still decides the molecular-dynamics branch
+            # below, which is what it was really about.
+            with self.change(token, project_id, 'editor', 'pipeline', 'Pipeline e configurações dos blocos alterados',reuse_snapshot=not prune_results) as db:
                 current = db.execute('SELECT pipeline,revision FROM projects WHERE id=?', (project_id,)).fetchone()
                 if current['revision'] != expected_revision:
                     if base_pipeline is None:
