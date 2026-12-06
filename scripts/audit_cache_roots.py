@@ -45,9 +45,17 @@ ROOTS=(
      'writers':('result_files',),'readers':('result_files',)},
     {'key':'input_views','owner':'pipeline','store':False,
      'path':('<project>','.input-cache'),
-     'holds':'input views materialized for a run, and the graph selections',
+     'holds':('input views materialized for a run, and the graph selections; a view of a '
+              'structure is a hard link to the object of input_objects below it, so its own '
+              'bytes are the tables each block writes'),
      'writers':('pipeline',),
      'readers':('pipeline','graph_inputs','redocking_curation','lifecycle','clear_results','project_archive')},
+    {'key':'input_objects','owner':'pipeline','store':True,
+     'path':('<project>','.input-cache','.store'),
+     'holds':('the bytes the input views of this project are materialized from (#40); '
+              'inside .input-cache so the cache stays one removable unit, and reclaimed by '
+              'lifecycle when an object has no view left to link it'),
+     'writers':('pipeline',),'readers':('pipeline','lifecycle','redocking_curation')},
     {'key':'receptor_preparation','owner':'preparation_cache','store':False,
      'path':('<cache_dir>','preparation','receptors'),
      'holds':'prepared receptors, one entry per key with a manifest',

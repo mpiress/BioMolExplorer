@@ -61,12 +61,20 @@ EXAMPLES=20
 
 
 def _entry(path):
+    """The bytes deleting this name frees, and the file's time.
+
+    A file that shares its inode with another name frees nothing when it goes:
+    the bytes are paid once for every holder together, and the last name to go
+    is the one that frees them.  An input view is a hard link to an object of
+    the store inside ``.input-cache`` (#40), so reporting its size would promise
+    bytes the deletion does not return.
+    """
     try:
         info=os.lstat(path)
     except OSError:
         return None
     if not stat.S_ISREG(info.st_mode):return None
-    return info.st_size,info.st_mtime_ns
+    return (0 if info.st_nlink>1 else info.st_size),info.st_mtime_ns
 
 
 def _walk(base):
@@ -174,6 +182,26 @@ def _store_items(db,root,references):
         elif path.name not in registered and path.name not in used:yield path
 
 
+def _input_items(root):
+    """Input views, and the objects of their store that no view references.
+
+    An input view is a hard link to a read-only object of the store inside
+    ``.input-cache`` (#40), so an object's only reference is its own link count:
+    one name means the store holds bytes nothing reads.  Deleting a view drops
+    its link, which makes the object reclaimable on the next plan — the same two
+    steps a reference count gives, without a second place to keep it.
+    """
+    from .project_state import INPUT_OBJECTS
+    objects=(root/'.input-cache'/INPUT_OBJECTS).resolve()
+    for path in _walk(root/'.input-cache'):
+        if path==objects or objects in path.parents:
+            try:
+                if os.lstat(path).st_nlink>1:continue
+            except OSError:
+                continue
+        yield path
+
+
 def _leftovers(root,journals):
     history=root/'.history'
     staged={Path(saved).resolve().parent for moves in journals for _,saved in moves}
@@ -244,7 +272,7 @@ def _collect(db,root,references,name):
     if name=='derived_views':
         for parts in DERIVED_FOLDERS:yield from _walk(root.joinpath(*parts))
     elif name=='input_views':
-        yield from _walk(root/'.input-cache')
+        yield from _input_items(root)
     elif name=='orphaned_objects':
         yield from _store_items(db,root,references)
     elif name=='interrupted_leftovers':

@@ -283,6 +283,10 @@ recalcular o que já está calculado.
    Medido: 1.995,1 MB caem para a ordem de 144,6 MB de bytes próprios mais os
    links, no projeto real, sem recomputar nada. É a correção com mais bytes em
    jogo, e de longe.
+   *Implementada em 06/12/2026, com uma diferença declarada: os links apontam
+   para um store dentro do próprio `.input-cache`, não para o do catálogo, o que
+   realiza 439,2 MB em vez de 144,6 MB. O porquê e a medição estão na seção
+   [de 06/12](#correção-de-06122026-a-visão-de-entrada-referencia-o-store).*
 2. O store de checkpoints publica por link rígido quando a origem está no mesmo
    sistema de arquivos, como `ContentStore.materialize` já faz no outro sentido.
    Medido: até 33,83 MB numa execução de validação, 28,57 MB deles numa única
@@ -348,3 +352,86 @@ duas vezes um inode compartilhado — isto é, não saberia mostrar a economia q
 correção produz. Agora reporta `bytes_on_disk` (cada inode uma vez) e
 `bytes_shared_outside` (os bytes cujo inode tem mais nomes do que esta raiz
 guarda), que é onde a correção aparece.
+
+## Correção de 06/12/2026: a visão de entrada referencia o store
+
+A segunda correção, e a de maior retorno. Uma estrutura selecionada era copiada
+para **uma visão por combinação** que a usa: o inventário mediu 1.995,1 MB de
+`.input-cache` sobre 439,2 MB de conteúdo distinto. Agora os bytes entram uma
+vez num store de conteúdo e cada visão é um link rígido para o objeto
+somente-leitura.
+
+O store fica **dentro do próprio `.input-cache`**, não no store de artefatos do
+projeto. Isso foi uma decisão, não uma conveniência: `clear_results`,
+`lifecycle` e `project_archive` já tratam `.input-cache` como uma unidade
+removível, e referenciar objetos do store do catálogo a partir de algo que o
+catálogo não conhece faria a classe `orphaned_objects` apagá-los. A consequência
+está declarada: a correção realiza a desduplicação **dentro** da raiz (1.995,1 MB
+para 439,2 MB, 78,0% menos), e os 294,7 MB que o catálogo também tem continuam
+sendo uma decisão separada, que exige registrar as visões no catálogo.
+
+O inventário passa a ter **onze raízes**: `input_objects`
+(`<projeto>/.input-cache/.store`) é declarada com dono `pipeline`.
+
+### A pergunta que decidia a correção
+
+Os motores escrevem dentro da árvore de entrada — `fileHandling` do redocking
+recebe o próprio caminho de entrada como saída. Um link rígido para um objeto
+0444 entrega ao motor um input que ele não pode sobrescrever, então a correção
+só é possível se nenhum motor reescrever um arquivo materializado.
+
+Medido, não inferido: um redocking real com preparação de complexo (Chimera,
+obabel, Vina) contra uma entrada 0444 com `nlink=2` **completou em 306,9 s**, e
+a estrutura saiu byte a byte idêntica, com o link intacto. Tudo que o motor
+escreveu foi arquivo novo em `Prepared/`. O `pdb_codes.csv`, que o wrapper
+reescreve, é escrito pela fusão de metadados do próprio pipeline e nunca é um
+link — continua sendo arquivo próprio e gravável do bloco.
+
+### Resultado medido
+
+Pelo caminho real do código (`PipelineService._materialize_inputs`), a mesma
+seleção materializada em oito combinações, com `BIOMOL_REUSE_RESULTS=0` como o
+comportamento anterior byte a byte:
+
+| Medida | Antes | Depois |
+| --- | ---: | ---: |
+| `.input-cache` em disco | **25.443.608 B** | **3.181.305 B** |
+| Inodes | 80 | 24 |
+| Bytes que as visões declaram | 25.443.608 B | 25.443.608 B |
+| Bytes próprios das visões | 25.443.608 B | **976 B** |
+| `input_objects` | — | 3.180.329 B, 8 objetos |
+
+São **87,5% menos em disco** com oito combinações; o fator cresce com quantas
+combinações compartilham a mesma estrutura. Os 976 B próprios que restam são as
+tabelas que cada bloco escreve.
+
+A medição não pôde ser refeita sobre o cache real: os 1.995,1 MB medidos em
+05/12 não estão mais em disco — o `.input-cache` daquele projeto tem hoje 16
+arquivos. O efeito sobre aquela medição, ainda assim, é determinado por ela: a
+raiz passa a guardar uma cópia de cada conteúdo distinto, isto é, os 439,2 MB
+que a mesma execução mediu.
+
+### O que a limpeza passou a dizer
+
+Apagar um link rígido não libera byte algum enquanto o objeto existe. A simulação
+de limpeza prometia o tamanho do arquivo, o que seria uma promessa falsa, então
+`lifecycle` passou a relatar **os bytes que a remoção de fato libera**: zero para
+um nome que compartilha o inode, e o tamanho para o último nome. Um objeto do
+store é reclamável exatamente quando nenhuma visão o referencia — a contagem de
+links é a única referência que uma visão deixa, e isso dispensa um segundo lugar
+para guardá-la. Apagar a visão derruba o link; o objeto entra na simulação
+seguinte.
+
+A curadoria de redocking, que já apagava "cópias verificadas no cache de entrada
+descartável", passou a remover o objeto junto com o último link que o
+referenciava: nada guarda cópia de um complexo que o dono mandou excluir. O
+rollback dessa operação restaura o modo junto com os bytes, então um objeto
+restaurado volta somente-leitura — o guarda do inventário foi quem lembrou que
+`redocking_curation` passou a alcançar uma raiz de outro dono, e ela está
+declarada como leitora de `input_objects`.
+
+Alias auditado: `audit_2026_12_06_issue_40_input_views`. Moveu-se apenas
+`implementation_digest`, que hasheia `pipeline.py`; nenhuma identidade de
+operação mudou.
+
+Evidência: [input_views_fix.json](input_views_fix.json).

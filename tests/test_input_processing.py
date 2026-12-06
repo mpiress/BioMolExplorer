@@ -297,3 +297,61 @@ class InputProcessingTests(unittest.TestCase):
             with (path/'MeuAlvo'/'Prepared'/'centers.csv').open() as stream:
                 self.assertEqual(next(csv.reader(stream)),['1ABC_LIG_1_A','2ABC_LIG_1_A'])
         finally:service.close()
+
+    def prepared_source(self,code='1ABC'):
+        """One prepared structure published by an upstream block."""
+        root=self.store.project_dir(self.project_id)/code/'MeuAlvo'
+        prepared=root/'Prepared';prepared.mkdir(parents=True)
+        atom='ATOM      1  C   LIG A   1       0.000   0.000   0.000  1.00  0.00           C\n'
+        (prepared/f'{code}_A.dockprep.pdbqt').write_text(atom)
+        (root/'pdb_codes.csv').write_text(f'PDB_CODE,LIGAND,RESNUM,CHAIN\n{code},LIG,1,A\n')
+        (prepared/'centers.csv').write_text(f'{code}_LIG_1_A\n0\n0\n0\n')
+        return [str(p) for p in root.rglob('*') if p.is_file()]
+
+    def test_an_input_view_references_the_store_instead_of_copying_the_structure(self):
+        """Two combinations that select one structure pay for its bytes once (#40)."""
+        from biomolexplorer.content_store import ContentStore
+        from biomolexplorer.project_state import INPUT_OBJECTS
+        from biomolexplorer.stage_cache import file_digest
+        source=new_stage('prepare_structures');files=self.prepared_source()
+        refs=[{'stage':source['id'],'selector':'1ABC_A.dockprep.pdbqt'}]
+        service=PipelineService(self.store)
+        try:
+            views=[]
+            for target in ('MeuAlvo','OutroAlvo'):
+                stage=new_stage('docking_vina');stage['parameters']['target']=target
+                path,_,_=service._materialize_inputs(self.project_id,stage,'base_input_path',refs,{source['id']:files})
+                views.append(path/target/'Prepared'/'1ABC_A.dockprep.pdbqt')
+        finally:service.close()
+        store=ContentStore(self.store.project_dir(self.project_id)/'.input-cache'/INPUT_OBJECTS)
+        digest=file_digest(Path(files[0]).parent/'Prepared'/'1ABC_A.dockprep.pdbqt')
+        object_path=store.object_path(digest)
+        self.assertTrue(object_path.is_file())
+        for view in views:
+            self.assertEqual(view.stat().st_ino,object_path.stat().st_ino)
+            # An engine that writes over its own input is refused by the kernel
+            # instead of corrupting what the other combination is reading.
+            with self.assertRaises(PermissionError):view.open('a')
+        # The object and the two views: one inode for three names.
+        self.assertEqual(object_path.stat().st_nlink,3)
+        self.assertNotEqual(views[0],views[1])
+        # The metadata the merge writes is the block's own and stays writable.
+        for view in views:
+            metadata=view.parent.parent/'pdb_codes.csv'
+            self.assertEqual(metadata.stat().st_nlink,1)
+            with metadata.open('a') as stream:stream.write('')
+
+    def test_an_input_view_is_copied_when_reuse_is_refused(self):
+        """``BIOMOL_REUSE_RESULTS=0`` keeps the previous writable copy (#40)."""
+        source=new_stage('prepare_structures');files=self.prepared_source('2ABC')
+        refs=[{'stage':source['id'],'selector':'2ABC_A.dockprep.pdbqt'}]
+        stage=new_stage('docking_vina');stage['parameters']['target']='MeuAlvo'
+        service=PipelineService(self.store)
+        try:
+            with patch.dict('os.environ',{'BIOMOL_REUSE_RESULTS':'0'}):
+                path,_,_=service._materialize_inputs(self.project_id,stage,'base_input_path',refs,{source['id']:files})
+        finally:service.close()
+        view=path/'MeuAlvo'/'Prepared'/'2ABC_A.dockprep.pdbqt'
+        self.assertEqual(view.stat().st_nlink,1)
+        with view.open('a') as stream:stream.write('')
+        self.assertFalse((self.store.project_dir(self.project_id)/'.input-cache'/'.store').exists())

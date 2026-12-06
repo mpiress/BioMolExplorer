@@ -117,6 +117,14 @@ reaproveitável, não dados derivados.
 | `materialized_inputs` | não | Cópias de entradas nas pastas das execuções que nenhuma execução referencia |
 | `unreferenced_run_files` | não | Outros arquivos intermediários de execuções concluídas que nenhuma execução referencia |
 
+Os bytes que a simulação informa são **os bytes que a remoção de fato libera**.
+Uma visão de entrada é um link rígido para um objeto do store dentro de
+`.input-cache`, então conteúdo idêntico é guardado uma vez, por mais
+combinações que o selecionem: apagar uma visão não libera nada enquanto o objeto
+existe, e o objeto fica reclamável — pela mesma classe `input_views` — quando
+nenhuma visão o referencia. Uma limpeza que remove a visão e depois o objeto
+informa os bytes no segundo passo, não no primeiro.
+
 As quatro classes padrão são derivadas ou restos. As outras quatro só entram se
 você as escolher, e a mais valiosa delas costuma ser `history_snapshots`: na
 medição da PHASE-07, os 463 snapshots do projeto grande ocupavam 211,7 GB e
