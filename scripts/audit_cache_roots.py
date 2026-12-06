@@ -101,18 +101,34 @@ def content(path,nested=()):
 
 
 def measure(path,nested=()):
-    """Count entries, files and bytes under ``path`` without following links."""
+    """Count entries, files and bytes under ``path`` without following links.
+
+    ``bytes`` is what the files claim to hold, counting a shared inode once per
+    name.  ``bytes_on_disk`` counts each inode once, which is what the root
+    costs by itself, and ``bytes_shared_outside`` is the part of that whose
+    inode has more names than this root holds: content the root references
+    instead of copying, so the bytes are paid once for every holder together.
+    A root that keeps its own copy of everything reports zero there.
+    """
     entries=files=size=0
     if not path.is_dir():return None
+    seen={}
     for child in sorted(path.iterdir()):
         if not inside(child,nested):entries+=1
     for child in path.rglob('*'):
         if child.is_symlink() or inside(child,nested):continue
         if child.is_file():
             files+=1
-            try:size+=child.stat().st_size
-            except OSError:pass
-    return {'entries':entries,'files':files,'bytes':size}
+            try:status=child.stat()
+            except OSError:continue
+            size+=status.st_size
+            key=(status.st_dev,status.st_ino)
+            found=seen.get(key)
+            seen[key]=(status.st_size,status.st_nlink,(found[2]+1) if found else 1)
+    unique=sum(size for size,_,_ in seen.values())
+    shared=sum(size for size,links,names in seen.values() if links>names)
+    return {'entries':entries,'files':files,'bytes':size,'bytes_on_disk':unique,
+            'bytes_shared_outside':shared,'inodes':len(seen)}
 
 
 def digests(path):

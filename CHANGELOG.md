@@ -9,6 +9,38 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-05 — Cache roots: inventory, and the first duplication removed (#40)
+
+The PHASE-08 report named "redundant cache roots" without saying which or how
+much. The ten declared roots are now measured with data, each by the path that
+creates it, and the first measured duplication is gone.
+Inventory: [cache_roots_inventory_2026-12-05](docs/validation/cache_roots_inventory_2026-12-05/README.md).
+
+### Added
+
+- `scripts/audit_cache_roots.py`: where each cache root is, what it holds, who
+  writes it, who reads it, and how much of it something else already holds.
+  Read-only: the workspace database is opened with `mode=ro`.
+- A guard over the inventory (`tests/test_cache_root_inventory.py`): a module
+  that resolves a cache directory or builds a content store must appear as a
+  declared owner. It found two roots the first inventory had missed.
+
+### Fixed
+
+- A published receptor entry kept a second copy of bytes the content store
+  already held. It is now a hard link to the read-only object, as the consumer
+  materialization already was: measured **1,112,735 B less per receptor key
+  (42.3%)** on a real redocking of the same pair in both engines, with the run
+  time unchanged. What a job restores is still its own writable copy.
+
+### Changed
+
+- The inventory's claim that the storage fixes "move no cache key" is amended:
+  `operation_digest` hashes the bytes of every module in an operation's import
+  closure, so editing one moves five operations' identities even when the
+  computation does not change. Each such fix carries an audited alias; this one
+  is `audit_2026_12_05_issue_40_receptor_entry`.
+
 ## 2026-12-05 — Scientific artifact architecture complete (#6, PHASE-08)
 
 Final phase of #6: the remaining computational modules migrated to the shared

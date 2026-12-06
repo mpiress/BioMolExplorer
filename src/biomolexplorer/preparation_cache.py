@@ -182,7 +182,13 @@ def _restore(base,key,prepared,prefix):
         for suffix,digest in manifest['files'].items():
             if not suffix.startswith('.') or '/' in suffix or '\\' in suffix:return False
             if file_digest(entry/('receptor'+suffix))!=digest:return False
-        for suffix in manifest['files']:shutil.copy2(entry/('receptor'+suffix),prepared/(prefix+suffix))
+        for suffix in manifest['files']:
+            target=prepared/(prefix+suffix)
+            shutil.copy2(entry/('receptor'+suffix),target)
+            # An entry file is a hard link to a read-only store object, and
+            # ``copy2`` carries that mode.  What a job receives belongs to the
+            # job: the scientific wrappers rewrite their prepared files.
+            os.chmod(target,0o600)
         return True
     except (OSError,ValueError,KeyError):return False
 
@@ -195,12 +201,24 @@ def publish(key,prepared,prefix,descriptor=None):
     base.mkdir(parents=True,exist_ok=True)
     if restore_valid(base/key):return
     # Scientific caller validates native exports before publication.
+    store=shared_store()
     with tempfile.TemporaryDirectory(dir=base,prefix='.building-') as temp:
         work=Path(temp);files={}
         for suffix in (*required,'.dockprep.pdbqt','.dockprep.preparation.json'):
             source=prepared/(prefix+suffix)
-            if source.is_file():
+            if not source.is_file():continue
+            # The entry used to keep a second copy of bytes the store already
+            # held: #40 measured 1.1 MB per receptor key in four distinct
+            # inodes.  The bytes enter the store once and the entry is a hard
+            # link to the read-only object, so the entry costs no bytes and
+            # anything that writes in place is refused instead of corrupting
+            # what another pair is reading.  Without a store the copy stays.
+            if store is None:
                 shutil.copy2(source,work/('receptor'+suffix));files[suffix]=file_digest(source)
+                continue
+            digest=store.put(source)
+            store.materialize(digest,work/('receptor'+suffix),'shared',verify=False)
+            files[suffix]=digest
         # The descriptor is recorded beside the files, so a later consumer can
         # be refused with the dimension that differs instead of a bare miss.
         # An entry published before it existed simply has none, and stays

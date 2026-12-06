@@ -127,7 +127,10 @@
     "e5c4290077a83be4998d4025b5fed99ad7036749d5bddf1bf006bbada10cc95d": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
     "345012d154dbb4702310700388adf8b9b8e6321006008dcffd6b5babbe7cf5f2": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
     "854b5042fffa5a3aa4f2f05d824c8e4234c2c5560e745513228ebc38045fce8b": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
-    "2fefe79dcc0788ee59fb613df2a1e8214743827e7eeead6637ac741da0e8f1b3": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
+    "2fefe79dcc0788ee59fb613df2a1e8214743827e7eeead6637ac741da0e8f1b3": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+    "5917251c9b4961fb0d2604c1132fcd3d0c3326062b370adebb40e77c063b1277": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+    "3f58b4b8e27cecdf76e5460ff057eeb5a7ddd5f654362c4fa14230dfd5a381f0": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+    "0feffee5c7e3d57cb17e4f77c57acb75fb516478ab4a8e75a8c01581590882e2": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
   },
   "operations": [
     "prepare_structures",
@@ -1092,6 +1095,41 @@
         "operation": "retrieve_zinc",
         "current": "2a701317b0872d86e1ab53ad92d50a044c12cb2ca7bc6cd9f1245ca6d895af24",
         "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      }
+    ]
+  },
+  "audit_2026_12_05_issue_40_receptor_entry": {
+    "reason": "#40, first fix: a published receptor entry no longer keeps a second copy of bytes the content store already holds. preparation_cache.publish puts each file in the store and hard-links the entry to the read-only object, which is what materialize_receptor already did for the consumer; restore still hands the job an independent writable copy, with the same bytes and the same manifest digest per file. Storage only: the receptor key, the descriptor, the validation of an entry and what any consumer reads are unchanged, and no file hashed directly by a checkpoint key changed (test_processing_identity). preparation_cache.py is in the import closure of these five operations, which is why their identities moved; \"previous\" is the reviewed snapshot value. Measured on a real redocking: 1.1 MB per receptor key, one of the four inodes the inventory found.",
+    "entries": [
+      {
+        "scope": "operation",
+        "operation": "consensus",
+        "current": "0feffee5c7e3d57cb17e4f77c57acb75fb516478ab4a8e75a8c01581590882e2",
+        "previous": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_dock6",
+        "current": "3f58b4b8e27cecdf76e5460ff057eeb5a7ddd5f654362c4fa14230dfd5a381f0",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_vina",
+        "current": "3f58b4b8e27cecdf76e5460ff057eeb5a7ddd5f654362c4fa14230dfd5a381f0",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "prepare_structures",
+        "current": "5917251c9b4961fb0d2604c1132fcd3d0c3326062b370adebb40e77c063b1277",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "redocking",
+        "current": "5917251c9b4961fb0d2604c1132fcd3d0c3326062b370adebb40e77c063b1277",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
       }
     ]
   }

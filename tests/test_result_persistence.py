@@ -365,11 +365,56 @@ class SharedPreparationTests(unittest.TestCase):
             preparation_cache.publish('key',a,'1ABC_A')
             self.assertTrue(preparation_cache.restore('key',b,'1ABC_A'))
             self.assertEqual((a/'1ABC_A.dockprep.mol2').read_bytes(),(b/'1ABC_A.dockprep.mol2').read_bytes())
-            entry=preparation_cache.root()/'key'/'receptor.dockprep.mol2';entry.write_text('tampered')
+            # An entry file is a hard link to a read-only store object, so it
+            # cannot be rewritten in place; replacing it is how an entry is
+            # corrupted, and that is what has to be detected.
+            entry=preparation_cache.root()/'key'/'receptor.dockprep.mol2'
+            entry.unlink();entry.write_text('tampered')
             self.assertFalse(preparation_cache.restore('key',b,'1ABC_A'))
             preparation_cache.publish('key',a,'1ABC_A')
             self.assertTrue(preparation_cache.restore('key',b,'1ABC_A'))
             with patch.dict(os.environ,{'BIOMOL_REUSE_RESULTS':'0'}):self.assertIsNone(preparation_cache.root())
+
+    def test_a_published_entry_references_the_store_instead_of_copying_it(self):
+        """#40 measured the same receptor bytes in four distinct inodes.
+
+        The entry is where one of them was avoidable: the store already holds
+        the bytes, and the manifest already records a digest per file.
+        """
+        with tempfile.TemporaryDirectory() as folder,patch.dict(os.environ,{'BIOMOL_CACHE_DIR':folder}):
+            root=Path(folder);prepared=root/'prepared';restored=root/'restored'
+            prepared.mkdir();restored.mkdir()
+            payload={'.dockprep.mol2':'mol2 bytes','.noH.pdb':'pdb bytes','.dockprep.pdbqt':'pdbqt bytes'}
+            for suffix,text in payload.items():(prepared/('1ABC_A'+suffix)).write_text(text)
+            preparation_cache.publish('key',prepared,'1ABC_A')
+            entry=preparation_cache.root()/'key'
+            store=preparation_cache.shared_store()
+            manifest=json.loads((entry/'manifest.json').read_text())
+            for suffix,digest in manifest['files'].items():
+                file=entry/('receptor'+suffix);object_path=store.object_path(digest)
+                self.assertEqual(file.stat().st_ino,object_path.stat().st_ino,
+                                 f'{suffix} is a second copy of an object the store already holds')
+                self.assertEqual(file.stat().st_nlink,2)
+                with self.assertRaises(PermissionError):
+                    file.open('a')
+            # What a job receives is its own writable file, not the shared one.
+            self.assertTrue(preparation_cache.restore('key',restored,'1ABC_A'))
+            for suffix,text in payload.items():
+                copy=restored/('1ABC_A'+suffix)
+                self.assertEqual(copy.read_text(),text)
+                self.assertNotEqual(copy.stat().st_ino,(entry/('receptor'+suffix)).stat().st_ino)
+                copy.write_text('rewritten by the engine')
+            self.assertEqual((entry/'receptor.dockprep.mol2').read_text(),'mol2 bytes')
+
+    def test_a_published_entry_is_copied_when_no_store_is_available(self):
+        with tempfile.TemporaryDirectory() as folder,patch.dict(os.environ,{'BIOMOL_CACHE_DIR':folder}):
+            root=Path(folder);prepared=root/'prepared';prepared.mkdir()
+            for suffix in ('.dockprep.mol2','.noH.pdb'):(prepared/('1ABC_A'+suffix)).write_text('bytes '+suffix)
+            with patch.object(preparation_cache,'shared_store',lambda:None):
+                preparation_cache.publish('key',prepared,'1ABC_A')
+            entry=preparation_cache.root()/'key'
+            self.assertEqual((entry/'receptor.noH.pdb').stat().st_nlink,1)
+            self.assertTrue(preparation_cache.restore_valid(entry))
 
     def test_receptor_key_changes_only_for_receptor_requirements(self):
         with tempfile.TemporaryDirectory() as folder:
