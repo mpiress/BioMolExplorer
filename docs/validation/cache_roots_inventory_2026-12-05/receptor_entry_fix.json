@@ -1,0 +1,459 @@
+{
+  "after": {
+    "catalog_contents": 34762,
+    "overlap": [
+      {
+        "only_in_first": 15,
+        "only_in_second": 0,
+        "shared_objects": 4,
+        "stores": [
+          "calculation_cache",
+          "receptor_store"
+        ]
+      }
+    ],
+    "places": {
+      "<cache_dir>": "<measured path>",
+      "<preparation_cache>": "<measured path>",
+      "<project>": null
+    },
+    "roots": {
+      "calculation_cache": {
+        "contains": [
+          "molecular_cache"
+        ],
+        "holds": "unit checkpoints of every module, with index.sqlite3, locks and a content store; the chemical definitions of structure_selection live in its ccd subtree, and when BIOMOL_PREPARATION_CACHE is unset the whole root falls back to <output>/.calculation-cache",
+        "measured": {
+          "bytes": 2968047,
+          "bytes_on_disk": 2968047,
+          "bytes_shared_outside": 0,
+          "entries": 4,
+          "files": 25,
+          "inodes": 25
+        },
+        "objects": 19,
+        "objects_known_to_catalog": 7,
+        "owner": "calculation_cache",
+        "path": "<measured path>",
+        "present": true,
+        "readers": [
+          "calculation_cache",
+          "structure_selection"
+        ],
+        "store": true,
+        "writers": [
+          "calculation_cache"
+        ]
+      },
+      "input_views": {
+        "contains": [],
+        "holds": "input views materialized for a run, and the graph selections",
+        "measured": null,
+        "owner": "pipeline",
+        "path": null,
+        "present": false,
+        "readers": [
+          "pipeline",
+          "graph_inputs",
+          "redocking_curation",
+          "lifecycle",
+          "clear_results",
+          "project_archive"
+        ],
+        "store": false,
+        "writers": [
+          "pipeline"
+        ]
+      },
+      "ligand_preparation": {
+        "contains": [],
+        "holds": "prepared ligands, one entry per key, with the derived .subjects index",
+        "measured": null,
+        "owner": "ligand_cache",
+        "path": "<measured path>",
+        "present": false,
+        "readers": [
+          "docking_data",
+          "docking_preparation",
+          "molecular_adapters",
+          "vina_batch",
+          "vina_session",
+          "structure_cache",
+          "artifact_validation"
+        ],
+        "store": false,
+        "writers": [
+          "ligand_cache"
+        ]
+      },
+      "molecular_cache": {
+        "contains": [],
+        "holds": "descriptor frames of one caller, in its own layout",
+        "measured": null,
+        "owner": "molecular_cache",
+        "path": "<measured path>",
+        "present": false,
+        "readers": [
+          "molecular_cache"
+        ],
+        "store": false,
+        "writers": [
+          "molecular_cache"
+        ]
+      },
+      "project_store": {
+        "contains": [],
+        "holds": "published artifact content (PHASE-02)",
+        "measured": null,
+        "owner": "artifact_manager",
+        "path": null,
+        "present": false,
+        "readers": [
+          "artifact_manager",
+          "query_service",
+          "result_files",
+          "lifecycle",
+          "integrity",
+          "recovery"
+        ],
+        "store": true,
+        "writers": [
+          "result_transactions",
+          "artifact_manager"
+        ]
+      },
+      "pubchem": {
+        "contains": [],
+        "holds": "PubChem responses with the derived .subjects index; without BIOMOL_CACHE_DIR it falls back to <output>/cache, one copy per retrieval output",
+        "measured": null,
+        "owner": "crawlers.pubchem",
+        "path": "<measured path>",
+        "present": false,
+        "readers": [
+          "crawlers.pubchem"
+        ],
+        "store": false,
+        "writers": [
+          "crawlers.pubchem"
+        ]
+      },
+      "receptor_preparation": {
+        "contains": [],
+        "holds": "prepared receptors, one entry per key with a manifest",
+        "measured": {
+          "bytes": 1516597,
+          "bytes_on_disk": 1516597,
+          "bytes_shared_outside": 1513498,
+          "entries": 2,
+          "files": 6,
+          "inodes": 6
+        },
+        "owner": "preparation_cache",
+        "path": "<measured path>",
+        "present": true,
+        "readers": [
+          "caad.docking",
+          "redocking_dock6",
+          "stage_cache"
+        ],
+        "store": false,
+        "writers": [
+          "preparation_cache"
+        ]
+      },
+      "receptor_store": {
+        "contains": [],
+        "holds": "the bytes a prepared receptor is materialized from (PHASE-03)",
+        "measured": {
+          "bytes": 1513498,
+          "bytes_on_disk": 1513498,
+          "bytes_shared_outside": 1513498,
+          "entries": 1,
+          "files": 4,
+          "inodes": 4
+        },
+        "objects": 4,
+        "objects_known_to_catalog": 1,
+        "owner": "preparation_cache",
+        "path": "<measured path>",
+        "present": true,
+        "readers": [
+          "preparation_cache"
+        ],
+        "store": true,
+        "writers": [
+          "preparation_cache"
+        ]
+      },
+      "result_index": {
+        "contains": [],
+        "holds": "derived table indexes, rebuilt on demand",
+        "measured": null,
+        "owner": "result_catalog",
+        "path": null,
+        "present": false,
+        "readers": [
+          "result_catalog",
+          "query_service"
+        ],
+        "store": false,
+        "writers": [
+          "result_catalog"
+        ]
+      },
+      "view_cache": {
+        "contains": [],
+        "holds": "rendered views keyed by source content (PHASE-06)",
+        "measured": null,
+        "owner": "view_cache",
+        "path": null,
+        "present": false,
+        "readers": [
+          "result_files"
+        ],
+        "store": false,
+        "writers": [
+          "result_files"
+        ]
+      }
+    }
+  },
+  "before": {
+    "catalog_contents": 34762,
+    "overlap": [
+      {
+        "only_in_first": 17,
+        "only_in_second": 0,
+        "shared_objects": 2,
+        "stores": [
+          "calculation_cache",
+          "receptor_store"
+        ]
+      }
+    ],
+    "places": {
+      "<cache_dir>": "<measured path>",
+      "<preparation_cache>": "<measured path>",
+      "<project>": null
+    },
+    "roots": {
+      "calculation_cache": {
+        "contains": [
+          "molecular_cache"
+        ],
+        "holds": "unit checkpoints of every module, with index.sqlite3, locks and a content store; the chemical definitions of structure_selection live in its ccd subtree, and when BIOMOL_PREPARATION_CACHE is unset the whole root falls back to <output>/.calculation-cache",
+        "measured": {
+          "bytes": 2968047,
+          "bytes_on_disk": 2968047,
+          "bytes_shared_outside": 0,
+          "entries": 4,
+          "files": 25,
+          "inodes": 25
+        },
+        "objects": 19,
+        "objects_known_to_catalog": 7,
+        "owner": "calculation_cache",
+        "path": "<measured path>",
+        "present": true,
+        "readers": [
+          "calculation_cache",
+          "structure_selection"
+        ],
+        "store": true,
+        "writers": [
+          "calculation_cache"
+        ]
+      },
+      "input_views": {
+        "contains": [],
+        "holds": "input views materialized for a run, and the graph selections",
+        "measured": null,
+        "owner": "pipeline",
+        "path": null,
+        "present": false,
+        "readers": [
+          "pipeline",
+          "graph_inputs",
+          "redocking_curation",
+          "lifecycle",
+          "clear_results",
+          "project_archive"
+        ],
+        "store": false,
+        "writers": [
+          "pipeline"
+        ]
+      },
+      "ligand_preparation": {
+        "contains": [],
+        "holds": "prepared ligands, one entry per key, with the derived .subjects index",
+        "measured": null,
+        "owner": "ligand_cache",
+        "path": "<measured path>",
+        "present": false,
+        "readers": [
+          "docking_data",
+          "docking_preparation",
+          "molecular_adapters",
+          "vina_batch",
+          "vina_session",
+          "structure_cache",
+          "artifact_validation"
+        ],
+        "store": false,
+        "writers": [
+          "ligand_cache"
+        ]
+      },
+      "molecular_cache": {
+        "contains": [],
+        "holds": "descriptor frames of one caller, in its own layout",
+        "measured": null,
+        "owner": "molecular_cache",
+        "path": "<measured path>",
+        "present": false,
+        "readers": [
+          "molecular_cache"
+        ],
+        "store": false,
+        "writers": [
+          "molecular_cache"
+        ]
+      },
+      "project_store": {
+        "contains": [],
+        "holds": "published artifact content (PHASE-02)",
+        "measured": null,
+        "owner": "artifact_manager",
+        "path": null,
+        "present": false,
+        "readers": [
+          "artifact_manager",
+          "query_service",
+          "result_files",
+          "lifecycle",
+          "integrity",
+          "recovery"
+        ],
+        "store": true,
+        "writers": [
+          "result_transactions",
+          "artifact_manager"
+        ]
+      },
+      "pubchem": {
+        "contains": [],
+        "holds": "PubChem responses with the derived .subjects index; without BIOMOL_CACHE_DIR it falls back to <output>/cache, one copy per retrieval output",
+        "measured": null,
+        "owner": "crawlers.pubchem",
+        "path": "<measured path>",
+        "present": false,
+        "readers": [
+          "crawlers.pubchem"
+        ],
+        "store": false,
+        "writers": [
+          "crawlers.pubchem"
+        ]
+      },
+      "receptor_preparation": {
+        "contains": [],
+        "holds": "prepared receptors, one entry per key with a manifest",
+        "measured": {
+          "bytes": 1516597,
+          "bytes_on_disk": 1516597,
+          "bytes_shared_outside": 0,
+          "entries": 2,
+          "files": 6,
+          "inodes": 6
+        },
+        "owner": "preparation_cache",
+        "path": "<measured path>",
+        "present": true,
+        "readers": [
+          "caad.docking",
+          "redocking_dock6",
+          "stage_cache"
+        ],
+        "store": false,
+        "writers": [
+          "preparation_cache"
+        ]
+      },
+      "receptor_store": {
+        "contains": [],
+        "holds": "the bytes a prepared receptor is materialized from (PHASE-03)",
+        "measured": {
+          "bytes": 1112735,
+          "bytes_on_disk": 1112735,
+          "bytes_shared_outside": 0,
+          "entries": 1,
+          "files": 2,
+          "inodes": 2
+        },
+        "objects": 2,
+        "objects_known_to_catalog": 0,
+        "owner": "preparation_cache",
+        "path": "<measured path>",
+        "present": true,
+        "readers": [
+          "preparation_cache"
+        ],
+        "store": true,
+        "writers": [
+          "preparation_cache"
+        ]
+      },
+      "result_index": {
+        "contains": [],
+        "holds": "derived table indexes, rebuilt on demand",
+        "measured": null,
+        "owner": "result_catalog",
+        "path": null,
+        "present": false,
+        "readers": [
+          "result_catalog",
+          "query_service"
+        ],
+        "store": false,
+        "writers": [
+          "result_catalog"
+        ]
+      },
+      "view_cache": {
+        "contains": [],
+        "holds": "rendered views keyed by source content (PHASE-06)",
+        "measured": null,
+        "owner": "view_cache",
+        "path": null,
+        "present": false,
+        "readers": [
+          "result_files"
+        ],
+        "store": false,
+        "writers": [
+          "result_files"
+        ]
+      }
+    }
+  },
+  "cache_bytes_on_disk": {
+    "after": 4484644,
+    "before": 5597379
+  },
+  "seconds": {
+    "dock6": {
+      "after": 316.7,
+      "before": 310.6
+    },
+    "vina_cold": {
+      "after": 313.0,
+      "before": 307.9
+    },
+    "vina_warm": {
+      "after": 0.2,
+      "before": 0.2
+    }
+  },
+  "subject": "4M0E/1YL chain A, vina then dock6, fresh cache in both cases"
+}
