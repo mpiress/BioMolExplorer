@@ -136,6 +136,10 @@ passa a ser uma escolha declarada entre compartilhar e isolar.
   armazenamento duplicaria bytes num sistema sem reflink; fazê-lo por link
   exige provar que todo consumidor é somente-leitura, o que a própria #9
   condiciona. A decisão fica para ADR-010 (PHASE-07), com a retenção.
+  **Tomada em 06/12/2026 pela [ADR-013](0013-published-result-management.md):** a
+  ADR-010 foi aceita sem tratar este adiamento, e a decisão foi tomada em ADR
+  próprio, com as duas condições acima medidas. Um resultado publicado passa a ser
+  link rígido para o objeto do store, adotado na publicação.
 - **O contrato de conteúdo é tão forte quanto a declaração do tipo.** `scores`
   não declara esquema porque as suas colunas variam por motor, então o seu
   contrato verifica presença e cabeçalho, não colunas nomeadas.

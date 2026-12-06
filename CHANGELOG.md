@@ -9,6 +9,45 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-06 — ADR-013: published results come under management, by link (#52)
+
+The decision ADR-003 deferred, which ADR-010 was supposed to take and did not.
+No production code changes: this is the decision, with the measurements it
+needed. Evidence:
+[published_results_management_2026-12-06](docs/validation/published_results_management_2026-12-06/README.md).
+
+### Added
+
+- [ADR-013](docs/adr/0013-published-result-management.md), accepted in both
+  languages: a published result becomes a hard link to the object in the
+  project's store, adopted at publication, with the store gaining adoption by
+  link (`os.link` plus in-place digest verification) and a fallback to copying
+  across devices. Existing results are adopted through ADR-010's two steps,
+  never automatically.
+- The evidence that decides it. ADR-003 set two conditions and both are now
+  measured instead of assumed:
+  - **Duplication exists and is large.** In the large project, 2,182,832,554 of
+    3,395,636,318 published bytes — **64.3%** — are the same content under
+    distinct paths, and **19,920 of the 25,154 repeats are inside a single
+    run**: the same file written into more than one stage folder. The other
+    projects measure 9.2%, 2.0% and 0.4%.
+  - **Every consumer is read-only in the sense that matters.** Five code paths
+    can write over a published artifact and all five replace it atomically
+    (temporary file, `fsync`, `rename`), which replaces the *name* and does not
+    write through the inode, so a 0444 hard link survives. None opens the
+    artifact for writing. That is ADR-008's discipline, inherited.
+
+### Changed
+
+- ADR-003's deferral now says where the decision was taken, in both languages,
+  so the record no longer points at an ADR that did not take it.
+
+### Not changed
+
+- The run path. ADR-013 is a decision; implementing it is [#59](https://github.com/mpiress/BioMolExplorer/issues/59), named by the
+  ADR so this deferral has the destination the first one lacked.
+- `docs/architecture.md` describes what exists, and still does.
+
 ## 2026-12-06 — History: the execution audit names the previous event instead of copying it (#41)
 
 The last write path that still inlined a full snapshot.
