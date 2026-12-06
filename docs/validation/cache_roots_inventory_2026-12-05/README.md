@@ -273,9 +273,11 @@ com assinatura e registro.
 
 ### Correções em ordem de retorno
 
-As três primeiras têm a propriedade que importa: **não movem nenhuma chave de
-cache**, porque não mudam assinatura, parâmetro nem implementação de operação —
-logo não exigem alias auditado e não recalculam nada já computado.
+As três primeiras não mudam nenhuma computação: nem assinatura, nem parâmetro,
+nem o que qualquer consumidor lê. Elas **movem**, ainda assim, a identidade de
+processamento das operações cujo fecho de importação inclui o módulo editado —
+veja a emenda abaixo —, e por isso cada uma precisa de alias auditado para não
+recalcular o que já está calculado.
 
 1. `input_views` materializa por link rígido o conteúdo que o catálogo já tem.
    Medido: 1.995,1 MB caem para a ordem de 144,6 MB de bytes próprios mais os
@@ -289,11 +291,60 @@ logo não exigem alias auditado e não recalculam nada já computado.
    digest que o manifesto já grava. Medido: 1,1 MB por chave de receptor, com
    `receptor_store` deixando de ser uma cópia separada.
 
-Duas decisões que **movem** chaves, e por isso são separadas: fazer os dois
+Duas decisões vão além de armazenamento, e por isso são separadas: fazer os dois
 fallbacks por saída caírem numa raiz compartilhada do usuário em vez de uma
-cópia por saída, e absorver o `molecular_cache` pelo `calculation_cache`. Ambas
-exigem alias auditado em `resources/processing_compatibility.json`; sem ele,
-recalculariam o que já está calculado.
+cópia por saída, e absorver o `molecular_cache` pelo `calculation_cache`. Essas
+mudam **onde a chave procura**, não só onde os bytes ficam.
 
 Nada foi removido nem alterado por este inventário. A remoção de qualquer raiz
 acontece só a pedido explícito, e com estes números como base.
+
+## Emenda de 05/12/2026: o que "não move chave de cache" queria dizer
+
+A primeira versão deste documento afirmou que as três correções de duplicação
+**não movem nenhuma chave de cache**. A implementação da terceira mostrou que a
+afirmação está errada como enunciada, e o guarda
+`tests/test_processing_identity.py` foi quem a derrubou.
+
+O que é verdade: nenhuma das três muda assinatura, parâmetro, implementação
+científica ou o que qualquer consumidor lê. O que eu não havia considerado é que
+`operation_digest` hasheia **os bytes de todo módulo no fecho de importação da
+operação**. Editar `preparation_cache.py` — ainda que só para trocar cópia por
+link — moveu a identidade de cinco operações: `prepare_structures`,
+`redocking`, `docking_vina`, `docking_dock6` e `consensus`.
+
+Logo cada uma dessas correções exige um alias auditado em
+`resources/processing_compatibility.json`, exatamente como as duas decisões
+"maiores". A diferença entre os dois grupos permanece real, mas é outra: nas
+três primeiras o alias é *routing-only* (os bytes mudam de lugar e a computação
+não muda, então o alias é uma afirmação verificável), enquanto nas duas últimas
+a própria chave passa a procurar em outro lugar, e o alias carrega uma decisão
+sobre reuso.
+
+O alias desta primeira implementação é `audit_2026_12_05_issue_40_receptor_entry`.
+
+### Resultado medido da correção da entrada de receptor
+
+O mesmo par (4M0E/1YL, cadeia A), com cache novo, nos dois motores:
+
+| Raiz | Antes | Depois |
+| --- | ---: | ---: |
+| `receptor_preparation` | 1.516.597 B próprios | 1.516.597 B, **1.513.498 B compartilhados** |
+| `receptor_store` | 1.112.735 B próprios | 1.513.498 B, **1.513.498 B compartilhados** |
+| As duas juntas, em disco | **2.629.332 B** | **1.516.597 B** |
+| Todo o cache da execução, em disco | **5.597.379 B** | **4.484.644 B** |
+
+São **1.112.735 B a menos por chave de receptor, 42,3% nas duas raízes e 19,9%
+do cache inteiro da execução**, com `nlink=2` em cada arquivo da entrada e tempo
+inalterado: vina frio 313,0 s contra 307,9 s, morno 0,2 s nas duas, DOCK6
+316,7 s contra 310,6 s — todas dentro da variação entre repetições. A entrada
+deixou de ser uma das quatro cópias: restam três, e as duas próximas correções
+tratam das outras duas.
+
+Evidência: [receptor_entry_fix.json](receptor_entry_fix.json).
+
+Essa medição também corrigiu o script: `measure` somava bytes por nome, contando
+duas vezes um inode compartilhado — isto é, não saberia mostrar a economia que a
+correção produz. Agora reporta `bytes_on_disk` (cada inode uma vez) e
+`bytes_shared_outside` (os bytes cujo inode tem mais nomes do que esta raiz
+guarda), que é onde a correção aparece.
