@@ -33,6 +33,7 @@ deviations from the reference specification.
 | ADR-010 | [Artifact lifecycle and retention](adr/0010-artifact-lifecycle-and-retention.md) | PHASE-07 | Accepted |
 | ADR-011 | [Visualization data retrieval](adr/0011-visualization-data-retrieval.md) | PHASE-06 | Accepted |
 | ADR-012 | [Scientific metadata authority and provenance](adr/0012-metadata-authority-and-provenance.md) | PHASE-07 | Accepted |
+| ADR-013 | [Published results under content-addressed management](adr/0013-published-result-management.md) | Follow-up (#52) | Accepted |
 
 ## Starting evidence
 

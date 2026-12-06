@@ -238,6 +238,39 @@ do `R_storage` está resolvida, a outra metade — `S_comp`, `CHR` e `ACR` com
 motores reais fora do projeto 1ABE, e a dinâmica molecular que não roda neste
 ambiente — não.
 
+## O último caminho que ainda copiava: a auditoria da execução
+
+Medido na tabela por ação acima, o `execution` era o que sobrava: 16 eventos com
+`before` completo, 8,54 GB, contra 6 eventos de 76 bytes. A razão era uma
+condição no `pipeline.py`: só execuções de `consensus`, `docking_vina`,
+`docking_dock6` ou `redocking` guardavam uma **referência** ao evento anterior;
+todas as outras **liam esse mesmo snapshot** e gravavam uma cópia dele embutida.
+
+As duas pontas da condição sempre leram a mesma fonte — o `after` do evento
+anterior do histórico. O conteúdo da auditoria, portanto, é idêntico nas duas; o
+que diferia era o preço. A condição foi removida: o `before` de toda execução
+passa a dizer **qual** evento é o seu estado anterior, em vez de copiá-lo.
+
+| Por evento de execução, projeto grande | Antes | Depois |
+| --- | ---: | ---: |
+| `before` | até 5,6 GB embutidos | **76 B de referência** |
+| `after` | até 5,6 GB | 105,4 MB (compacto, desde a correção anterior) |
+
+### O custo de identidade, e por que ele é zero
+
+`pipeline.py` é lido diretamente por `stage_cache.implementation_digest`, então
+essa identidade se move. Medido antes e depois, nas dezesseis operações:
+`implementation_digest` passou de `68f968c7…` para `0b1657c7…` e **nenhum**
+`operation_digest` mudou. O apelido auditado
+`audit_2026_12_06_issue_41_execution_audit` mapeia o novo valor no anterior, com
+a razão registrada, e `tests/test_processing_identity.py` confirma que a
+identidade resolvida volta a ser `68f968c7…`. Nenhum checkpoint é invalidado.
+
+Em `workspace.py`, o pedido explícito de `compact_runs=True` na gravação do
+pipeline foi removido: ele era redundante desde que a forma compacta passou a
+ser o padrão. A variável `compact_md` continua, porque o que ela realmente
+decide é o ramo de dinâmica molecular logo abaixo.
+
 ## O que a #41 ainda pede
 
 Nada em código. Os quatro critérios estão cobertos. O que fica para o dono é

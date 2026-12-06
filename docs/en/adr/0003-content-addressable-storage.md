@@ -138,6 +138,10 @@ between sharing and isolating.
   bytes on a system without reflink; doing it by link would require proving
   every consumer read-only, which #9 itself conditions. That decision belongs
   to ADR-010 (PHASE-07), with retention.
+  **Taken on 2026-12-06 by [ADR-013](0013-published-result-management.md):**
+  ADR-010 was accepted without addressing this deferral, so the decision was taken
+  in an ADR of its own, with both conditions above measured. A published result
+  becomes a hard link to the store's object, adopted at publication.
 - **A content contract is only as strong as its type's declaration.** `scores`
   declares no schema because its columns vary by engine, so its contract checks
   presence and a header, not named columns.
