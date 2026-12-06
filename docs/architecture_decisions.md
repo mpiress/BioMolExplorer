@@ -33,6 +33,7 @@ desvios da especificação de referência.
 | ADR-010 | [Ciclo de vida e retenção de artefatos](adr/0010-artifact-lifecycle-and-retention.md) | PHASE-07 | Aceita |
 | ADR-011 | [Recuperação de dados para visualização](adr/0011-visualization-data-retrieval.md) | PHASE-06 | Aceita |
 | ADR-012 | [Autoridade dos metadados científicos e proveniência](adr/0012-metadata-authority-and-provenance.md) | PHASE-07 | Aceita |
+| ADR-013 | [Resultados publicados sob gestão do armazenamento por conteúdo](adr/0013-published-result-management.md) | Seguimento (#52) | Aceita |
 
 ## Evidência de partida
 

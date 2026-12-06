@@ -1,0 +1,71 @@
+{
+  "projects": [
+    {
+      "project_id": "31a113bbdbab435883332c26c9e26bcc",
+      "artifact_instances": 8365,
+      "distinct_digests": 2804,
+      "digests_under_more_than_one_path": 0,
+      "paths_missing_on_disk": 3505,
+      "bytes_of_one_copy_each": 0,
+      "bytes_the_repeats_cost": 0,
+      "share_of_published_bytes": null
+    },
+    {
+      "project_id": "44701cb596e04a4ea017b806e7f44994",
+      "artifact_instances": 471,
+      "distinct_digests": 136,
+      "digests_under_more_than_one_path": 115,
+      "paths_missing_on_disk": 0,
+      "bytes_of_one_copy_each": 743308758,
+      "bytes_the_repeats_cost": 15213798,
+      "share_of_published_bytes": 0.0201
+    },
+    {
+      "project_id": "5187a2bd1e2943e0ad59715ffc0407ee",
+      "artifact_instances": 144,
+      "distinct_digests": 137,
+      "digests_under_more_than_one_path": 6,
+      "paths_missing_on_disk": 0,
+      "bytes_of_one_copy_each": 52257878,
+      "bytes_the_repeats_cost": 222502,
+      "share_of_published_bytes": 0.0042
+    },
+    {
+      "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+      "artifact_instances": 405919,
+      "distinct_digests": 34271,
+      "digests_under_more_than_one_path": 25154,
+      "paths_missing_on_disk": 8,
+      "bytes_of_one_copy_each": 1212803764,
+      "bytes_the_repeats_cost": 2182832554,
+      "share_of_published_bytes": 0.6428
+    },
+    {
+      "project_id": "ba933e6af6dc48ecabc566977d4a9e90",
+      "artifact_instances": 2408,
+      "distinct_digests": 250,
+      "digests_under_more_than_one_path": 15,
+      "paths_missing_on_disk": 0,
+      "bytes_of_one_copy_each": 82721567,
+      "bytes_the_repeats_cost": 8359292,
+      "share_of_published_bytes": 0.0918
+    },
+    {
+      "project_id": "f55932e91c5340f8852d6471d17f48f4",
+      "artifact_instances": 142,
+      "distinct_digests": 134,
+      "digests_under_more_than_one_path": 0,
+      "paths_missing_on_disk": 142,
+      "bytes_of_one_copy_each": 0,
+      "bytes_the_repeats_cost": 0,
+      "share_of_published_bytes": null
+    }
+  ],
+  "method": {
+    "database": "<home>/.local/share/biomolexplorer/workspace.sqlite3, mode=ro and PRAGMA query_only=ON",
+    "duplicate": "the same content_sha256 under more than one distinct storage_path; sizes from os.stat of the paths that exist",
+    "writes": "none"
+  },
+  "measured": "2026-12-06",
+  "note": "A repeat is the same content_sha256 under more than one distinct storage_path; a path indexed by several runs is one file on disk and is not counted. Inodes are counted once. Two projects have paths the catalog knows and the disk does not; those are reported and not charged to anything."
+}
