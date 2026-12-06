@@ -2,7 +2,9 @@
 import csv
 import io
 import json
+import os
 from pathlib import Path
+import stat
 import time
 from .storage import write_text
 from .stage_cache import artifact_manifest
@@ -11,7 +13,11 @@ from .stage_cache import artifact_manifest
 def remove_failure(service,token,pid,rid,sid,key):
     store=service.store;backups={};removed=set();changed_files=set()
     def remember(path):
-        if path not in backups:backups[path]=path.read_bytes() if path.is_file() else None
+        # The mode travels with the bytes: an object of the input store is
+        # read-only (#40), and restoring it as a writable file would hand the
+        # next consumer a hard link it can write through.
+        if path not in backups:
+            backups[path]=(path.read_bytes(),path.stat().st_mode) if path.is_file() else None
     def discard(path):
         remember(path)
         path.unlink(missing_ok=True);removed.add(str(path))
@@ -63,6 +69,16 @@ def remove_failure(service,token,pid,rid,sid,key):
                     p=store.scoped_path(pid,p)
                     if p.is_file() and file_digest(p) in digests:origins.add(p)
             for p in origins:discard(p)
+            # A view in the input cache is a hard link to an object of the store
+            # inside it (#40), so deleting the view alone would leave the bytes
+            # the user asked to remove in that store.  The object goes with the
+            # last name that linked it; another view still linking it keeps it.
+            from .project_state import INPUT_OBJECTS
+            from .content_store import ContentStore
+            objects=ContentStore(cache/INPUT_OBJECTS)
+            for content in digests:
+                object_path=objects.object_path(content)
+                if object_path.is_file() and object_path.stat().st_nlink==1:discard(object_path)
             identity=(code,simulation['ligand'],simulation['residue'],simulation['chain'])
             def same_row(r):return tuple(r.get(k,'') for k in ('PDB_CODE','LIGAND','RESNUM','CHAIN'))==identity
             rewrite(metadata,same_row)
@@ -107,8 +123,10 @@ def remove_failure(service,token,pid,rid,sid,key):
                         for b in item.get('batches',[]):b['artifacts']=[p for p in b.get('artifacts',[]) if p not in removed]
                 if changed:db.execute('UPDATE runs SET stages=? WHERE id=?',(json.dumps(stages),run_id))
     except Exception:
-        for path,data in backups.items():
-            if data is None:path.unlink(missing_ok=True)
-            else:path.write_bytes(data)
+        for path,saved in backups.items():
+            if saved is None:path.unlink(missing_ok=True)
+            else:
+                data,mode=saved
+                path.unlink(missing_ok=True);path.write_bytes(data);os.chmod(path,stat.S_IMODE(mode))
         raise
     return dict(removed_pdb=code,removed_files=len(removed))

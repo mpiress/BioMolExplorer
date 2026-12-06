@@ -1,0 +1,104 @@
+{
+  "issue": 40,
+  "fix": "an input view references the store instead of copying the structure",
+  "date": "2026-12-06",
+  "alias": "audit_2026_12_06_issue_40_input_views",
+  "measurement": {
+    "how": [
+      "The same selection is materialized into eight combinations through the real code path",
+      "(PipelineService._materialize_inputs) in a temporary workspace; the real workspace is",
+      "never opened. BIOMOL_REUSE_RESULTS=0 is the previous behaviour byte for byte: every",
+      "view is an independent copy. Each resulting cache is measured by",
+      "scripts/audit_cache_roots.py --project-dir <scratch>."
+    ],
+    "inputs": [
+      "The prepared receptor, the prepared ligand and the raw structure of a real redocking",
+      "of 4M0E / 1YL 604 A (Chimera + obabel + Vina), plus the pdb_codes.csv the block writes."
+    ],
+    "combinations": 8,
+    "before": {
+      "input_objects": null,
+      "input_views": {
+        "bytes": 25443608,
+        "bytes_on_disk": 25443608,
+        "bytes_shared_outside": 0,
+        "entries": 8,
+        "files": 80,
+        "inodes": 80
+      },
+      "whole_tree_bytes_claimed": 25443608,
+      "whole_tree_bytes_on_disk": 25443608
+    },
+    "after": {
+      "input_objects": {
+        "bytes": 3180329,
+        "bytes_on_disk": 3180329,
+        "bytes_shared_outside": 3180329,
+        "entries": 1,
+        "files": 8,
+        "inodes": 8
+      },
+      "input_views": {
+        "bytes": 25443608,
+        "bytes_on_disk": 3181305,
+        "bytes_shared_outside": 3180329,
+        "entries": 8,
+        "files": 80,
+        "inodes": 24
+      },
+      "whole_tree_bytes_claimed": 28623937,
+      "whole_tree_bytes_on_disk": 3181305
+    },
+    "result": {
+      "bytes_on_disk_before": 25443608,
+      "bytes_on_disk_after": 3181305,
+      "bytes_saved": 22262303,
+      "percent_saved": 87.5,
+      "inodes_before": 80,
+      "inodes_after": 24,
+      "own_bytes_of_the_views_after": 976,
+      "note": [
+        "The views still claim 25,443,608 B, which is what their names hold; 3,180,329 B of that",
+        "is paid once in input_objects and 976 B are the views' own files, the tables each block",
+        "writes. The saving scales with how many combinations share a structure: eight here."
+      ]
+    }
+  },
+  "read_only_input_experiment": {
+    "question": "Does a real engine survive an input view it cannot write to?",
+    "how": [
+      "A real redocking with complex preparation (Chimera, obabel, Vina) against an input tree",
+      "whose structure file is a 0444 hard link to a content store object, which is exactly what",
+      "the fix hands the engine."
+    ],
+    "materialized": {"name": "4M0E.pdb", "mode": "-r--r--r--", "nlink": 2},
+    "outcome": "RUN OK",
+    "seconds": 306.9,
+    "input_after": {"mode": "-r--r--r--", "nlink": 2, "bytes_unchanged": true},
+    "written_by_the_engine_inside_the_input_tree": [
+      "Prepared/4M0E_1YL_604A.lig.export.json",
+      "Prepared/4M0E_1YL_604A.lig.input.json",
+      "Prepared/4M0E_1YL_604A.lig.input.mol2",
+      "Prepared/4M0E_1YL_604A.lig.input.types.py",
+      "Prepared/4M0E_1YL_604A.lig.mol2",
+      "Prepared/4M0E_1YL_604A.lig.pdb",
+      "Prepared/4M0E_1YL_604A.lig.pdbqt",
+      "Prepared/4M0E_1YL_604A.lig.preparation.json",
+      "Prepared/4M0E_A.complex.pdb",
+      "Prepared/4M0E_A.dockprep.mol2"
+    ],
+    "conclusion": [
+      "Everything the engines write inside the input tree is a new file under Prepared/, and the",
+      "metadata the block rewrites (pdb_codes.csv) is written by the pipeline's own merge and is",
+      "never a link. No engine writes over a materialized structure."
+    ]
+  },
+  "why_the_real_cache_was_not_re-measured": [
+    "The 1,995,067,846 B of .input-cache this inventory measured on 2026-12-05 is no longer on",
+    "disk: the project's cache now holds 16 files. The before/after above is therefore measured",
+    "through the real code path on real scientific files instead. The effect on that measurement",
+    "is determined by it: the fix makes the root hold one copy of each distinct content, so the",
+    "1,995,067,846 B of names become the 439,244,505 B of distinct content the same run measured,",
+    "78.0% less, and the 294,653,095 B of it the catalog also holds stay a separate decision."
+  ]
+}

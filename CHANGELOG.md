@@ -9,6 +9,35 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-06 — Cache roots: the input views stop copying structures (#40)
+
+The second and largest of the duplications the inventory measured.
+Inventory: [cache_roots_inventory_2026-12-05](docs/validation/cache_roots_inventory_2026-12-05/README.md).
+
+### Fixed
+
+- A selected structure was copied into one input view per combination that uses
+  it: 1,995.1 MB of `.input-cache` over 439.2 MB of distinct content. The bytes
+  now enter a content store inside the cache once and each view is a hard link
+  to the read-only object. Measured through the real code path with eight
+  combinations: **25,443,608 B become 3,181,305 B on disk (87.5% less)**, and
+  the views' own bytes fall to the tables each block writes. The store lives
+  inside `.input-cache` so the cache stays the one removable unit that cleanup
+  and archiving already treat it as; the 294.7 MB the catalog also holds remain
+  a separate decision. Alias: `audit_2026_12_06_issue_40_input_views`.
+- A real redocking (Chimera, obabel, Vina) against a read-only hard-linked
+  input completed in 306.9 s with the structure byte-identical, which is what
+  decided the fix: every engine writes new files under `Prepared/` and none
+  writes over a materialized input.
+
+### Changed
+
+- A cleanup simulation promised the size of every file it would delete. A hard
+  link frees nothing while its object lives, so it now reports **the bytes the
+  removal actually frees**, and an object of the input store is reclaimed
+  exactly when no view links it.
+- The inventory declares an eleventh root, `input_objects`.
+
 ## 2026-12-05 — Cache roots: inventory, and the first duplication removed (#40)
 
 The PHASE-08 report named "redundant cache roots" without saying which or how
