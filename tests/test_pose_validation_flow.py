@@ -913,7 +913,8 @@ class PoseAuditTests(unittest.TestCase):
         self.assertEqual(self.store.project(self.owner,self.pid)['pipeline'][-1]['parameters']['selected_ligands'],
                          ['CHEMBL92663'])
 
-    def test_a_change_to_another_block_keeps_the_complete_audit_format(self):
+    def test_a_change_to_any_block_writes_the_compact_audit_form(self):
+        from biomolexplorer.project_state import read_snapshot, translate
         rid,item = self.completed(); original = item['configuration']
         with self.store.connect() as db:
             db.execute('UPDATE projects SET pipeline=? WHERE id=?',(json.dumps([original]),self.pid))
@@ -922,7 +923,10 @@ class PoseAuditTests(unittest.TestCase):
         self.store.save_pipeline(self.owner,self.pid,[dict(original,name='Renamed'),validation],project['revision'])
         event = self.store.history(self.owner,self.pid)[0]['id']
         raw = json.loads((self.folder/'.history/snapshots'/f'{event}-after.json').read_text())
-        self.assertNotIn('_compact_runs',raw)
+        # Since #41 the form no longer depends on which block was edited.
+        self.assertTrue(raw['_compact_runs'])
+        self.assertEqual(read_snapshot(self.store,self.pid,event,'after')['runs'][0]['stages'],
+                         translate([item],str(self.folder),'@project'))
 
 
 class SelectionFeedbackTests(PublishedResultsFixture):

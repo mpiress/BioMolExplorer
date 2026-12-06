@@ -9,6 +9,42 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-06 — History: the compact snapshot form becomes the default on write (#41)
+
+The first of the four things [#41](https://github.com/mpiress/BioMolExplorer/issues/41)
+asks for. Compaction existed since PHASE-07 and reclaimed what was already on
+disk; it did not stop the growth, because a new snapshot was still written in
+full.
+
+### Changed
+
+- `project_state.snapshot` and `project_state.record`, and with them
+  `WorkspaceStore.change`, write the compact form by default: the execution
+  JSON goes to a content-addressed blob under `.history/run-stages` and the
+  snapshot refers to it. Measured read-only on the reference workspace, the
+  same file in both forms: its largest snapshot is **6,922,020,934 B and would
+  be 105,400,099 B compact — 98.5% less**, and its five largest pipeline edits
+  are 5,616,660,381 B against 105,364,643 B each. The compact cost does not
+  grow with the history: all six converge on 105.4 MB, which is the exact mean
+  of the 38 compact snapshots the project already holds. Attributed by action,
+  the full form accounted for **143.5 GB of the 211.7 GB** in `pipeline` events
+  alone, and 206.05 GB of it (97.3%) across all actions.
+- The `_compact_runs` marker is now written by `snapshot` itself instead of by
+  each caller, so no caller can write a compact state that does not declare
+  itself. It stays the first key, which the readers that scan a prefix instead
+  of parsing a multi-gigabyte file depend on.
+- The `.bme.zip` export asks for the full form explicitly: the archive ships no
+  `.history/run-stages` and expands every compact snapshot it carries, so a
+  reference in its own manifest would point at a blob it does not carry.
+- [ADR-009](docs/adr/0009-project-migration-and-compatibility.md) amended. The
+  full form is still read, and compacting a snapshot that already exists stays
+  the opt-in `history_snapshots` class, with the user's confirmation.
+
+### Unchanged on purpose
+
+- `caad/`, `wrappers/`, `kernel/` and `pipeline.py` are untouched, so no
+  processing identity moves and no checkpoint is invalidated by this change.
+
 ## 2026-12-06 — Cache roots: the input views stop copying structures (#40)
 
 The second and largest of the duplications the inventory measured.

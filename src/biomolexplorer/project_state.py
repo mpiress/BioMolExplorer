@@ -35,7 +35,17 @@ def digest(path):
     return result.hexdigest()
 
 
-def snapshot(store, db, project_id, *, compact_runs=False):
+def snapshot(store, db, project_id, *, compact_runs=True):
+    """The project's state for the audit history and for export.
+
+    The compact form is the default on write (#41): the execution JSON goes to
+    a content-addressed blob and the snapshot refers to it, which the reference
+    workspace measured at 504.9 MB against 105.4 MB per snapshot of its large
+    project.  ``read_snapshot`` reads both forms, so a project written by an
+    older release keeps working; ``compact_runs=False`` is for the one caller
+    that needs the runs inline, the ``.bme.zip`` export, whose archive leaves
+    the blobs out on purpose.  The marker is set here, and not by the callers,
+    so no caller can write a compact state that does not declare itself."""
     root = store.project_dir(project_id,db)
     project = dict(db.execute('SELECT * FROM projects WHERE id=?', (project_id,)).fetchone())
     project['pipeline'] = json.loads(project['pipeline'])
@@ -86,7 +96,7 @@ def snapshot(store, db, project_id, *, compact_runs=False):
     state['execution_preferences']=dict(order=json.loads(preference[0]),confirmed=bool(preference[1]),updated=preference[2]) if preference else None
     state['block_registry']=[dict(id=row[0],block_id=row[1]) for row in db.execute(
         'SELECT stage_id,block_id FROM block_ids WHERE project_id=?',(project_id,))]
-    return state
+    return {'_compact_runs':True,**state} if compact_runs else state
 
 
 def mirror(store, db, project_id):
@@ -101,7 +111,7 @@ def mirror(store, db, project_id):
     temporary.replace(root / 'project.json')
 
 
-def record(store, db, project_id, user_id, action, summary, before=None, reuse_snapshot=False, *, compact_runs=False):
+def record(store, db, project_id, user_id, action, summary, before=None, reuse_snapshot=False, *, compact_runs=True):
     root = store.project_dir(project_id,db)
     if reuse_snapshot and before is not None:
         # Pipeline-only saves do not modify assets, results, members or files.
@@ -115,7 +125,6 @@ def record(store, db, project_id, user_id, action, summary, before=None, reuse_s
             'SELECT stage_id,block_id FROM block_ids WHERE project_id=?',(project_id,))]
     else:
         state = snapshot(store, db, project_id, compact_runs=compact_runs)
-        if compact_runs:state={'_compact_runs':True,**state}
     folder = root / '.history' / 'snapshots'
     folder.mkdir(parents=True, exist_ok=True)
     event_id = uuid4().hex
