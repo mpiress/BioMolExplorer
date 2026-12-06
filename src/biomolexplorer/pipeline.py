@@ -600,19 +600,21 @@ class PipelineService:
         every reader of the project in the meantime.  The state is committed
         first; the audit follows in its own transaction.
         """
-        from .project_state import read_snapshot,record
+        from .project_state import record
         try:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 last=db.execute('SELECT id FROM project_history WHERE project_id=? ORDER BY created DESC LIMIT 1',(prior['project_id'],)).fetchone()
-                compact_audit=any(item.get('operation') in ('consensus','docking_vina','docking_dock6','redocking') for item in stages)
-                if compact_audit:
-                    before={'_snapshot_reference':last['id'],'side':'after'} if last else None
-                    record(self.store,db,prior['project_id'],prior['user_id'],'execution',
-                           f'Execução {run_id[:8]}: {status}',before,compact_runs=True)
-                else:
-                    before=read_snapshot(self.store,prior['project_id'],last['id'],'after',db=db) if last else None
-                    record(self.store,db,prior['project_id'],prior['user_id'],'execution',f'Execução {run_id[:8]}: {status}',before)
+                # The state before this run finished is the previous event's
+                # ``after``, and this records which one it is instead of copying
+                # it.  Until #41 only runs of the heavy operations did that;
+                # every other run read that same snapshot and wrote it out
+                # again inline, which is the same content at a different price:
+                # 456 B in six events of the reference workspace's large
+                # project against 8.54 GB in sixteen.
+                before={'_snapshot_reference':last['id'],'side':'after'} if last else None
+                record(self.store,db,prior['project_id'],prior['user_id'],'execution',
+                       f'Execução {run_id[:8]}: {status}',before)
         except Exception as exc:
             # The results and their state are already persisted: a failed audit
             # must not turn a finished execution into a failed one.

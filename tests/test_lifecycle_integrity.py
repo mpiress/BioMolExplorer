@@ -388,6 +388,19 @@ class SnapshotCompactionTests(WorkspaceCase):
             return event['id'],path,state
         self.skipTest('no snapshot with runs large enough to compact')
 
+    def test_a_finished_run_records_which_event_its_before_state_is(self):
+        """#41: the audit of an execution names the previous event, not a copy of it."""
+        self.run_pipeline()
+        events=self.store.history(self.owner,self.pid)
+        execution=next(event for event in events if event['action']=='execution')
+        raw=json.loads((self.root/'.history'/'snapshots'/f"{execution['id']}-before.json").read_text())
+        self.assertEqual(set(raw),{'_snapshot_reference','side'});self.assertEqual(raw['side'],'after')
+        # ``retrieve_compounds`` and ``admet`` are not the heavy operations that
+        # asked for this form before #41, and the reference resolves to exactly
+        # the state the inline copy used to hold, so a rollback still has one.
+        self.assertEqual(read_snapshot(self.store,self.pid,execution['id'],'before'),
+                         read_snapshot(self.store,self.pid,raw['_snapshot_reference'],'after'))
+
     def test_compaction_round_trip_is_exact_and_rollback_still_works(self):
         event,path,state=self.full_snapshot()
         original=path.read_bytes()
