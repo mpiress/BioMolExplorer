@@ -1,4 +1,4 @@
-"""Assess, index, rebuild and plan the cleanup of a BioMolExplorer workspace.
+"""Assess, index, rebuild, plan and migrate a BioMolExplorer workspace.
 
 ``assess`` only reads: it opens the database with ``mode=ro`` and never
 constructs a ``WorkspaceStore`` (whose construction migrates the schema).  It
@@ -10,13 +10,21 @@ write to it; they require ``--yes``:
 
 * ``index`` indexes a project of an earlier release in place (ADR-009);
 * ``rebuild`` derives the catalog of a project again from the run JSON;
-* ``plan`` prints the cleanup dry run of a project (ADR-010).  Applying a
-  cleanup is a user action and goes through the application, as owner.
+* ``plan`` prints the cleanup dry run of a project (ADR-010).  Deleting what it
+  lists is a user action and goes through the application, as owner: this script
+  does not remove results.
+* ``compact-history`` rewrites the history snapshots of a project that are still
+  in the full form, in the verified compact form (#41).  It applies one class,
+  ``history_snapshots``, and never deletes anything: each snapshot is replaced by
+  an equivalent whose digest was checked, or left as it was.  It needs the digest
+  of the dry run of that same class, so what is applied is what was reviewed.
 
 Examples::
 
     python scripts/catalog_maintenance.py assess --content --output report.json
     python scripts/catalog_maintenance.py index --project <id> --yes
+    python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots
+    python scripts/catalog_maintenance.py compact-history --project <id> --digest <digest> --yes
 """
 import argparse
 import json
@@ -58,8 +66,17 @@ def writing(arguments):
     if arguments.command=='rebuild':
         from biomolexplorer.recovery import rebuild_catalog
         return rebuild_catalog(store,arguments.project,progress=progress if arguments.verbose else None)
-    from biomolexplorer.lifecycle import CLASSES,plan_project
-    classes=list(CLASSES) if arguments.all_classes else None
+    from biomolexplorer.lifecycle import CLASSES,apply_project,plan_project
+    if arguments.command=='compact-history':
+        if not arguments.digest:
+            raise SystemExit('Informe com --digest o digest da simulação desta mesma classe:\n'
+                             '  plan --project <id> --classes history_snapshots')
+        return apply_project(store,arguments.project,arguments.digest,['history_snapshots'],
+                             progress=progress if arguments.verbose else None)
+    if arguments.classes:
+        classes=[name.strip() for name in arguments.classes.split(',') if name.strip()]
+    else:
+        classes=list(CLASSES) if arguments.all_classes else None
     result=plan_project(store,arguments.project,classes)
     result.pop('_listing',None)
     return result
@@ -67,13 +84,15 @@ def writing(arguments):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('command',choices=('assess','index','rebuild','plan'))
+    parser.add_argument('command',choices=('assess','index','rebuild','plan','compact-history'))
     parser.add_argument('--data-dir',type=Path,default=DEFAULT)
     parser.add_argument('--project')
     parser.add_argument('--content',action='store_true',help='assess: hash every file (reads every byte)')
     parser.add_argument('--history',action='store_true',help='assess: read every history snapshot')
     parser.add_argument('--adopt',action='store_true',help='index: copy verified content into the store')
     parser.add_argument('--all-classes',action='store_true',help='plan: include the opt-in classes')
+    parser.add_argument('--classes',help='plan: only these cleanup classes, comma separated')
+    parser.add_argument('--digest',help='compact-history: the digest the dry run of the same class printed')
     parser.add_argument('--yes',action='store_true',help='confirm a command that writes to the workspace')
     parser.add_argument('--output',type=Path)
     parser.add_argument('--verbose',action='store_true')

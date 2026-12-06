@@ -356,11 +356,23 @@ def _protected_summary(references):
     return totals
 
 
-def apply(store,token,project_id,digest,classes=None):
+def apply(store,token,project_id,digest,classes=None,progress=None):
     """Delete exactly what the confirmed dry run listed."""
+    store.project(token,project_id,'owner')
+    return apply_project(store,project_id,digest,classes,progress=progress)
+
+
+def apply_project(store,project_id,digest,classes=None,progress=None):
+    """The application without the owner check, for local maintenance.
+
+    Mirrors ``plan_project``: the owner check belongs to the application, and a
+    maintenance script run by the person who owns the files has no session.
+    Everything else is the same path, including the digest of the listing that
+    the dry run produced and the row in ``lifecycle_actions``.
+    """
     from .result_transactions import ResultTransaction
     from .history_compaction import compact
-    current=plan(store,token,project_id,classes)
+    current=plan_project(store,project_id,classes)
     if current['active_runs']:
         raise ValueError('Aguarde ou cancele a execução antes de limpar o armazenamento.')
     if current['digest']!=digest:
@@ -375,10 +387,14 @@ def apply(store,token,project_id,digest,classes=None):
     # atomic and loses nothing, so it needs no journal.
     if 'history_snapshots' in listing:
         before=after=0;count=0
-        for relative,_,_ in listing['history_snapshots']:
+        for index,(relative,_,_) in enumerate(listing['history_snapshots']):
             done=compact(root/relative)
             # Net of the stage blobs the compaction had to write.
             if done:before+=done[0];after+=done[1]+done[2];count+=1
+            if progress:progress(dict(event='history_snapshot',index=index+1,
+                total=len(listing['history_snapshots']),path=relative,
+                before=done[0] if done else None,after=done[1] if done else None,
+                blobs=done[2] if done else None))
         summary['classes']['history_snapshots']=dict(files=count,bytes=before-after)
     moves=[(root/relative,size) for name,rows in listing.items() if name!='history_snapshots' for relative,size,_ in rows]
     staging=root/'.history'/('.cleanup-'+action)

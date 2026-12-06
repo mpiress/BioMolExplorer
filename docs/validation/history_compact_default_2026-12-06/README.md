@@ -18,6 +18,10 @@ escritos hoje, por evento auditado, e registra a mudança do padrão.
 | Cinco maiores snapshots de `pipeline`, cada um | **5.616.660.381 B → 105.364.643 B (98,1% menos)** |
 | Média por arquivo na forma compacta já gravada | **105,4 MB** — o mesmo valor que `assess` calcula para os arquivos completos |
 | Blobs de execução no projeto grande | **32 arquivos, 9,77 GB** — compartilhados por todos os snapshots que repetem a execução |
+| Migração aplicada numa cópia amostrada | **35 snapshots, 18,18 GB**, em três tamanhos de projeto |
+| Bytes devolvidos contra bytes prometidos pela simulação | **iguais nos três projetos** |
+| Reconstruções byte a byte idênticas ao original | **35 de 35** (32 de 32 também idênticas decodificadas) |
+| Limiar de `R_storage` para projeto sem histórico dominante | invertido: **bytes não autoritativos ≤ 30%**; medido 27,6% e 19,3% |
 
 ## Método
 
@@ -133,9 +137,109 @@ Evidência: [`largest_snapshots_assessed.json`](largest_snapshots_assessed.json)
   a única forma completa que resta num projeto novo é a que nenhuma versão
   atual escreve.
 
+## A migração dos snapshots que já existem, aplicada numa cópia
+
+O segundo item da #41. O mecanismo de duas etapas da ADR-010 já existia e estava
+testado, mas não tinha ponto de entrada: `lifecycle.apply` só era chamada pelos
+testes. Agora a migração do histórico tem comando próprio, e **só ela**:
+
+```bash
+python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots
+python scripts/catalog_maintenance.py compact-history --project <id> --digest <digest> --yes
+```
+
+`compact-history` aplica uma única classe e não apaga nada: cada snapshot é
+substituído por um equivalente verificado byte a byte, ou fica como estava. Sem
+`--yes` ou sem `--digest` ele recusa; com um digest que não corresponde à
+listagem atual, recusa também. Cada aplicação grava a linha em
+`lifecycle_actions` e o arquivo de auditoria em `.history/cleanup/`.
+`lifecycle.apply` foi dividida em `apply`, com a checagem de dono para a
+aplicação, e `apply_project`, sem ela, para manutenção local — o mesmo par que
+`plan`/`plan_project` já formava.
+
+### Como foi medido, sem tocar no workspace real
+
+O banco real foi aberto com `mode=ro` e copiado por `sqlite3.backup`; os
+snapshots foram copiados para dentro do scratchpad e `project_locations`
+reescrito para apontar para a cópia. Nada foi escrito no workspace do usuário.
+Da cópia entraram todos os snapshots dos dois projetos menores e os três maiores
+do projeto grande — 18,18 GB de arquivos reais.
+
+| Projeto | Snapshots na cópia | Listados pela simulação | Bytes que a simulação prometeu | Bytes que a aplicação devolveu | Tempo |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| grande (3 maiores) | 3 | 3 | 11.022.588.597 | **11.022.588.597** | 479,0 s |
+| médio | 61 | 23 | 1.899.451 | **1.899.451** | 1,0 s |
+| pequeno | 35 | 9 | 799.277 | **799.277** | 0,4 s |
+
+Os bytes que a aplicação devolveu são exatamente os que a simulação havia
+prometido, nos três casos — já descontados os blobs de etapas que a compactação
+precisou escrever. Nos três maiores arquivos do projeto grande, 18.155.341.696 B
+de snapshots passaram a 316.129.385 B mais 6.816.623.714 B de blobs: 60,7% de
+redução nesse recorte, e o tamanho final de cada arquivo (105.364.643 B,
+105.364.643 B e 105.400.099 B) é **exatamente** o que `assess` havia previsto
+antes de qualquer escrita.
+
+Nos projetos menores a simulação listou 32 dos 96 snapshots e deixou os outros
+64 como estavam. Isso é a regra da classe, não uma falha: um snapshot cujas
+execuções aparecem uma única vez não compensa, porque a referência custa mais do
+que devolve.
+
+### A prova byte a byte
+
+Para cada snapshot compactado, o sha256 do arquivo original foi registrado antes
+da migração. Depois dela, os bytes originais foram **reconstruídos** a partir do
+arquivo compacto e dos seus blobs — por código próprio deste relatório, não por
+`history_compaction._verify` — e o sha256 comparado.
+
+| Medida | Resultado |
+| --- | ---: |
+| Snapshots migrados e verificados | **35**, em três tamanhos de projeto |
+| Reconstruções byte a byte idênticas ao original | **35 de 35** |
+| Também comparados decodificados, via `read_snapshot` | **32 de 32 idênticos** |
+| Bytes de snapshot antes | 18.177.898.572 |
+| Bytes de snapshot depois | 335.610.989 |
+| Blobs de etapas escritos | 6.817.000.258 |
+
+Os três arquivos do projeto grande não entram na comparação decodificada porque
+não podem ser decodificados: são de 5,6 GB e 6,9 GB, e a ADR-009 registra
+justamente isso como a razão de a compactação trabalhar por `mmap` e por faixas
+de bytes. Para eles a prova é a byte a byte, que é mais forte: ela não depende de
+o JSON ser decodificável.
+
+Evidência: [`migration_on_a_copy.json`](migration_on_a_copy.json).
+
+## O limiar de `R_storage`, reformulado
+
+O quarto item. O limiar de **≥ 40%** continua valendo para um projeto cujo
+histórico domina os bytes, e é atendido: 90,7% no projeto grande. Para um projeto
+cujo histórico **não** domina, a métrica foi invertida, com a aprovação do dono
+em 06/12/2026:
+
+> Os bytes que um projeto guarda e que não são autoritativos — visões derivadas,
+> restos e cópias materializadas de entradas — devem ser no máximo 30% dos seus
+> bytes.
+
+Medido na PHASE-08: 27,6% no small (55 MB de 199 MB) e 19,3% no medium (391 MB de
+2.027 MB). Os dois atendem. É um teto, não um piso: ele melhora quando a
+arquitetura deixa de duplicar — a #40 o reduziu diretamente — e não pode ser
+atingido apagando resultados autoritativos do usuário, que é a única forma de
+atingir o limiar antigo. Por isso o antigo não descrevia nada.
+
+Uma correção ao relatório da PHASE-08, medida hoje: ele diz que esses dois
+projetos não têm snapshots de histórico. Têm — 61 arquivos e 16,8 MB no medium,
+35 arquivos e 5,8 MB no small. A conclusão não muda e passa a ser medição em vez
+de ausência de pasta: 16,8 MB são 0,8% daquele projeto, e compactar todos os
+snapshots dos dois devolve 1,90 MB (0,09%) e 0,80 MB (0,40%). O histórico não é
+onde estão os bytes deles.
+
+O registro de requisitos foi emendado com isso, e com a mudança de
+`REQ-STO-006` para `IMPLEMENTED`. O `REQ-PERF-002` continua `BLOCKED`: a metade
+do `R_storage` está resolvida, a outra metade — `S_comp`, `CHR` e `ACR` com
+motores reais fora do projeto 1ABE, e a dinâmica molecular que não roda neste
+ambiente — não.
+
 ## O que a #41 ainda pede
 
-Este item cobre o primeiro critério de aceitação. Continuam abertos: migrar os
-snapshots existentes pelo caminho de dois passos da ADR-010, provar a restauração
-byte a byte numa amostra por tamanho de projeto, e rever o limiar de `R_storage`
-para projetos sem histórico.
+Nada em código. Os quatro critérios estão cobertos. O que fica para o dono é
+aplicar a migração no workspace em uso: este relatório mede numa cópia e não
+altera nada do que está em uso.

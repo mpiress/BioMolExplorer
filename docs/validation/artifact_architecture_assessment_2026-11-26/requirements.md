@@ -394,9 +394,9 @@ A.7.
 | REQ-CACHE-004 | `BLOCKED` | Per-block cache bypass and forced recomputation with a cascade are implemented and tested **through the service**; the interface offers only the all-or-nothing reuse prompt, so the requirement's "users can" is not satisfied in the application (report, section 20) |
 | REQ-DEP-001 | `BLOCKED` | Operations that publish artifacts record their input and output edges; operations that publish nothing stay outside the graph, because recording them requires observing the execution rather than reconstructing it (ADR-005, PHASE-04) |
 | REQ-CAT-005 | `BLOCKED` | `IO` measured (report, section 18): the catalog and its indexes are 1.394 GB of 7.960 GB of database pages, and the large project's overhead is 0.60% of its bytes even when the whole catalog is charged to it. But the catalog still adds rows per indexed run — 405,919 rows for 122,572 distinct occurrences across 23 runs — so the overhead grows with the number of runs that reuse an artifact, which is what this requirement forbids. The reading path no longer depends on those copies (PHASE-05); the writing path still produces them |
-| REQ-STO-006 | `BLOCKED` | The compact history form is implemented and verified (exact round trip, restore after compaction) and 192 GB are recoverable on the large project, measured. It is not the default and the existing snapshots were not compacted: both are the owner's decision, pending since PHASE-07 |
+| REQ-STO-006 | `BLOCKED` | The compact history form is implemented and verified (exact round trip, restore after compaction) and 192 GB are recoverable on the large project, measured. It is not the default and the existing snapshots were not compacted: both are the owner's decision, pending since PHASE-07. *(Settled on 2026-12-06 — see the amendment at the end of this file)* |
 | REQ-VIS-001 | `BLOCKED` | The priority dashboards no longer scan directories, measured; the results screen was not moved to occurrence addressing (ADR-011) |
-| REQ-PERF-002 | `BLOCKED` | `R_query`, `R_storage` and `IO` are reported for every project size. `S_comp`, `CHR` and `ACR` with real engines were measured only on the 1ABE validation project: repeating the large pipeline with real engines takes hours per run, and molecular dynamics does not run in this environment (report, section 20). The `R_storage` threshold of ≥ 40% proposed for the small and medium projects is not met either — 3.5% and 6.2% with the default classes, 27.6% and 19.3% with the optional ones — because almost all of their bytes are published CSV tables, which ADR-006 keeps authoritative and retention never deletes. Revising that threshold for projects without history is tracked in [#41](https://github.com/mpiress/BioMolExplorer/issues/41) (report, section 16) |
+| REQ-PERF-002 | `BLOCKED` | `R_query`, `R_storage` and `IO` are reported for every project size. `S_comp`, `CHR` and `ACR` with real engines were measured only on the 1ABE validation project: repeating the large pipeline with real engines takes hours per run, and molecular dynamics does not run in this environment (report, section 20). The `R_storage` threshold of ≥ 40% proposed for the small and medium projects is not met either — 3.5% and 6.2% with the default classes, 27.6% and 19.3% with the optional ones — because almost all of their bytes are published CSV tables, which ADR-006 keeps authoritative and retention never deletes. Revising that threshold for projects without history is tracked in [#41](https://github.com/mpiress/BioMolExplorer/issues/41) (report, section 16). *(The threshold was restated on 2026-12-06 — see the amendment at the end of this file; the real-engine half of this entry still stands)* |
 | REQ-TEST-004 | `BLOCKED` | Scientific validation with real engines was done and reported separately for Vina, DOCK6, Chimera and antechamber/teLeap. Molecular dynamics (`sander`, `pmemd`, `parmchk2`) and ADMET-AI are not installed in this environment, so their engine-level validation is not done |
 
 ### Not applicable
@@ -424,3 +424,49 @@ failure that is not one:
 
 The other seven thresholds stand as approved. Neither amendment changes a
 measurement: the numbers are in sections 16 and 18 of the PHASE-08 report.
+
+## Amendment of 2026-12-06 (#41): the restated `R_storage` threshold, and `REQ-STO-006`
+
+Three of the four things [#41](https://github.com/mpiress/BioMolExplorer/issues/41)
+asked for landed, each measured. Evidence:
+[history_compact_default_2026-12-06](../history_compact_default_2026-12-06/README.md).
+
+### `R_storage` restated, by what a project is made of
+
+The threshold of **≥ 40%** stands for a project whose history dominates its
+bytes, and is met: the large project's snapshots are 211.7 GB of its 234.4 GB,
+and 90.7% of them is recoverable with no restore lost.
+
+For a project whose history does **not** dominate, the metric is inverted. The
+question that matters there is not how much a cleanup can take away, but how
+much of the project is not authoritative in the first place:
+
+> **The bytes a project holds that are not authoritative — derived views,
+> leftovers and materialized copies of inputs — must be at most 30% of its
+> bytes.**
+
+Measured in PHASE-08: **27.6%** (small, 55 MB of 199 MB) and **19.3%** (medium,
+391 MB of 2,027 MB). Both met. This is a ceiling rather than a floor, so it gets
+better as the architecture stops duplicating — [#40](https://github.com/mpiress/BioMolExplorer/issues/40)
+lowered it directly by making the input views hard links to one store object —
+and it cannot be met by deleting a user's authoritative results, which ADR-006
+forbids anyway. The old threshold could only be met that way, which is why it
+described nothing.
+
+One correction to the PHASE-08 report's explanation, measured on 2026-12-06: it
+says those two projects have no history snapshots. They do — 61 files, 16.8 MB in
+the medium project and 35 files, 5.8 MB in the small one. The conclusion is
+unchanged, and now rests on a measurement instead of on the absence of a folder:
+16.8 MB is 0.8% of that project, and compacting every snapshot of both projects
+returns **1.90 MB (0.09%)** and **0.80 MB (0.40%)**. The history is not where
+their bytes are.
+
+### Status changes
+
+| Requirement | Was | Is | Evidence |
+| --- | --- | --- | --- |
+| `REQ-STO-006` | `BLOCKED` | **`IMPLEMENTED`** | The compact form is what an audited change writes, with no flag, and the full form is still read. Measured on the same file in both forms: the large project's biggest snapshot is 6,922,020,934 B and 105,400,099 B compact, 98.5% less. Migrating what earlier releases wrote has an entry point through ADR-010's two steps (`compact-history`, digest confirmation, `lifecycle_actions` row, audit file), applied on a copy of the reference workspace: 35 snapshots across three project sizes, **35 of 35 rebuilt byte-identical** to the recorded sha256, 32 of 32 also identical decoded. Applying it to the workspace in use is the owner's action, not a code gap |
+| `REQ-PERF-002` | `BLOCKED` | `BLOCKED` | The `R_storage` half of the reason is settled by the restatement above, which the owner approved on 2026-12-06. What keeps it blocked is the other half, unchanged: `S_comp`, `CHR` and `ACR` with real engines were measured only on the 1ABE validation project, and molecular dynamics does not run in this environment (report, section 20) |
+
+The rows in the PHASE-08 table above are left as they were written: they record
+what was true at the end of that phase.

@@ -169,3 +169,14 @@ antes desta fase não têm escopo e são lidos como `results`.
   interface. A limpeza de resultados que existe na interface ("Remover todos os
   resultados" e "Limpar tudo") é o fluxo anterior, de `result_files`, e não
   aplica as classes de retenção desta ADR.
+- **Emenda de 06/12/2026 (#41):** a migração do histórico ganhou ponto de
+  entrada, e só ela. `scripts/catalog_maintenance.py compact-history` aplica uma
+  única classe, `history_snapshots`, pelas duas etapas desta ADR: exige o digest
+  da simulação da mesma classe, grava a linha em `lifecycle_actions` e o arquivo
+  de auditoria, e recusa a aplicação se o projeto mudou. Ele **não apaga nada** —
+  cada snapshot é substituído por um equivalente verificado byte a byte ou fica
+  como estava —, então o desvio acima continua valendo para as classes que
+  removem conteúdo: essas seguem sem ponto de entrada fora da aplicação.
+  `lifecycle.apply` foi dividida em `apply` (com a checagem de dono, para a
+  aplicação) e `apply_project` (sem ela, para manutenção local), espelhando o
+  par `plan`/`plan_project` que já existia.
