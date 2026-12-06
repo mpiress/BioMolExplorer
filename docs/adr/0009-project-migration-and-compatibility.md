@@ -95,6 +95,31 @@ forma compacta que a versão atual já lê:
 A compactação é oferecida pelo ciclo de vida (ADR-010) como a classe opcional
 `history_snapshots`; nada compacta um snapshot sem confirmação do usuário.
 
+#### Emenda de 2026-12-06 (#41): a forma compacta passa a ser o padrão de escrita
+
+A decisão acima trata de **reescrever** um snapshot que já existe, e continua
+valendo: nada compacta um snapshot gravado sem a confirmação do dono. O que esta
+emenda muda é a **gravação de um snapshot novo**, que era a forma completa e
+agora é a compacta, sem sinalizador. A compactação opcional recuperava os bytes
+já no disco, mas não interrompia o crescimento. Medido no mesmo arquivo, nas
+duas formas: o maior snapshot do projeto grande tem 6.922.020.934 B e teria
+105.400.099 B na forma compacta, 98,5% menos, e o custo da forma compacta não
+cresce com o histórico (os seis maiores convergem para 105,4 MB).
+
+- `project_state.snapshot` e `project_state.record` passam a ter
+  `compact_runs=True` como padrão, e o marcador `_compact_runs` passa a ser
+  escrito por `snapshot`, não pelos chamadores, para que nenhum chamador grave
+  um estado compacto que não se declare como tal.
+- A forma completa continua sendo lida: `read_snapshot` resolve as duas e
+  confere o digest de cada blob, então a linha da tabela de compatibilidade
+  acima permanece como está.
+- A exportação `.bme.zip` pede a forma completa explicitamente
+  (`compact_runs=False`), porque o pacote não leva `.history/run-stages` e
+  expande todo snapshot compacto que carrega.
+- A classe `history_snapshots` continua existindo e tratando do que as versões
+  anteriores escreveram. Um projeto cujas execuções apareçam uma única vez não é
+  listado por ela: a referência custaria mais do que devolveria.
+
 ### Exportação e importação
 
 O `.bme.zip` versão 2 guarda cada conteúdo distinto uma vez em

@@ -323,17 +323,16 @@ class WorkspaceStore:
         return self.project(token, project_id)
 
     @contextmanager
-    def change(self, token, project_id, role, action, summary, *, reuse_snapshot=False, compact_runs=False):
+    def change(self, token, project_id, role, action, summary, *, reuse_snapshot=False, compact_runs=True):
         from .project_state import snapshot, record
         user = self.user(token)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             self._require_user(user['id'], project_id, role)
-            before = snapshot(self, db, project_id,compact_runs=True) if compact_runs else snapshot(self, db, project_id)
-            if compact_runs:before={'_compact_runs':True,**before}
+            before = snapshot(self, db, project_id,compact_runs=compact_runs)
             yield db
             record(self, db, project_id, user['id'], action, summary, before,reuse_snapshot=reuse_snapshot,
-                   **({'compact_runs':True} if compact_runs else {}))
+                   compact_runs=compact_runs)
 
     def history(self, token, project_id):
         self.project(token, project_id)

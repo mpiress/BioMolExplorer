@@ -190,7 +190,7 @@ class MDAuditTests(unittest.TestCase):
         self.store.save_pipeline(self.owner,self.pid,[original,updated],saved['revision'])
         self.assertEqual(blobs,{p.name:p.stat().st_mtime_ns for p in blob.parent.glob('*.json') if p.name!='index.json'})
 
-    def test_other_block_saves_keep_existing_audit_format(self):
+    def test_a_save_of_any_block_writes_the_compact_audit_form(self):
         rid,item=self.completed();original=item['configuration']
         with self.store.connect() as db:db.execute('UPDATE projects SET pipeline=? WHERE id=?',(json.dumps([original]),self.pid))
         project=self.store.project(self.owner,self.pid)
@@ -198,8 +198,12 @@ class MDAuditTests(unittest.TestCase):
         self.store.save_pipeline(self.owner,self.pid,[updated],project['revision'])
         event=self.store.history(self.owner,self.pid)[0]['id']
         raw=json.loads((self.folder/'.history/snapshots'/f'{event}-after.json').read_text())
-        self.assertNotIn('_compact_runs',raw)
-        self.assertIsInstance(raw['runs'][0]['stages'],list)
+        # Since #41 the form no longer depends on which block was edited.
+        self.assertTrue(raw['_compact_runs'])
+        self.assertIsInstance(raw['runs'][0]['stages'],dict)
+        from biomolexplorer.project_state import read_snapshot,translate
+        self.assertEqual(read_snapshot(self.store,self.pid,event,'after')['runs'][0]['stages'],
+                         translate([item],str(self.folder),'@project'))
 
     def test_pruning_md_results_hydrates_native_records_and_preserves_upstream_provenance(self):
         import copy

@@ -40,7 +40,11 @@ def _export_project(store, token, project_id, temporary, version=FORMAT_VERSION)
         store.project(token, project_id)
         if db.execute("SELECT 1 FROM runs WHERE project_id=? AND status IN ('queued','running','awaiting_input')", (project_id,)).fetchone():
             raise ValueError('Aguarde a conclusão ou cancele a execução antes de exportar o projeto.')
-        state = snapshot(store, db, project_id)
+        # The archive leaves ``.history/run-stages`` out and expands every
+        # compact snapshot it carries, so the manifest's own state keeps the
+        # runs inline: a reference here would point at a blob the archive does
+        # not ship, and the import below reads these stages as lists.
+        state = snapshot(store, db, project_id, compact_runs=False)
         history = [dict(row) for row in db.execute('SELECT * FROM project_history WHERE project_id=? ORDER BY created', (project_id,))]
         files = {name: info for name, info in state['files'].items()}
         history_files={}

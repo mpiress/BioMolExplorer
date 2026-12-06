@@ -129,6 +129,16 @@ included only if you select them, and the most valuable of those is usually
 snapshots took 211.7 GB and would fit in 19.6 GB in the compact form, with no
 restore lost.
 
+Since this version the compact form is what an audited change **writes**, with
+no flag: a snapshot keeps the execution JSON in a content-addressed blob and
+refers to it. The runs the full form repeated were two thirds of those 211.7 GB
+in the project measured, and that growth stops. The `history_snapshots` class
+stays, because it addresses what earlier releases already wrote; it lists only
+snapshots in the full form, and it never compacts one without your
+confirmation. The full form is still read, so a project written by an older
+release keeps opening and restoring, and the `.bme.zip` export keeps the runs
+inline because the archive ships no blob for them.
+
 The dry run goes like this, and writes nothing to the workspace:
 
 ```bash
