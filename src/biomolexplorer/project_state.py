@@ -9,6 +9,11 @@ from pathlib import Path
 from uuid import uuid4
 
 EXCLUDED = {'.history', '.exports', '.input-cache', 'project.json'}
+# The store the input views of ``.input-cache`` reference instead of copying
+# (#40), inside the cache itself so it stays one removable unit.  Declared here,
+# with the rest of the project layout, because ``pipeline`` writes it and
+# ``lifecycle`` reclaims from it.
+INPUT_OBJECTS = '.store'
 _DIGESTS = {}
 
 

@@ -5,6 +5,7 @@ import csv
 import io
 import json
 from pathlib import Path
+import stat
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -114,7 +115,13 @@ class FailedResultDeletionTests(unittest.TestCase):
         self.unrelated=self.store.project_dir(self.pid)/'unrelated'/'1ABC.pdb';self.unrelated.parent.mkdir()
         self.unrelated.write_text(ATOM+LIG+BAD)
         self.cache=self.store.project_dir(self.pid)/'.input-cache/key/Target/1ABC.pdb';self.cache.parent.mkdir(parents=True)
-        self.cache.write_text(self.original.read_text())
+        # An input view is a hard link to an object of the store inside the
+        # cache (#40): deleting the view alone would leave the bytes there.
+        from biomolexplorer.content_store import ContentStore
+        from biomolexplorer.project_state import INPUT_OBJECTS
+        views=ContentStore(self.store.project_dir(self.pid)/'.input-cache'/INPUT_OBJECTS)
+        self.object=views.object_path(views.put(self.original))
+        views.materialize(self.object.name,self.cache,'shared',verify=False)
         stages=[]
         for config,files in ((self.producer,[self.original,self.good,self.original_meta]),(self.consumer,list(self.snapshot.glob('*')))):
             stages.append(dict(id=config['id'],name=config['name'],operation=config['operation'],configuration=config,
@@ -132,6 +139,9 @@ class FailedResultDeletionTests(unittest.TestCase):
         self.assertEqual([r['rmsd'] for r in rows],[None,.2])
         self.service.remove_failure(*self.args,self.failure()['id'])
         self.assertFalse(self.original.exists());self.assertFalse(self.cache.exists())
+        # The view and the bytes it referenced both go: nothing keeps a copy of
+        # the complex the owner removed.
+        self.assertFalse(self.object.exists())
         self.assertFalse((self.snapshot/'1ABC.pdb').exists())
         self.assertTrue(self.good.exists());self.assertTrue(self.unrelated.exists())
         self.assertEqual([r['pdb'] for r in self.service.simulations(*self.args)],['2ABC'])
@@ -162,6 +172,10 @@ class FailedResultDeletionTests(unittest.TestCase):
         self.assertEqual(self.metadata.read_bytes(),before)
         self.assertEqual(self.original.read_bytes(),original)
         self.assertTrue(self.cache.exists())
+        # A restored object is read-only again: the next consumer receives a
+        # hard link to it and must not be able to write through it.
+        self.assertTrue(self.object.exists())
+        self.assertEqual(stat.S_IMODE(self.object.stat().st_mode),0o444)
         self.assertEqual(self.store.project(self.token,self.pid)['revision'],project['revision'])
 
     def test_changed_source_is_not_deleted_as_if_it_were_the_failed_input(self):

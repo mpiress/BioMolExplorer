@@ -115,6 +115,14 @@ checkpoints, which are reusable scientific work rather than derived data.
 | `materialized_inputs` | no | Copies of inputs in the run folders that no run references |
 | `unreferenced_run_files` | no | Other intermediate files of completed runs that no run references |
 
+The bytes a dry run reports are **the bytes the deletion actually frees**. An
+input view is a hard link to an object of the store inside `.input-cache`, so
+identical content is stored once however many combinations select it: removing
+one view frees nothing while the object is still there, and the object itself
+becomes reclaimable — under the same `input_views` class — once no view links
+it. A cleanup that removes a view and then its object therefore reports the
+bytes in the second step, not the first.
+
 The four default classes are derived data or leftovers. The other four are
 included only if you select them, and the most valuable of those is usually
 `history_snapshots`: in the PHASE-07 measurement, the large project's 463

@@ -130,7 +130,8 @@
     "2fefe79dcc0788ee59fb613df2a1e8214743827e7eeead6637ac741da0e8f1b3": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
     "5917251c9b4961fb0d2604c1132fcd3d0c3326062b370adebb40e77c063b1277": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
     "3f58b4b8e27cecdf76e5460ff057eeb5a7ddd5f654362c4fa14230dfd5a381f0": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
-    "0feffee5c7e3d57cb17e4f77c57acb75fb516478ab4a8e75a8c01581590882e2": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
+    "0feffee5c7e3d57cb17e4f77c57acb75fb516478ab4a8e75a8c01581590882e2": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+    "9fd96e2c4a9f119c1857ea2744fdced1f552510ad7a334ed874dd71ae1ac19f1": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
   },
   "operations": [
     "prepare_structures",
@@ -1130,6 +1131,17 @@
         "operation": "redocking",
         "current": "5917251c9b4961fb0d2604c1132fcd3d0c3326062b370adebb40e77c063b1277",
         "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      }
+    ]
+  },
+  "audit_2026_12_06_issue_40_input_views": {
+    "reason": "#40, second fix: an input view no longer keeps its own copy of a structure the project already materialized for another combination. pipeline._materialize_inputs puts each selected file in a content store inside .input-cache and hard-links the view to the read-only object, so identical content is paid for once and an engine that writes over its own input is refused by the kernel instead of corrupting what another combination reads. Storage only: which files are selected, their names and layout, the input key and what every consumer reads are unchanged, and the tables each block writes stay its own writable files. Verified with a real redocking (Chimera, obabel, Vina) against a read-only hard-linked input: the run completed and the input came out byte-identical. lifecycle now reports the bytes a removal actually frees and reclaims an object once no view links it, and the redocking curation removes the object with the last view that linked it, so nothing keeps a copy of a complex the owner deleted. pipeline.py is hashed by implementation_digest, which is why that identity moved; no operation identity moved and no file hashed directly by a checkpoint key changed (test_processing_identity). Measured through the real code path: 25,443,608 B of views cost 3,181,305 B on disk with eight combinations.",
+    "entries": [
+      {
+        "scope": "implementation",
+        "operation": "implementation_digest",
+        "current": "9fd96e2c4a9f119c1857ea2744fdced1f552510ad7a334ed874dd71ae1ac19f1",
+        "previous": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
       }
     ]
   }

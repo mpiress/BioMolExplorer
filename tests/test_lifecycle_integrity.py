@@ -348,6 +348,28 @@ class LifecycleTests(WorkspaceCase):
     def test_unknown_class_is_rejected(self):
         with self.assertRaisesRegex(ValueError,'desconhecida'):lifecycle.plan(self.store,self.owner,self.pid,['everything'])
 
+    def test_an_input_view_promises_only_the_bytes_its_removal_frees(self):
+        """A view is a hard link, so its object is what holds the bytes (#40)."""
+        from biomolexplorer.content_store import ContentStore
+        from biomolexplorer.project_state import INPUT_OBJECTS
+        store=ContentStore(self.root/'.input-cache'/INPUT_OBJECTS)
+        payload=os.urandom(4096);source=self.root/'origin.bin';source.write_bytes(payload)
+        digest=store.put(source);source.unlink()
+        view=self.root/'.input-cache'/'abc'/'base_input_path'/'MeuAlvo'/'1ABC.pdb'
+        store.materialize(digest,view,'shared',verify=False)
+        planned=lifecycle.plan(self.store,self.owner,self.pid,['input_views'])
+        # Only the view is listed: the object is in use while a view links it,
+        # and removing the view returns no bytes on its own.
+        self.assertEqual(planned['classes']['input_views']['files'],1)
+        self.assertEqual(planned['classes']['input_views']['bytes'],0)
+        lifecycle.apply(self.store,self.owner,self.pid,planned['digest'],['input_views'])
+        self.assertFalse(view.exists());self.assertTrue(store.object_path(digest).is_file())
+        # With no view left, the object is reclaimable for what it really holds.
+        planned=lifecycle.plan(self.store,self.owner,self.pid,['input_views'])
+        self.assertEqual(planned['classes']['input_views']['bytes'],len(payload))
+        lifecycle.apply(self.store,self.owner,self.pid,planned['digest'],['input_views'])
+        self.assertFalse(store.object_path(digest).exists())
+
 
 class SnapshotCompactionTests(WorkspaceCase):
     def full_snapshot(self):

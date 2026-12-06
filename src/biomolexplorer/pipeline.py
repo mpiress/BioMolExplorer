@@ -764,6 +764,41 @@ class PipelineService:
         path=copy_input_records(rows,destination);path.rename(destination/'docking_results.csv')
         return destination,None,selected
 
+    def _input_store(self, project_id, directory):
+        """The store the input views of a project reference instead of copying.
+
+        A selected structure is copied into one input view per combination that
+        uses it: #40 measured 1,995.1 MB of ``.input-cache`` holding 439.2 MB of
+        distinct content.  The bytes enter a store once and each view is a hard
+        link to the read-only object, so a view costs no bytes and an engine
+        that writes over its own input is refused by the kernel instead of
+        corrupting what another combination is reading.
+
+        The store lives inside ``.input-cache``, not in the project's artifact
+        store: the cache stays the one removable unit that ``clear_results``,
+        ``lifecycle`` and ``project_archive`` already treat it as, and no object
+        of the catalog's store is referenced by something the catalog does not
+        know.  A supplied run directory already isolates its materialization and
+        is left as it was, and with reuse refused the previous copy is made.
+        """
+        if directory is not None or os.environ.get('BIOMOL_REUSE_RESULTS')=='0':return None
+        from .content_store import ContentStore
+        from .project_state import INPUT_OBJECTS
+        return ContentStore(self.store.project_dir(project_id)/'.input-cache'/INPUT_OBJECTS)
+
+    @staticmethod
+    def _materialize_view(store,source,target):
+        """Put the bytes of ``source`` at ``target`` for a consumer to read."""
+        if store is not None:
+            try:
+                store.materialize(store.put(source),target,'shared',verify=False)
+                return
+            except (OSError,ValueError):
+                # An empty or unreadable source was copied before this existed
+                # and is refused by the store; the caller's validation decides.
+                pass
+        shutil.copy2(source,target)
+
     def _materialize_inputs(self, project_id, stage, field, refs, results, directory=None):
         from .input_validation import columns, merge_csv, validate_file
         from .docking_inputs import target_input, prepared_receptor, preferred_receptors
@@ -883,6 +918,7 @@ class PipelineService:
             target=stage['parameters'].get('target','MeuAlvo').replace(' ','')
             data=destination/target if kind in ('structures','prepared_structures') else destination
             names={};metadata_sources={}
+            views=self._input_store(project_id,directory)
             from .artifact_naming import native_name
             for source in selected:
                 filename=native_name(source)
@@ -892,7 +928,7 @@ class PipelineService:
                     continue
                 if file in names and digest(source)!=digest(names[file]):raise ValueError('Arquivos de entrada com o mesmo nome possuem conteúdos diferentes. Renomeie-os antes de combinar.')
                 names[file]=source;file.parent.mkdir(parents=True,exist_ok=True)
-                shutil.copy2(source,file)
+                self._materialize_view(views,source,file)
             for file,paths in metadata_sources.items():
                 fields=[];records={};centers={}
                 for source in paths:
