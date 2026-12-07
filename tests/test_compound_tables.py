@@ -1,6 +1,7 @@
 """Authorization, pagination, previews and atomic dataset curation."""
 import asyncio
 import csv
+import io
 import json
 import tempfile
 import time
@@ -89,6 +90,27 @@ class CompoundTablesTests(unittest.TestCase):
         current=self.store.get_run(self.owner,self.rid)['stages'][0]
         self.assertNotEqual(current['artifact_manifest'],original_manifest)
         self.assertEqual(current['artifact_manifest'],artifact_manifest(current['artifacts']))
+
+    def adopt(self,*paths):
+        """Publication by link (ADR-013): each file becomes a name of its object."""
+        from biomolexplorer.artifact_manager import STORE_FOLDER
+        from biomolexplorer.content_store import ContentStore
+        store=ContentStore(self.store.project_dir(self.pid).joinpath(*STORE_FOLDER))
+        digests={path:store.adopt(path) for path in paths}
+        for path in paths:self.assertEqual(path.stat().st_mode&0o777,0o444)
+        return store,digests
+
+    def test_removal_curates_an_adopted_table_and_leaves_its_object_intact(self):
+        store,digests=self.adopt(self.path)
+        self.remove()
+        rows=list(csv.DictReader(io.StringIO(self.path.read_text())))
+        self.assertEqual([r['molecule_chembl_id'] for r in rows],['PUBCHEM3'])
+        # The curation replaced the name, not the inode: the published bytes
+        # the object answers for are still the ones it was adopted with.
+        self.assertTrue(store.verify(digests[self.path]))
+        self.assertNotEqual(self.path.stat().st_ino,store.object_path(digests[self.path]).stat().st_ino)
+        # And what it wrote is a file its owner can edit again.
+        self.assertTrue(self.path.stat().st_mode&0o200)
 
     def test_project_rollback_restores_curated_csv_and_its_run_manifest(self):
         self.remove(index=1)

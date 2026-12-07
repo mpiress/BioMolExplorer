@@ -6,6 +6,7 @@ import shutil
 from .stage_cache import artifact_manifest,file_digest
 from .storage import write_json
 from .calculation_cache import CalculationCache
+from .storage import copy_out
 
 NAME='md_cache.json'
 SUFFIXES={'.csv','.png','.json','.pdb','.pdbqt','.mol2','.sdf','.pdf','.prmtop','.inpcrd','.nc','.rst7','.restart','.out','.dat','.in','.log','.frcmod','.prepin','.leap'}
@@ -40,7 +41,7 @@ def seed_runs(store,pid,sid,destination):
                     if not entries:continue
                     target=destination/str(count)
                     for relative,path in files.items():
-                        out=target/relative;out.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,out)
+                        out=target/relative;out.parent.mkdir(parents=True,exist_ok=True);copy_out(path,out)
                     write_json(dict(version=1,entries=entries),target/NAME);seen.update(e['key'] for e in entries);count+=1
                 except (OSError,ValueError,KeyError,TypeError):continue
     return count
@@ -73,7 +74,7 @@ class PairCache:
                 path=root/relative
                 # Cache file names are rooted in the source pair directory.
                 suffix=Path(relative).relative_to(entry['directory'])
-                out=directory/suffix;out.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,out)
+                out=directory/suffix;out.parent.mkdir(parents=True,exist_ok=True);copy_out(path,out)
             return dict(entry['record'],reused=True)
         except (OSError,ValueError,KeyError,TypeError):return None
 

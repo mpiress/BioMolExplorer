@@ -67,7 +67,14 @@ class ArtifactManager:
         return '/'.join((*STORE_FOLDER,'objects',digest[:2],digest))
 
     def register(self,occurrence_id,*,db=None,validate=True):
-        """Put a published artifact under management and record its content."""
+        """Adopt a published artifact and record the content object it is.
+
+        The bytes are not copied: the published path and the object become two
+        names of one read-only inode (ADR-013).  The ordering ADR-008 requires
+        is unchanged -- the object exists before the row references it -- and a
+        publication cut short still leaves inert bytes rather than a row
+        pointing at content that is absent.
+        """
         with self._catalog(db) as catalog:
             row=self._instance(catalog,occurrence_id)
             path=Path(row['storage_path'])
@@ -79,7 +86,10 @@ class ArtifactManager:
             if validate:
                 from .artifact_validation import validator
                 check=validator(row['artifact_type'] or 'other')
-            store.put(path,digest=digest,validate=check)
+            # ADR-013: the published path becomes a second name of its own
+            # object, which costs no bytes, instead of being copied into the
+            # store.  Across devices adopt falls back to the copying put.
+            store.adopt(path,digest=digest,validate=check)
             self._record(catalog,digest,path,store)
             return digest
 
@@ -116,6 +126,23 @@ class ArtifactManager:
             result=self.register_many(occurrences,db=db,validate=validate)
         transaction.finish()
         return result
+
+    def sweep(self,*,db=None):
+        """Discard managed objects no row of this project references any more.
+
+        A published result is a link to its object since ADR-013, so removing
+        the published name alone frees nothing: the object is the other name of
+        the same inode.  When results are pruned or cleared the rows that
+        referenced them are gone, and the objects have to go with them, or
+        deleting results would stop freeing disk.  It is the same count the
+        lifecycle uses for a maintenance sweep (ADR-010), applied at the moment
+        the names disappear instead of being left for later.
+        """
+        query=('SELECT DISTINCT content_sha256 FROM artifact_instances '
+               'WHERE project_id=? AND content_sha256 IS NOT NULL')
+        with self._catalog(db) as catalog:
+            referenced={row[0] for row in catalog.execute(query,(self.project_id,))}
+        return self.store.sweep(referenced)
 
     def _record(self,db,digest,path,store):
         from .artifact_catalog import media_type

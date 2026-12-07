@@ -141,7 +141,22 @@
     "a53cabab5d47c94864e3e78b21ceaf0f35e8570f5276c1427688e205c76cb33c": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
     "39680461e2c718b9330e88166b6ca0ae79ec7f277c9890057131ac9559ea2754": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
     "ac7df27528e77533612c049719ba01208936258729f8c76aa3bfdfb1adc57146": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
-    "eaf551610fb0a3b633ffbf9179f7c939150034ce6522caa6dc46d0b22bbdbb4b": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
+    "eaf551610fb0a3b633ffbf9179f7c939150034ce6522caa6dc46d0b22bbdbb4b": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+    "fc6806d9928a24cefb532a4669078eb910f7880351aa14c482e9a30ba94f3b1f": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2",
+    "189c1f097b7f60695caca7a4e5ee59b38c80ca7a8a9bfad2cdc13ba7084f39b6": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+    "cf700d2ae01294f0a0780d1d34ab4914117bc84e46cde24c8b373a86783f4fc9": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+    "5be514a02d3d9601a9e409337549ccd04d86896680aa9b4f7a7c8d78f20195cb": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+    "1baaabf1ccaa846c88cb28c43d53be00521edea2b994a8ed1c4b53ae73ccbf93": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e",
+    "9cd2df2773a217b6994f45fbb4ded28700d0736bc04bcdd650ff7def875cb625": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+    "2dc69830aecc38d72eb456b78baa4b7c47c70a52981cc025f6d85fd354514469": "a85f593cda7d478f4c8ad5def16da6d3acacdcf3e790c9f682918a8c9d56eac1",
+    "6cc897c640c899cefdaa38b8849f55f6128275e5f361f0d18b38275fceeb8d27": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
+    "a72086d62b3df3c4ded5a2c782a1952e8acd2ce3b4732f7e42a51509c199fc1f": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
+    "3d3c54f169ecbd81bc0fe1456043a4b891160138dd5874605ec073beb63164a7": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+    "b7b614579a5e8b0177fa4a1d0d2b1d4baf7b81543e68eccad00d5771389cfa8a": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+    "346592a1edfaa9d2641eaeb20da0426f90e9e41e4b8258b7555fbdc0822fcccf": "6ced8a9f43c5bcd7bdd95716746418eb1c13bfa47dd02ba5f65f5b3581757276",
+    "96b3b292166a8a1f4a92cfcc173cbd9fb0be0986977e44f1ba52111dada610a8": "cfd172638586c6b3adf132c225c13ccdae3d45341a2b7d89b522542f20b08e7e",
+    "2ef8b621e34d8dbc82b5bec1c4cae3a7079c783e2cce7e37ea37f461d17ee678": "b501d3cf2f2c7e137410e3f1f65a3b5c09be09169cf55be3485e63b456ccdb57",
+    "cd48146023d7a2d767091379d201ab0343737a3b7308c7716a7335f5dea13932": "47a57afc69a84c2f5bc72dbefc2d9ebfe7c47362aaedae995464900870e40176"
   },
   "operations": [
     "prepare_structures",
@@ -1252,6 +1267,131 @@
         "operation": "retrieve_zinc",
         "current": "54e50feb923ae1e11da69e36747fc6f95a16dc44144c324282fc2f1adbf0d268",
         "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      }
+    ]
+  },
+  "audit_2026_12_06_issue_59_adoption_at_publication": {
+    "reason": "ADR-013 (#59), second half: publication adopts. ArtifactManager.register links the published artifact into the project store instead of copying it into it, a finished and successful run adopts what it published after its state is committed, removing results discards the objects no row references any more, and storage.copy_out is the single way out of managed storage: it copies with copy2 and then adds the owner write permission, because an adopted result and a shared materialization are hard links to a 0444 object and copy2 carries that mode. Every file that leaves the store or a cache for a job now goes through it, and the project archive records the same mode in its entries. None of this changes a recipe, a parameter, an engine setting, a validation rule or a scientific byte: the content copied is identical, only the mode of the copy changes, and where a job previously received a usable copy it receives the same bytes. Measured with the real engines: a complete redocking of 4M0E/1YL with Chimera, obabel and Vina finished in 319.4 s and 314.1 s against 313.0 s for the same input before the change, and no working file came out read-only. Comparing bytes across code versions cannot settle anything here, because the preparation is not reproducible byte for byte: two cold runs of the same code differ in the same six files, in the order of their CONECT records and in 153 ATOM lines of the .pdbqt, while the poses and the result tables are identical in both. What the real run establishes is that the engines complete with the files copy_out hands them and that the mode census is the same in both. pipeline.py, artifact_manager.py, content_store.py, preparation_cache.py and the copy-out sites are read by the import closure of these operations and by the implementation digest, which is why they moved and are aliased.",
+    "entries": [
+      {
+        "scope": "implementation",
+        "operation": "implementation_digest",
+        "current": "fc6806d9928a24cefb532a4669078eb910f7880351aa14c482e9a30ba94f3b1f",
+        "previous": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
+      },
+      {
+        "scope": "operation",
+        "operation": "admet",
+        "current": "189c1f097b7f60695caca7a4e5ee59b38c80ca7a8a9bfad2cdc13ba7084f39b6",
+        "previous": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752"
+      },
+      {
+        "scope": "operation",
+        "operation": "consensus",
+        "current": "cf700d2ae01294f0a0780d1d34ab4914117bc84e46cde24c8b373a86783f4fc9",
+        "previous": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_dock6",
+        "current": "5be514a02d3d9601a9e409337549ccd04d86896680aa9b4f7a7c8d78f20195cb",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_vina",
+        "current": "5be514a02d3d9601a9e409337549ccd04d86896680aa9b4f7a7c8d78f20195cb",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "dynamics_dock6",
+        "current": "1baaabf1ccaa846c88cb28c43d53be00521edea2b994a8ed1c4b53ae73ccbf93",
+        "previous": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e"
+      },
+      {
+        "scope": "operation",
+        "operation": "expand_similar_compounds",
+        "current": "9cd2df2773a217b6994f45fbb4ded28700d0736bc04bcdd650ff7def875cb625",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "fingerprints",
+        "current": "2dc69830aecc38d72eb456b78baa4b7c47c70a52981cc025f6d85fd354514469",
+        "previous": "a85f593cda7d478f4c8ad5def16da6d3acacdcf3e790c9f682918a8c9d56eac1"
+      },
+      {
+        "scope": "operation",
+        "operation": "graphs",
+        "current": "6cc897c640c899cefdaa38b8849f55f6128275e5f361f0d18b38275fceeb8d27",
+        "previous": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e"
+      },
+      {
+        "scope": "operation",
+        "operation": "pose_validation",
+        "current": "a72086d62b3df3c4ded5a2c782a1952e8acd2ce3b4732f7e42a51509c199fc1f",
+        "previous": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0"
+      },
+      {
+        "scope": "operation",
+        "operation": "prepare_structures",
+        "current": "3d3c54f169ecbd81bc0fe1456043a4b891160138dd5874605ec073beb63164a7",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "redocking",
+        "current": "3d3c54f169ecbd81bc0fe1456043a4b891160138dd5874605ec073beb63164a7",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_compounds",
+        "current": "9cd2df2773a217b6994f45fbb4ded28700d0736bc04bcdd650ff7def875cb625",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_pubchem",
+        "current": "b7b614579a5e8b0177fa4a1d0d2b1d4baf7b81543e68eccad00d5771389cfa8a",
+        "previous": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_structures",
+        "current": "9cd2df2773a217b6994f45fbb4ded28700d0736bc04bcdd650ff7def875cb625",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_zinc",
+        "current": "9cd2df2773a217b6994f45fbb4ded28700d0736bc04bcdd650ff7def875cb625",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "similarity",
+        "current": "346592a1edfaa9d2641eaeb20da0426f90e9e41e4b8258b7555fbdc0822fcccf",
+        "previous": "6ced8a9f43c5bcd7bdd95716746418eb1c13bfa47dd02ba5f65f5b3581757276"
+      },
+      {
+        "scope": "preparation_file",
+        "operation": "docking_data.py",
+        "current": "96b3b292166a8a1f4a92cfcc173cbd9fb0be0986977e44f1ba52111dada610a8",
+        "previous": "cfd172638586c6b3adf132c225c13ccdae3d45341a2b7d89b522542f20b08e7e"
+      },
+      {
+        "scope": "preparation_file",
+        "operation": "docking_preparation.py",
+        "current": "2ef8b621e34d8dbc82b5bec1c4cae3a7079c783e2cce7e37ea37f461d17ee678",
+        "previous": "b501d3cf2f2c7e137410e3f1f65a3b5c09be09169cf55be3485e63b456ccdb57"
+      },
+      {
+        "scope": "preparation_file",
+        "operation": "ligand_cache.py",
+        "current": "cd48146023d7a2d767091379d201ab0343737a3b7308c7716a7335f5dea13932",
+        "previous": "47a57afc69a84c2f5bc72dbefc2d9ebfe7c47362aaedae995464900870e40176"
       }
     ]
   }

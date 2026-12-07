@@ -29,7 +29,7 @@
     "chimera_charge_repair.py": "e7d7613f8944fde06bd230790c2753567db8393f3e6d0235bcfed42b9e5a372f"
   },
   "raw_keyed": {
-    "caad/docking.py": "5099076a152413c110b8535f7e38b41336b5e139122668c847da98c8f18ffa0a",
+    "caad/docking.py": "cd9e36f475395f9fac3e656097757cd5b6681db84358a4d8ca32b70844e692b7",
     "caad/admet.py": "8de6fae7588bcaa1a08a1f8305ae244032d720cc7c96988b03c90970485ead70",
     "biomolexplorer/vina_batch.py": "69270e56b7221dee3198150332de2db9a212c7b0e5ddfb67008a5f83f2643c38",
     "biomolexplorer/vina_session.py": "fbd3285d12575ac44793d56860bd7e8426f26701fe4d0c0f67816f8d5f77992b",
@@ -44,14 +44,14 @@
     "biomolexplorer/molecular_core.py": "7a6aed1dfcb77ee69115820844574be4cef100d86226c6c1a47639815eed80a9",
     "biomolexplorer/molecular_adapters.py": "ae5ace325336c94003fe6824155d31656b10b27151c78dc542e9dcf5fae5064f",
     "biomolexplorer/chimera_minimization.py": "b57bda960b09792d55916497cf4ffc54335ba5b39afb9e6f3d93b17b48b3980c",
-    "biomolexplorer/md_engine.py": "57672d02f6539aab8812399e9c0c538519c428681bbf7ddd4aaa0c2cc75458aa",
+    "biomolexplorer/md_engine.py": "379d149778f167868810a930b62b1b2a37113d3161740be935a6d5e21ceacb21",
     "biomolexplorer/md_analysis.py": "2f29ad2d1e0c30c4442f8c8cd2c0ad90b27e1e26524adcfe76d7e3baf06da560",
     "biomolexplorer/md_config.py": "578b819d57c51c255e80e2e1791f88eadce51805f5a1aa3d1cdc5ea27d2771ca",
-    "biomolexplorer/md_cache.py": "405350baa18699f0ea02f7118af4295b6b2d2aa5e616a685e95acaa26e9a3512",
+    "biomolexplorer/md_cache.py": "6c889d2cdfd8f075dd27428047c5b31390d7f4407bd4718fa50ce95364dc9595",
     "biomolexplorer/md_inputs.py": "28c54a406a6afc66f5e8bea148857390ffb0946dfbb89f723981a1a943c5c7ad",
     "biomolexplorer/md_consensus.py": "11bae83e6754a9567a77a4402f0d1bed5e28d808bb3f1756fd71fb769995fad2",
-    "biomolexplorer/md_residue_support.py": "0e00b1c524c5c47641d48eccb7cc78517be27e026e0440a9d61c7c838eed6c40",
-    "biomolexplorer/md_cofactor_support.py": "9ec41d18d3d791ab9bd09f5d78cd11d8c423b622700086c3e851d2543ee5c4f2",
+    "biomolexplorer/md_residue_support.py": "5fcaf12c138399316183b5abbd0b7b74266a972b2a9d6599b57b3d82dacee010",
+    "biomolexplorer/md_cofactor_support.py": "150055c2553e2a6fba4121a7561e3529de6c9fbba90ac4cc2a3f836a1d496c82",
     "biomolexplorer/md_torsion_support.py": "d96e90951555d66e388811a9edb021f4640676fc28ce850e4eca61a6c5344a93",
     "biomolexplorer/processes.py": "db3618ce98779a135ae4c7ff7a80fd8ba9c8fd57ecf58a77cd114f0ac1aa0248"
   }

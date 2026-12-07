@@ -1,4 +1,5 @@
 """Persisted, confirmed file choices can complete a restarted pipeline."""
+import os
 import copy
 import json
 import sys
@@ -113,7 +114,11 @@ class RestartReuseTests(unittest.TestCase):
         with patch('biomolexplorer.pipeline.JobManager',manager):
             with patch('biomolexplorer.pipeline.implementation_digest',return_value='release-a'):
                 first=self.first_run()
-            Path(first['stages'][1]['artifacts'][0]).write_text('molecule_chembl_id,canonical_smiles\nCHANGED,O\n')
+            altered=Path(first['stages'][1]['artifacts'][0])
+            # An adopted result is read-only (ADR-013); an outside change
+            # unlocks it first.
+            os.chmod(altered,0o644)
+            altered.write_text('molecule_chembl_id,canonical_smiles\nCHANGED,O\n')
             with patch('biomolexplorer.pipeline.implementation_digest',return_value='release-b'):
                 service=self.reopen()
                 try:second=self.wait(service.submit(self.token,self.project_id,reuse_results=True))

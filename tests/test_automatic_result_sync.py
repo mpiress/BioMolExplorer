@@ -209,6 +209,30 @@ class AutomaticConfirmationTests(unittest.TestCase):
         self.assertFalse(self.paths[0].exists());self.assertFalse(self.paths[1].exists());self.assertTrue(self.paths[2].exists())
         self.assertEqual(self.store.project(self.token,self.pid)['pipeline'][0]['parameters']['pdb_query'],'BACE1')
 
+    def test_pruning_adopted_results_frees_the_bytes_of_the_invalidated_branch(self):
+        """ADR-013 (#59): the prune removes the published names; the sweep the objects."""
+        from biomolexplorer.artifact_manager import STORE_FOLDER
+        from biomolexplorer.content_store import ContentStore
+        self.seed()
+        store=ContentStore(self.store.project_dir(self.pid).joinpath(*STORE_FOLDER))
+        # Each result holds the same bytes, so one object answers for the three
+        # names and only loses the last of them with the independent branch.
+        digests=[store.adopt(path) for path in self.paths]
+        self.assertEqual(len(set(digests)),1)
+        async def scenario():
+            pending=asyncio.create_task(self.ui.save_draft(silent=True));await asyncio.sleep(0)
+            self.page.dialogs[-1].actions[1].on_click(None);await pending
+        asyncio.run(scenario())
+        self.assertFalse(self.paths[0].exists());self.assertFalse(self.paths[1].exists())
+        self.assertTrue(self.paths[2].exists())
+        # These results predate file-level indexing, as this fixture's comment
+        # says, so no row references the content and the sweep takes the
+        # object's name as well.  That frees nothing while the surviving
+        # branch's own name links the bytes, which is the point: the sweep
+        # removes names and the kernel frees the last one.
+        self.assertFalse(store.object_path(digests[2]).exists())
+        self.assertEqual(self.paths[2].read_text(),'valid')
+
     def test_confirmation_is_bound_to_exact_result_state(self):
         self.seed();project=self.store.project(self.token,self.pid);candidate=self.ui.current['pipeline']
         proposal=self.store.result_removal_plan(self.token,self.pid,candidate)

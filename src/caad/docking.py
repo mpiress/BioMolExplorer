@@ -55,6 +55,7 @@ from kernel.utilities import fileHandling, MolConverter, MolExplorer
 from kernel.loggers import LoggerManager
 from biomolexplorer.diagnostics import log_context, diagnose_exception, event
 from kernel.descriptors import Descriptors
+from biomolexplorer.storage import copy_out
 #----------------------------------------------------------------------------------------------
 
 
@@ -955,8 +956,8 @@ class Dock6(Docking):
         self.runtime_path=tempfile.mkdtemp(prefix='bme-',dir='/tmp')
         self.export_path=base_output_path
         runtime=Path(self.runtime_path)
-        shutil.copytree(ligand_input_path,runtime/'lig')
-        shutil.copytree(receptor_input_path,runtime/'rec')
+        shutil.copytree(ligand_input_path,runtime/'lig',copy_function=copy_out)
+        shutil.copytree(receptor_input_path,runtime/'rec',copy_function=copy_out)
         from biomolexplorer.chimera_mol2 import normalize_carboxylates
         for folder in ('lig','rec'):
             for mol2 in (runtime/folder).glob('*.mol2'):normalize_carboxylates(mol2)
@@ -977,7 +978,7 @@ class Dock6(Docking):
 
     def export_results(self):
         import shutil
-        shutil.copytree(self.__base_output_path,self.export_path,dirs_exist_ok=True)
+        shutil.copytree(self.__base_output_path,self.export_path,dirs_exist_ok=True,copy_function=copy_out)
         shutil.rmtree(self.runtime_path)
 
     def set_compound_report(self, dataset, report):
@@ -1129,7 +1130,7 @@ class Dock6(Docking):
             cached=Path(getattr(self,'precomputed_surface',''))
             if all((cached/(self.__pdb_code+ext)).is_file() for ext in ('.dms','.sph')):
                 import shutil
-                for ext in ('.dms','.sph'):shutil.copy2(cached/(self.__pdb_code+ext),str(output)+ext)
+                for ext in ('.dms','.sph'):copy_out(cached/(self.__pdb_code+ext),str(output)+ext)
             else:
                 summary = generate_surface(f'{input}.noH.pdb', f'{output}.dms',
                                            density=self.__density, probe_radius=self.__radius)

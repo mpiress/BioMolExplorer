@@ -544,13 +544,20 @@ marks the object read-only and only then renames.
 `objects/<prefix>/<digest>` is the layout `calculation_cache` already used, and
 it now delegates to the store without changing tables, readers or addresses.
 `artifact_manager.py` is the boundary between the catalog and the bytes: it
-registers a published artifact, resolves content with its digest verified, hands
+adopts a published artifact — the published path and the object become two names
+of one read-only inode, at no cost in bytes, and `storage_ref` stops being null
+([ADR-013](adr/0013-published-result-management.md)) — resolves content with its
+digest verified, hands
 it to a job shared and read-only — a hard link, which costs no bytes where there
 is no copy-on-write — or as an isolated writable copy for an engine that
 rewrites its own input, and explains provenance from the operations.
 `artifact_validation.py` applies each type's content contract, declared in
 `artifact_contracts.CONTENT_CONTRACTS`: content that fails it is neither
-published nor reused. The bytes reach the store before any row references them,
+published nor reused. Because a published result is one of its object's names,
+deleting results sweeps the objects no row references any more: curating a
+complex, pruning on save and Clear All free the bytes they removed.
+`storage.copy_out` is the way out of the store: copying an object out returns a
+file its owner can write. The bytes reach the store before any row references them,
 so an interruption can leave inert bytes, never a dangling reference; the
 decisions are in [ADR-003](adr/0003-content-addressable-storage.md) and
 [ADR-008](adr/0008-transactional-publication.md). Publication automatically indexes

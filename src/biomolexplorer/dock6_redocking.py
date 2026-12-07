@@ -2,6 +2,7 @@
 import math
 import shutil
 from pathlib import Path
+from .storage import copy_out
 
 
 def heavy_atom_rmsd(reference,pose):
@@ -29,7 +30,7 @@ def redock(records, prepared, output, dock6_path, search_type, checkpoint, setti
         inputs=root/'ligands';inputs.mkdir(parents=True,exist_ok=True)
         source=prepared/(prefix+'.lig.mol2')
         reference=inputs/(prefix+'.mol2')
-        shutil.copy2(source,reference)
+        copy_out(source,reference)
         from .chimera_mol2 import normalize_carboxylates
         from .dock6_validation import validate_mol2
         normalize_carboxylates(reference)

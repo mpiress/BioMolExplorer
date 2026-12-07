@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from .storage import copy_out
 
 RESULT_FILE = 'docking_results.csv'
 NO_INTERSECTION = 'O consenso não foi executado: Vina e DOCK6 não avaliaram compostos em comum para o mesmo receptor. Selecione resultados com códigos de molécula e receptores correspondentes.'
@@ -215,7 +216,7 @@ def copy_input_records(rows, destination):
         for key in ('conformer_file','pose_file','prepared_pdbqt','prepared_mol2'):
             if not row.get(key):continue
             source=Path(row[key]);pose=destination/'poses'/f'{index}_{key}{source.suffix}'
-            pose.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,pose)
+            pose.parent.mkdir(parents=True,exist_ok=True);copy_out(source,pose)
             # Absolute project-scoped paths survive quality-input snapshots.
             row[key]=str(pose.resolve())
         result.append(row)
@@ -278,13 +279,13 @@ def write_results(engine, poses, dataset, records, output, prepared=None):
             source=next((prepared/(rid+suffix) for suffix in ('.noH.pdb','.dockprep.pdbqt','.dockprep.mol2') if (prepared/(rid+suffix)).is_file()),None)
             if source:
                 target=context/source.name
-                if source not in copied:shutil.copy2(source,target);copied[source]=target
+                if source not in copied:copy_out(source,target);copied[source]=target
                 row['receptor_file']=target.relative_to(output).as_posix()
             record=next(r for r in records if f'{r[0]}_{r[3]}'==rid)
             reference=prepared/f'{record[0]}_{record[1]}_{record[2]}{record[3]}.lig.pdb'
             if reference.is_file():
                 target=context/reference.name
-                if reference not in copied:shutil.copy2(reference,target);copied[reference]=target
+                if reference not in copied:copy_out(reference,target);copied[reference]=target
                 row['reference_file']=target.relative_to(output).as_posix()
             if engine=='dock6':
                 pdf=output/'Dock6/footprint/plots'/(row['molecule_chembl_id']+'.pdf')
