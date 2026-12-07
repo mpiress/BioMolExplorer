@@ -297,12 +297,16 @@ class ContentStore:
         An interrupted publication leaves bytes without a catalog row.  They are
         inert, and the next publication of the same content reuses them, so this
         runs on request rather than on every open.
+
+        A publication or an adoption killed between the link and the rename
+        leaves its temporary name here; it is removed without being counted,
+        because no object was ever published under it.
         """
         removed=0
         for shard in self.objects.iterdir() if self.objects.is_dir() else []:
             if not shard.is_dir():continue
             for path in shard.iterdir():
-                if path.name.startswith('.publishing-'):
+                if path.name.startswith(('.publishing-','.adopting-')):
                     path.unlink(missing_ok=True);continue
                 if path.is_file() and path.name not in referenced:
                     path.unlink(missing_ok=True);removed+=1

@@ -47,6 +47,29 @@ class PDBCurationTests(unittest.TestCase):
     def context(self):return self.service.pdb_ligands(*self.args)
     def save(self,rows,revision=None):return self.service.set_pdb_ligands(*self.args,rows,revision or self.context()['revision'])
 
+    def adopt(self,*paths):
+        """Publication by link (ADR-013): each file becomes a name of its object."""
+        from biomolexplorer.artifact_manager import STORE_FOLDER
+        from biomolexplorer.content_store import ContentStore
+        store=ContentStore(self.store.project_dir(self.pid).joinpath(*STORE_FOLDER))
+        digests={path:store.adopt(path) for path in paths}
+        for path in paths:self.assertEqual(path.stat().st_mode&0o777,0o444)
+        return store,digests
+
+    def test_curation_rewrites_an_adopted_structure_and_keeps_its_object(self):
+        store,digests=self.adopt(self.path,self.csv)
+        self.save([{'LIGAND':'ATP','RESNUM':'102','CHAIN':'B'}])
+        rows=list(csv.DictReader(io.StringIO(self.csv.read_text())))
+        self.assertEqual([(r['PDB_CODE'],r['LIGAND'],r['RESNUM']) for r in rows if r['PDB_CODE']=='1ABC'],
+                         [('1ABC','ATP','102')])
+        # The published identities still have their bytes, and the curated
+        # metadata is a new inode its owner can edit.
+        for path,digest in digests.items():self.assertTrue(store.verify(digest))
+        self.assertNotEqual(self.csv.stat().st_ino,store.object_path(digests[self.csv]).stat().st_ino)
+        self.assertTrue(self.csv.stat().st_mode&0o200)
+        # The structure itself was not rewritten, so it is still the object.
+        self.assertEqual(self.path.stat().st_ino,store.object_path(digests[self.path]).stat().st_ino)
+
     def test_internal_files_hidden_but_preserved_for_pipeline(self):
         self.assertEqual([f['name'] for f in self.service.files(*self.args[:4])],['1ABC.pdb'])
         from biomolexplorer.artifact_choices import choices

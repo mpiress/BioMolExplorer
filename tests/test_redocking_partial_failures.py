@@ -154,6 +154,54 @@ class FailedResultDeletionTests(unittest.TestCase):
         self.assertTrue(all(s['outputs_removed'] for s in stages))
         self.assertNotIn(str(self.original),stages[0]['artifacts'])
 
+    def adopt(self,*paths):
+        """Publication by link (ADR-013): each file becomes a name of its object."""
+        from biomolexplorer.artifact_manager import STORE_FOLDER
+        from biomolexplorer.content_store import ContentStore
+        store=ContentStore(self.store.project_dir(self.pid).joinpath(*STORE_FOLDER))
+        digests={path:store.adopt(path) for path in paths}
+        for path in paths:self.assertEqual(stat.S_IMODE(path.stat().st_mode),0o444)
+        return store,digests
+
+    def test_deletion_of_an_adopted_complex_takes_its_published_object_with_it(self):
+        snapshot=self.snapshot/'1ABC.pdb'
+        store,digests=self.adopt(self.original,self.good,self.original_meta,self.metadata,snapshot)
+        # The source and the run's snapshot of it hold the same content, so
+        # adoption already made them one inode: the repeat inside a single run
+        # that ADR-013 measured 19,920 times in the reference workspace.
+        self.assertEqual(self.original.stat().st_ino,snapshot.stat().st_ino)
+        published=store.object_path(digests[self.original])
+        self.service.remove_failure(*self.args,self.failure()['id'])
+        self.assertFalse(self.original.exists());self.assertFalse(snapshot.exists())
+        # The bytes the owner removed do not survive in the store under their
+        # own name, exactly as the input view's object does not survive (#40).
+        self.assertFalse(published.exists())
+        self.assertTrue(self.good.exists())
+        source_rows=list(csv.DictReader(io.StringIO(self.original_meta.read_text())))
+        self.assertEqual([r['PDB_CODE'] for r in source_rows],['2ABC'])
+        self.assertEqual([r['pdb'] for r in self.service.simulations(*self.args)],['2ABC'])
+        # The rewritten metadata is a file its owner can edit again.
+        self.assertTrue(self.original_meta.stat().st_mode&0o200)
+        # What was not removed keeps its published identity.
+        self.assertTrue(store.verify(digests[self.good]))
+
+    def test_a_failed_deletion_restores_adopted_results_and_their_object(self):
+        snapshot=self.snapshot/'1ABC.pdb'
+        store,digests=self.adopt(self.original,self.good,self.original_meta,self.metadata,snapshot)
+        published=store.object_path(digests[self.original])
+        before=self.metadata.read_bytes()
+        with patch('biomolexplorer.redocking_curation.artifact_manifest',side_effect=RuntimeError('test rollback')):
+            with self.assertRaisesRegex(RuntimeError,'test rollback'):
+                self.service.remove_failure(*self.args,self.failure()['id'])
+        self.assertEqual(self.metadata.read_bytes(),before)
+        self.assertTrue(self.original.exists());self.assertTrue(snapshot.exists())
+        # A restored object is read-only again, and still answers for its
+        # content: the undo of a curation cannot leave managed bytes writable.
+        self.assertTrue(published.exists())
+        self.assertEqual(stat.S_IMODE(published.stat().st_mode),0o444)
+        self.assertTrue(store.verify(digests[self.original]))
+        self.assertEqual([r['pdb'] for r in self.service.simulations(*self.args)],['1ABC','2ABC'])
+
     def test_cannot_delete_success_forged_key_as_viewer_or_while_running(self):
         success=next(r for r in self.service.simulations(*self.args) if r['status']=='succeeded')
         with self.assertRaisesRegex(ValueError,'Somente linhas'):self.service.remove_failure(*self.args,success['id'])

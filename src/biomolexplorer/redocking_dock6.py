@@ -8,6 +8,7 @@ import tempfile
 
 from .redocking_config import pair_key
 from .redocking_preparation import recoverable
+from .storage import copy_out
 
 
 def crystal_reference(prepared, pdb, record, destination):
@@ -82,7 +83,7 @@ def run_pairs(source, output, records, *, dock6_app_path, density=.5, radius=1.4
         for record in records:
             prefix=f'{record[0]}_{record[1]}_{record[2]}{record[3]}';receptor=f'{record[0]}_{record[3]}'
             stage=Path(temp)/prefix;ligands=stage/'ligands';ligands.mkdir(parents=True)
-            shutil.copy2(prepared/(prefix+'.lig.mol2'),ligands/(prefix+'.lig.mol2'))
+            copy_out(prepared/(prefix+'.lig.mol2'),ligands/(prefix+'.lig.mol2'))
             reference=output/(prefix+'.reference.mol2');dock=None;run=None
             try:
                 kind=crystal_reference(ligands/(prefix+'.lig.mol2'),source/(record[0]+'.pdb'),record,reference)
@@ -102,10 +103,10 @@ def run_pairs(source, output, records, *, dock6_app_path, density=.5, radius=1.4
                 else:dock.prepare_site()
                 surface=Path(dock.runtime_path)/'out/surface'
                 cached=surface_cache/receptor;cached.mkdir(exist_ok=True)
-                for extension in ('.dms','.sph'):shutil.copy2(surface/(receptor+extension),cached/(receptor+extension))
+                for extension in ('.dms','.sph'):copy_out(surface/(receptor+extension),cached/(receptor+extension))
                 if dock6_mode=='redock':dock.prepare_showbox();dock.prepare_gridbox()
                 run=Path(dock.runtime_path)/'out/search';dock.set_outputpath(str(run))
-                local_reference=Path(dock.runtime_path)/'reference.mol2';shutil.copy2(reference,local_reference)
+                local_reference=Path(dock.runtime_path)/'reference.mol2';copy_out(reference,local_reference)
                 ligand=Path(dock.ligandpath)/(prefix+'.lig.mol2')
                 script=run/'redocking.in';outprefix=run/prefix
                 template='redocking.template' if dock6_mode=='redock' else 'min.template'
@@ -131,9 +132,9 @@ def run_pairs(source, output, records, *, dock6_app_path, density=.5, radius=1.4
                 if dock6_mode=='score_only' and value>0.002:raise ValueError('A avaliação score-only alterou as coordenadas da referência.')
                 if selection['score'] is None:raise ValueError('Score ausente no resultado: Grid_Score')
                 if raw.read_text().count('@<TRIPOS>MOLECULE')>1:
-                    shutil.copy2(raw,output/(prefix+'.poses.mol2'))
-                shutil.copy2(run/'redocking.out',output/(prefix+'.dock6.out'))
-                shutil.copy2(script,output/(prefix+'.dock6.in'))
+                    copy_out(raw,output/(prefix+'.poses.mol2'))
+                copy_out(run/'redocking.out',output/(prefix+'.dock6.out'))
+                copy_out(script,output/(prefix+'.dock6.in'))
                 info=dict(ENGINE='dock6',ENGINE_VERSION=version[1],DOCK6_MODE=dock6_mode,
                     VALIDATION_KIND='redocking' if dock6_mode=='redock' else 'reference_evaluation',RMSD=value,SCORE=selection['score'],
                     RMSD_REFERENCE=kind,RMSD_METHOD='heavy_atom_symmetry_no_fit',POSE_FILE=pose.name,
@@ -151,6 +152,6 @@ def run_pairs(source, output, records, *, dock6_app_path, density=.5, radius=1.4
                 # scoring or RMSD validation; the temporary runtime is removed.
                 if run is not None:
                     for name,suffix in (('redocking.in','.dock6.in'),('redocking.out','.dock6.out')):
-                        if (run/name).is_file():shutil.copy2(run/name,output/(prefix+suffix))
+                        if (run/name).is_file():copy_out(run/name,output/(prefix+suffix))
                 if dock is not None:shutil.rmtree(dock.runtime_path,ignore_errors=True)
     return rows,failures

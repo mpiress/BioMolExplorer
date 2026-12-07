@@ -559,15 +559,21 @@ conteúdo: publica em temporário, verifica o digest dos bytes escritos, marca o
 objeto como somente-leitura e só então renomeia. `objects/<prefixo>/<digest>` é
 o layout que `calculation_cache` já usava, que passa a delegar a ele sem mudar
 tabelas, leitores nem endereços. `artifact_manager.py` é a fronteira entre o
-catálogo e os bytes: registra um artefato publicado, resolve conteúdo com o
-digest verificado, entrega-o a um job compartilhado e somente-leitura — um hard
+catálogo e os bytes: adota um artefato publicado — o caminho publicado e o
+objeto passam a ser dois nomes de um só inode somente-leitura, sem custo em
+bytes, e `storage_ref` deixa de ser nulo ([ADR-013](adr/0013-published-result-management.md)) —,
+resolve conteúdo com o digest verificado, entrega-o a um job compartilhado e somente-leitura — um hard
 link, que não custa bytes onde não há copy-on-write — ou como cópia isolada e
 gravável para um motor que reescreve a própria entrada, e explica a procedência
 a partir das operações. `artifact_validation.py` aplica o contrato de conteúdo
 de cada tipo, declarado em `artifact_contracts.CONTENT_CONTRACTS`: conteúdo que
-falha nele não é publicado nem reusado. Os bytes chegam ao armazenamento antes
-de qualquer linha os referenciar, de modo que uma interrupção pode deixar bytes
-inertes, nunca uma referência pendente; as decisões estão em
+falha nele não é publicado nem reusado. Como um resultado publicado é um nome do seu
+objeto, apagar resultados varre também os objetos que nenhuma linha referencia
+mais: a curadoria de um complexo, a poda ao salvar o pipeline e o Clear All
+liberam os bytes que removeram. `storage.copy_out` é o caminho de saída: copiar
+um objeto para fora devolve um arquivo que o dono pode escrever. Os bytes
+chegam ao armazenamento antes de qualquer linha os referenciar, de modo que uma
+interrupção pode deixar bytes inertes, nunca uma referência pendente; as decisões estão em
 [ADR-003](adr/0003-content-addressable-storage.md) e
 [ADR-008](adr/0008-transactional-publication.md). A publicação indexa automaticamente
 compostos, estruturas/cadeias, receptores, poses, comunidades e pares. Uma

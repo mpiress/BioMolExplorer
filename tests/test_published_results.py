@@ -1,4 +1,5 @@
 """Completed experiments survive downstream additions and code-only cache drift."""
+import os
 import copy
 import json
 from pathlib import Path
@@ -65,7 +66,10 @@ class PublishedResultTests(unittest.TestCase):
         self.assertEqual(len(catalog(self.store,self.project_id,[stage])),1)
         changed=copy.deepcopy(stage);changed['parameters']['search_term']='DIFFERENT'
         self.assertEqual(catalog(self.store,self.project_id,[changed]),{})
-        output=Path(run['stages'][0]['artifacts'][0]);output.write_text('tampered')
+        output=Path(run['stages'][0]['artifacts'][0])
+        # An adopted result is read-only (ADR-013): tampering from outside
+        # BioMolExplorer means unlocking it first, as an outside actor would.
+        os.chmod(output,0o644);output.write_text('tampered')
         self.assertEqual(catalog(self.store,self.project_id,[stage]),{})
 
     def test_current_input_changes_invalidate_only_affected_units(self):

@@ -13,6 +13,7 @@ from .md_inputs import validate_structure,normalize_receptor_variants
 from .processes import run_command,ScientificToolError
 from .stage_cache import file_digest
 from .storage import write_json,write_text
+from .storage import copy_out
 
 
 def tools(dock6_app_path,ambertools_path,settings,ambertools_env=''):
@@ -219,7 +220,7 @@ def run_pair(pair,directory,root,found,settings,ambertools_path='',ambertools_en
     if source.suffix.lower()!='.mol2' or index!=1 or source.read_text().count('@<TRIPOS>MOLECULE')>1:
         from .docking_data import convert_structure
         convert_structure(source,directory/'lig.mol2',index=index)
-    else:shutil.copy2(validate_structure(source,'ligand'),directory/'lig.mol2')
+    else:copy_out(validate_structure(source,'ligand'),directory/'lig.mol2')
     validate_structure(directory/'lig.mol2','ligand')
     from .md_residue_support import plan,install,audit_ligand
     support=plan(directory/'rec.pdb',settings['residue_parameter_policy'])

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .input_validation import ALIASES, _code, columns, validate_file
 from .storage import write_json
+from .storage import copy_out
 
 REPORT_NAME = 'molecule_exclusions.json'
 CURRENT_REPORT = ContextVar('molecule_quality_report', default=None)
@@ -219,7 +220,7 @@ def prepare_inputs(operation, parameters, output, report):
         if not files:continue
         destination = root/field;destination.mkdir(parents=True,exist_ok=True)
         for p in folder.iterdir():
-            if p.is_file() and not p.is_symlink():shutil.copy2(p,destination/p.name)
+            if p.is_file() and not p.is_symlink():copy_out(p,destination/p.name)
         for path in files:sanitize_csv(path,destination/path.name,report=report)
         parameters[field] = str(destination)
     return parameters

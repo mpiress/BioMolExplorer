@@ -72,12 +72,18 @@ class AnalysisOriginsIntegrationTests(unittest.TestCase):
         # expansion and exact lineage against the real analytical workers.
         with patch('biomolexplorer.pipeline.JobManager',Manager),patch(
                 'biomolexplorer.artifact_naming.publish',side_effect=lambda stage,files,root,**context:files):
-            service=PipelineService(self.store);self.addCleanup(service.close)
-            first=self.finish_selected(service,service.submit(self.token,self.project_id))
-            self.assertEqual(first['status'],'succeeded',first.get('error'))
-            fp['bindings']['base_input_path']['sources']+=direct
-            self.save(pipeline)
-            second=self.finish_selected(service,service.submit(self.token,self.project_id))
+            # Closed here, not by addCleanup: cleanups run after tearDown, so
+            # the workspace directory would be deleted while the executor is
+            # still finishing the work that follows a run's final state.
+            service=PipelineService(self.store)
+            try:
+                first=self.finish_selected(service,service.submit(self.token,self.project_id))
+                self.assertEqual(first['status'],'succeeded',first.get('error'))
+                fp['bindings']['base_input_path']['sources']+=direct
+                self.save(pipeline)
+                second=self.finish_selected(service,service.submit(self.token,self.project_id))
+            finally:
+                service.close()
         self.assertEqual(second['status'],'succeeded',second.get('error'))
         stages={s['operation']:s for s in second['stages']}
         self.assertEqual(len(stages['fingerprints']['batches']),6)

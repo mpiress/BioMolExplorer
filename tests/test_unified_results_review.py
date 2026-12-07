@@ -1,4 +1,5 @@
 """Read-only consolidation, stable shared forms and alert information events."""
+import os
 import asyncio
 import copy
 import tempfile
@@ -224,7 +225,10 @@ class ResultIntegrityReviewTests(unittest.TestCase):
             service=PipelineService(f.store)
             try:run=f.wait(service.submit(f.token,f.project_id))
             finally:service.close()
-        path=Path(run['stages'][0]['artifacts'][0]);path.write_text('altered outside BioMolExplorer')
+        path=Path(run['stages'][0]['artifacts'][0])
+        # An adopted result is read-only (ADR-013); altering it from outside
+        # unlocks it first.
+        os.chmod(path,0o644);path.write_text('altered outside BioMolExplorer')
         async def display():
             ui=WorkspaceUI(Page(),f.store,SimpleNamespace(dock6_path=None));ui.token=f.token;ui.current=f.store.project(f.token,f.project_id)
             self.addCleanup(ui.structure_viewer.close)

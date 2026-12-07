@@ -90,7 +90,7 @@ def _export_project(store, token, project_id, temporary, version=FORMAT_VERSION)
             if version == 1:
                 archive.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False))
                 for name in files:
-                    archive.write(originals[name], 'data/' + name)
+                    _write_entry(archive, originals[name], 'data/' + name)
             else:
                 # One entry per distinct content; the manifest maps every
                 # name to its digest, exactly as version 1 did.
@@ -101,11 +101,29 @@ def _export_project(store, token, project_id, temporary, version=FORMAT_VERSION)
                 manifest['objects'] = {sha: size for sha, (_, size) in sorted(objects.items())}
                 archive.writestr('manifest.json', json.dumps(manifest, ensure_ascii=False))
                 for sha, (source, _) in sorted(objects.items()):
-                    archive.write(source, 'objects/' + sha)
+                    _write_entry(archive, source, 'objects/' + sha)
     except BaseException:
         target.unlink(missing_ok=True)
         raise
     return target
+
+
+def _write_entry(archive, source, name):
+    """Write one file into the archive as a copy its reader can write.
+
+    ``ZipFile.write`` records the mode it finds on disk, and an adopted result
+    is a hard link to a 0444 object (ADR-013).  Leaving the store must not mean
+    handing someone an archive of files they cannot edit, so the entry carries
+    the source's mode plus the owner's write permission.  Importing a project
+    does not depend on this: it sets the modes itself, read-only for the
+    managed objects and the usual mode for everything else.
+    """
+    info = zipfile.ZipInfo.from_file(source, name)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    mode = (info.external_attr >> 16) | 0o200
+    info.external_attr = (mode << 16) | (info.external_attr & 0xFFFF)
+    with open(source, 'rb') as stream, archive.open(info, 'w') as out:
+        shutil.copyfileobj(stream, out)
 
 
 def _relative(name):

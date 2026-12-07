@@ -12,6 +12,7 @@ import shutil
 from .calculation_cache import CalculationCache,identity
 from .stage_cache import file_digest
 from .storage import write_json
+from .storage import copy_out
 
 
 def native_residues(root):
@@ -99,7 +100,7 @@ def parameterize(directory,root,residues,report):
                 run_amber_tool('parmchk2',['-i',mol2.name,'-f','mol2','-o',frcmod.name,'-s','gaff'],cwd=folder,timeout=120)
                 if not frcmod.is_file() or re.search('ATTN|need revision',frcmod.read_text(),re.I):raise ValueError('Unresolved cofactor force-field terms: '+code)
                 cache.remember(cache_key,files,dict(recipe=recipe))
-        for path in (mol2,frcmod):shutil.copy2(path,directory/path.name)
+        for path in (mol2,frcmod):copy_out(path,directory/path.name)
         commands.extend([code+' = loadMol2 '+mol2.name,'loadAmberParams '+frcmod.name])
         metadata.append(dict(residue=key,instances=[key],chemical_identity=chemical_identity,component=code,charge=charge,force_field='GAFF',charge_method='AM1-BCC',
             definition_sha256=file_digest(definition),definition_source='wwPDB CCD or explicit local chemical definition',
