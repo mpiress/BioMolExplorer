@@ -1,0 +1,44 @@
+{
+ "method": "Somente leitura no banco do workspace (mode=ro, PRAGMA query_only). Os arquivos publicados foram COPIADOS para um diretório temporário antes de qualquer coisa tocá-los: nada aqui escreve nas pastas do usuário. Dentro da cópia, a estrutura de duplicação do projeto grande foi reproduzida — um arquivo por caminho publicado distinto — e então todos foram adotados num store dentro da mesma cópia. O uso de disco é medido por st_blocks, contando cada inode uma vez, que é o que um link rígido de fato economiza.",
+ "project": "947c3e18ceb34ceabcae4961e70914e4",
+ "sample": {
+  "distinct_contents": 6084,
+  "published_paths": 38090,
+  "repeats": 32006
+ },
+ "disk_before": {
+  "bytes_on_disk": 1054269440,
+  "names": 38090,
+  "inodes": 38090
+ },
+ "disk_after_including_the_store": {
+  "bytes_on_disk": 161067008,
+  "names": 44174,
+  "inodes": 6084
+ },
+ "recovered_bytes": 893202432,
+ "recovered_share": 0.8472,
+ "seconds": 292.68,
+ "adoptions": 38090,
+ "adoptions_per_second": 130.1,
+ "link_counts": {
+  "6": 12000,
+  "7": 5082,
+  "8": 13265,
+  "9": 7248,
+  "10": 9,
+  "11": 120,
+  "13": 12,
+  "15": 84,
+  "16": 120,
+  "17": 112,
+  "39": 38
+ },
+ "content_changed_or_not_shared": [],
+ "store_usage": {
+  "objects": 6084,
+  "bytes": 149397100
+ },
+ "sample_bias": "A amostra pega os conteúdos com mais nomes primeiro, até ~1 GB; a fração recuperada vale para ela, não para o projeto. A medida do projeto inteiro é a da ADR-013: 64,3%.",
+ "writes_outside_the_copy": "none"
+}
