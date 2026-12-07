@@ -132,7 +132,16 @@
     "3f58b4b8e27cecdf76e5460ff057eeb5a7ddd5f654362c4fa14230dfd5a381f0": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
     "0feffee5c7e3d57cb17e4f77c57acb75fb516478ab4a8e75a8c01581590882e2": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
     "9fd96e2c4a9f119c1857ea2744fdced1f552510ad7a334ed874dd71ae1ac19f1": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2",
-    "0b1657c7868ba52bca126d48bdf2790309848e8e4cc16c57ff1564b702a24a9f": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
+    "0b1657c7868ba52bca126d48bdf2790309848e8e4cc16c57ff1564b702a24a9f": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2",
+    "d3567026f03a63386eead01aa1d671a2d53f1310c011c12f363831d9cc32da10": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+    "46f1f211a5858a57ba9084f8650482d85a57878f375e54843e2bf8bc8abd90cb": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+    "e1b70cfb5731604d34807d1af71dc5f0a0025f19d1dfa7eab52a889d9ba57f47": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+    "2c4c41c0441aad79a3788b2d7082cd5298f5f70e798e97f9e4f597b7a7d352c1": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e",
+    "54e50feb923ae1e11da69e36747fc6f95a16dc44144c324282fc2f1adbf0d268": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+    "a53cabab5d47c94864e3e78b21ceaf0f35e8570f5276c1427688e205c76cb33c": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
+    "39680461e2c718b9330e88166b6ca0ae79ec7f277c9890057131ac9559ea2754": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
+    "ac7df27528e77533612c049719ba01208936258729f8c76aa3bfdfb1adc57146": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+    "eaf551610fb0a3b633ffbf9179f7c939150034ce6522caa6dc46d0b22bbdbb4b": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
   },
   "operations": [
     "prepare_structures",
@@ -1154,6 +1163,95 @@
         "operation": "implementation_digest",
         "current": "0b1657c7868ba52bca126d48bdf2790309848e8e4cc16c57ff1564b702a24a9f",
         "previous": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
+      }
+    ]
+  },
+  "audit_2026_12_06_issue_59_store_adoption": {
+    "reason": "ADR-013 (#59) gives the content store adoption by link: adopt() makes a file already on the same filesystem one of the names of its own object, verifying the digest in place on the bytes that will carry the object name, relinking a duplicate onto an object that is already present after verifying both sides, and falling back to the copying put across devices. It is a new capability that nothing calls yet: put, materialize, clone_or_copy, verify, sweep and usage are untouched, byte for byte, so every object is still written and read exactly as before. No recipe, parameter, engine setting, validation rule or scientific byte changes, and no preparation, docking, redocking, consensus, dynamics, retrieval, ADMET, fingerprint, graph or pose-validation result can differ. content_store.py is read by the import closure of these operations, which is why their identities moved and are aliased. The implementation digest does not read content_store.py and did not move; the fingerprint identity reads it but was already aliased and did not move here.",
+    "entries": [
+      {
+        "scope": "operation",
+        "operation": "admet",
+        "current": "d3567026f03a63386eead01aa1d671a2d53f1310c011c12f363831d9cc32da10",
+        "previous": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752"
+      },
+      {
+        "scope": "operation",
+        "operation": "consensus",
+        "current": "46f1f211a5858a57ba9084f8650482d85a57878f375e54843e2bf8bc8abd90cb",
+        "previous": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_dock6",
+        "current": "e1b70cfb5731604d34807d1af71dc5f0a0025f19d1dfa7eab52a889d9ba57f47",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_vina",
+        "current": "e1b70cfb5731604d34807d1af71dc5f0a0025f19d1dfa7eab52a889d9ba57f47",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "dynamics_dock6",
+        "current": "2c4c41c0441aad79a3788b2d7082cd5298f5f70e798e97f9e4f597b7a7d352c1",
+        "previous": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e"
+      },
+      {
+        "scope": "operation",
+        "operation": "expand_similar_compounds",
+        "current": "54e50feb923ae1e11da69e36747fc6f95a16dc44144c324282fc2f1adbf0d268",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "graphs",
+        "current": "a53cabab5d47c94864e3e78b21ceaf0f35e8570f5276c1427688e205c76cb33c",
+        "previous": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e"
+      },
+      {
+        "scope": "operation",
+        "operation": "pose_validation",
+        "current": "39680461e2c718b9330e88166b6ca0ae79ec7f277c9890057131ac9559ea2754",
+        "previous": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0"
+      },
+      {
+        "scope": "operation",
+        "operation": "prepare_structures",
+        "current": "ac7df27528e77533612c049719ba01208936258729f8c76aa3bfdfb1adc57146",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "redocking",
+        "current": "ac7df27528e77533612c049719ba01208936258729f8c76aa3bfdfb1adc57146",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_compounds",
+        "current": "54e50feb923ae1e11da69e36747fc6f95a16dc44144c324282fc2f1adbf0d268",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_pubchem",
+        "current": "eaf551610fb0a3b633ffbf9179f7c939150034ce6522caa6dc46d0b22bbdbb4b",
+        "previous": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_structures",
+        "current": "54e50feb923ae1e11da69e36747fc6f95a16dc44144c324282fc2f1adbf0d268",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_zinc",
+        "current": "54e50feb923ae1e11da69e36747fc6f95a16dc44144c324282fc2f1adbf0d268",
+        "previous": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
       }
     ]
   }

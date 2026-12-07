@@ -27,10 +27,12 @@ interrupted publication can leave unreferenced bytes, which are inert and
 deduplicated by the next publication, but never a reference to bytes that are
 absent.
 """
+import errno
 import os
 import shutil
 import tempfile
 from pathlib import Path
+from uuid import uuid4
 
 from .stage_cache import file_digest
 
@@ -136,6 +138,98 @@ class ContentStore:
             temporary.unlink(missing_ok=True)
         from .storage import sync_directory
         sync_directory(target.parent)
+        return digest
+
+    def adopt(self,source,*,digest=None,validate=None,fingerprint=None):
+        """Make ``source`` one of the names of its own content object (ADR-013).
+
+        Adoption costs no bytes: the object and the path the caller already has
+        become two names of the same read-only inode.  Content a job has
+        written is brought under management without a copying pass, and content
+        published under several names is paid for once — in the reference
+        workspace, 64.3% of the large project's published bytes are the same
+        content under distinct paths, and four fifths of those repeats are
+        inside a single run.
+
+        The digest is verified **in place**, on the bytes that will carry the
+        object's name, and nothing is replaced if it does not match.  When the
+        object is already present, ``source`` is replaced by a link to it only
+        after both sides are verified: this is the one operation here that
+        rewrites a name the caller owns, so it never trusts a digest it was
+        handed.
+
+        A store on another device cannot be linked into.  There the bytes are
+        copied by :meth:`put` and ``source`` is left exactly as it is, so the
+        caller gets management without deduplication rather than an error.
+        """
+        source=Path(source)
+        if not source.is_file() or not source.stat().st_size:
+            raise ValueError('O conteúdo a adotar está ausente ou vazio: '+str(source))
+        digest=digest or file_digest(source)
+        target=self.object_path(digest)
+        if self._trusted(target,digest,fingerprint):
+            if self._one_inode(source,target):return digest
+            return self._relink(source,target,digest)
+        if validate:validate(source)
+        target.parent.mkdir(parents=True,exist_ok=True)
+        permissions=source.stat().st_mode & 0o7777
+        temporary=target.parent/('.adopting-'+uuid4().hex)
+        try:
+            try:
+                os.link(source,temporary)
+            except OSError as error:
+                if error.errno!=errno.EXDEV:raise
+                return self.put(source,digest=digest)
+            # The temporary name and ``source`` are the same inode, so this
+            # verifies the bytes that are about to become the object.
+            if file_digest(temporary)!=digest:
+                raise ValueError('O conteúdo mudou durante a adoção: '+str(source))
+            os.chmod(temporary,OBJECT_MODE)
+            try:
+                temporary.replace(target)
+            except OSError:
+                # A failed adoption must not leave the caller's file read-only
+                # for nothing: the inode is shared, so the mode goes back.
+                os.chmod(source,permissions)
+                raise
+        finally:
+            temporary.unlink(missing_ok=True)
+        from .storage import sync_directory
+        sync_directory(target.parent)
+        return digest
+
+    @staticmethod
+    def _one_inode(first,second):
+        try:
+            left,right=first.stat(),second.stat()
+        except OSError:
+            return False
+        return (left.st_dev,left.st_ino)==(right.st_dev,right.st_ino)
+
+    def _relink(self,source,target,digest):
+        """Replace ``source`` by a link to the object that already holds its bytes.
+
+        Both sides are verified first.  An object is otherwise trusted by its
+        presence and verified on read, which is enough when nothing is
+        overwritten; here the caller's file is replaced, so a divergence on
+        either side has to be refused instead of resolved silently.
+        """
+        if not self.verify(digest):
+            raise ValueError('O objeto armazenado divergiu do seu identificador de conteúdo: '+digest)
+        if file_digest(source)!=digest:
+            raise ValueError('O conteúdo a adotar divergiu da identidade informada: '+str(source))
+        temporary=source.parent/('.adopting-'+uuid4().hex)
+        try:
+            try:
+                os.link(target,temporary)
+            except OSError as error:
+                if error.errno!=errno.EXDEV:raise
+                return digest
+            temporary.replace(source)
+        finally:
+            temporary.unlink(missing_ok=True)
+        from .storage import sync_directory
+        sync_directory(source.parent)
         return digest
 
     def _trusted(self,target,digest,fingerprint):
