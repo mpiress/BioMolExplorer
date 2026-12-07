@@ -2,6 +2,7 @@
 
 PHASE-02 (#9): AC-02-01, AC-02-02, AC-02-03 and AC-02-04.
 """
+import errno
 import json
 import os
 import sqlite3
@@ -60,6 +61,87 @@ class StoreTests(unittest.TestCase):
         with self.assertRaises(PermissionError):stored.open('a')
         self.assertTrue(self.store.verify(digest))
         self.assertEqual(self.store.size(digest),len(COMPOUNDS.encode()))
+
+    def test_adoption_costs_no_bytes_and_leaves_one_read_only_inode(self):
+        """ADR-013 (#59): the published path and the object are one inode."""
+        path=self._source('run/compounds.csv',COMPOUNDS)
+        digest=self.store.adopt(path)
+        stored=self.store.object_path(digest)
+        self.assertEqual(path.stat().st_ino,stored.stat().st_ino)
+        self.assertGreaterEqual(stored.stat().st_nlink,2)
+        self.assertEqual(stored.stat().st_mode&0o777,OBJECT_MODE)
+        self.assertEqual(path.read_text(),COMPOUNDS)
+        # One copy of the bytes answers for both names.
+        self.assertEqual(self.store.usage(),{'objects':1,'bytes':len(COMPOUNDS.encode())})
+
+    def test_adopting_the_same_content_twice_frees_the_duplicate(self):
+        """The 19,920 repeats inside one run are what this recovers."""
+        first=self._source('run/stage-a/compounds.csv',COMPOUNDS)
+        second=self._source('run/stage-b/compounds.csv',COMPOUNDS)
+        copied=second.stat().st_ino
+        digest=self.store.adopt(first)
+        self.assertEqual(self.store.adopt(second),digest)
+        stored=self.store.object_path(digest)
+        self.assertEqual(second.stat().st_ino,stored.stat().st_ino)
+        self.assertNotEqual(second.stat().st_ino,copied)
+        self.assertEqual(stored.stat().st_nlink,3)
+        self.assertEqual(second.read_text(),COMPOUNDS)
+        self.assertEqual(self.store.usage(),{'objects':1,'bytes':len(COMPOUNDS.encode())})
+        # Adopting an object that is already its own name changes nothing.
+        self.assertEqual(self.store.adopt(stored),digest)
+        self.assertEqual(stored.stat().st_nlink,3)
+
+    def test_adoption_across_devices_copies_and_leaves_the_source_alone(self):
+        path=self._source('run/compounds.csv',COMPOUNDS)
+        mode=path.stat().st_mode&0o777
+        def refuse(source,target):raise OSError(errno.EXDEV,'cross-device link')
+        with patch('biomolexplorer.content_store.os.link',side_effect=refuse):
+            digest=self.store.adopt(path)
+        stored=self.store.object_path(digest)
+        self.assertTrue(self.store.verify(digest))
+        self.assertNotEqual(path.stat().st_ino,stored.stat().st_ino)
+        # Management without deduplication, and the published file as it was.
+        self.assertEqual(path.stat().st_mode&0o777,mode)
+
+    def test_adoption_refuses_content_that_does_not_verify(self):
+        path=self._source('run/compounds.csv',COMPOUNDS)
+        mode=path.stat().st_mode&0o777
+        wrong=file_digest(self._source('other.csv',COMPOUNDS+'CHEMBL3,CCCC\n'))
+        with self.assertRaises(ValueError):self.store.adopt(path,digest=wrong)
+        self.assertFalse(self.store.has(wrong))
+        self.assertEqual(path.read_text(),COMPOUNDS)
+        # A refused adoption must not leave the published file read-only.
+        self.assertEqual(path.stat().st_mode&0o777,mode)
+        path.write_text(COMPOUNDS)
+
+    def test_adoption_refuses_a_file_that_drifted_from_its_identity(self):
+        """The relink path replaces a name the caller owns, so it verifies both sides."""
+        digest=self.store.adopt(self._source('run/stage-a/compounds.csv',COMPOUNDS))
+        drifted=self._source('run/stage-b/compounds.csv',COMPOUNDS+'CHEMBL3,CCCC\n')
+        with self.assertRaises(ValueError):self.store.adopt(drifted,digest=digest)
+        self.assertEqual(drifted.read_text(),COMPOUNDS+'CHEMBL3,CCCC\n')
+        self.assertEqual(self.store.object_path(digest).stat().st_nlink,2)
+
+    def test_adoption_checks_the_contract_before_linking(self):
+        path=self._source('run/compounds.csv','sem cabecalho\n')
+        mode=path.stat().st_mode&0o777
+        def refuse(_):raise InvalidContent('não satisfaz o contrato')
+        with self.assertRaises(InvalidContent):self.store.adopt(path,validate=refuse)
+        self.assertEqual(self.store.stored(),set())
+        self.assertEqual(path.stat().st_mode&0o777,mode)
+
+    def test_an_adopted_artifact_survives_an_atomic_replacement(self):
+        """All five consumers that write over a published artifact replace it."""
+        path=self._source('run/compounds.csv',COMPOUNDS)
+        digest=self.store.adopt(path)
+        temporary=path.parent/'compounds.csv.tmp'
+        temporary.write_text(COMPOUNDS+'CHEMBL3,CCCC\n')
+        os.replace(temporary,path)
+        self.assertEqual(path.read_text(),COMPOUNDS+'CHEMBL3,CCCC\n')
+        with path.open('a') as handle:handle.write('')
+        # The object kept the bytes that were published under its identity.
+        self.assertTrue(self.store.verify(digest))
+        self.assertEqual(self.store.object_path(digest).stat().st_nlink,1)
 
     def test_publication_leaves_no_partial_object_when_content_changes(self):
         path=self._source('a.csv',COMPOUNDS)
