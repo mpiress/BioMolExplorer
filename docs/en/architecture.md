@@ -603,7 +603,11 @@ two distinct rules, because a published result has two names: a reclaimable clas
 states what deleting **that** name frees, zero when the inode has another; the
 protected set and the folder of a deleted project, where every name goes together,
 count each inode once.
-`scripts/catalog_maintenance.py` runs the assessment read-only.
+`scripts/catalog_maintenance.py` runs the assessment read-only, and it is also the
+entry point of the two steps: `plan` prints the dry run and `clean` applies the
+listing that digest covers (#40). Before that the second step had no caller
+anywhere, neither here nor in the interface, for every class but
+`history_snapshots`.
 
 
 ## Current structural and result flow

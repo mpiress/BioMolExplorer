@@ -225,3 +225,25 @@ antes desta fase não têm escopo e são lidos como `results`.
   migrado e inteiramente utilizável, e repetir a migração a termina. A entrada é
   `scripts/catalog_maintenance.py plan-adoption` e `adopt-results`, como a
   `compact-history` da #41.
+
+- **Emenda de 07/12/2026 (#40): o segundo passo ganhou porta de entrada.** O
+  desvio revisto na PHASE-08 era real e sobreviveu a duas emendas: `plan` tinha
+  entrada, `apply` não tinha nenhuma a não ser por uma classe. O
+  `scripts/catalog_maintenance.py clean` é essa entrada, pelas duas etapas desta
+  ADR e sem nada novo no mecanismo: exige o digest que a simulação imprimiu,
+  refaz a simulação, recusa se o digest não confere mais ou se há execução
+  ativa, remove pelo diário de transações e grava a linha em
+  `lifecycle_actions` e a auditoria em `.history/cleanup/`. A seleção de classes
+  faz parte da listagem que o digest cobre, então pedir a aplicação com outra
+  seleção é recusado pelo digest e não precisa de uma segunda conferência. O que
+  continua em aberto é a **ligação à interface**, e por uma razão que vale
+  registrar em vez de tratar como pendência: um comando pode exigir o digest de
+  uma simulação revisada, um botão não. A limpeza de resultados que existe na
+  interface continua sendo o fluxo anterior, de `result_files`, e não aplica
+  estas classes.
+
+  A medida que motivou a ordem desta decisão: no projeto vivo do workspace de
+  referência, as raízes de cache somam 41 MB de um projeto de 220 GiB — 0,019% —,
+  enquanto `.history/snapshots` sozinho ocupa 198 GiB. Remover uma raiz de cache
+  recomputaria trabalho científico válido para devolver um décimo de milésimo do
+  projeto; o que o dono precisava era poder aplicar o que a simulação já listava.

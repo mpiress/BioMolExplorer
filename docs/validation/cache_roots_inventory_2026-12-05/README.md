@@ -659,3 +659,40 @@ dele.
 Nenhum arquivo de chave crua foi tocado, o que era o único custo em jogo.
 
 Evidência: [checkpoint_inode_2026-12-07](../checkpoint_inode_2026-12-07/README.md).
+
+## Emenda de 07/12/2026: o projeto vivo, e por que nenhuma raiz é removida
+
+Este inventário mediu as raízes nos projetos da pasta padrão do workspace. O
+projeto **vivo** do workspace de referência fica fora dela (um projeto pode ter
+pasta própria, registrada em `project_locations`), e medi-lo muda a escala da
+conclusão em vez de o contradizer.
+
+| Parte do projeto vivo | Em disco (`du`, GiB) |
+| --- | ---: |
+| `.history/snapshots` | **198** |
+| `.history/run-stages` | 9,1 |
+| `runs` | 8,3 |
+| `.history/blobs` | 2,8 |
+| `.input-cache` | 2,1 |
+| `.biomolexplorer/cache/result-index` | 0,02 (21 MB) |
+| `.input-cache/.calculation-cache` | 0,02 (20 MB, 37 arquivos) |
+| Total | **220** |
+
+As raízes de cache que existem nele somam **41 MB — 0,019% do projeto**. As
+outras raízes declaradas aqui (`preparation/receptors`, `store`,
+`ligand-preparation`, `calculations`, `molecular`, `pubchem`, o store do
+projeto) **não existem** nesse projeto.
+
+Essa é a razão, em número, de nenhuma raiz científica ser removida: a única com
+conteúdo derivado é `cache/result-index` (índices refeitos sob demanda, classe
+`derived_views`), e remover qualquer uma das outras recomputaria trabalho
+científico válido para devolver um décimo de milésimo do projeto. O passivo real
+é o histórico, e ele já tem comando próprio desde a #41.
+
+Uma duplicação que esta medição encontrou e o inventário original não alcançava,
+porque está nas pastas das execuções e não numa raiz declarada: os caches de
+PubChem dos projetos excluídos são **8 cópias**, uma por saída, com
+**23.053.176 B duplicados** em 6.785 arquivos e 1.480 conteúdos presentes em
+mais de uma raiz. É a primeira medida real do fallback por saída.
+
+Evidência: [cleanup_entry_point_2026-12-07](../cleanup_entry_point_2026-12-07/README.md).

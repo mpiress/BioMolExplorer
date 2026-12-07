@@ -620,7 +620,11 @@ relatados por duas regras distintas, porque um resultado publicado tem dois
 nomes: uma classe recuperável informa o que apagar **aquele** nome libera, zero
 quando o inode tem outro; o conjunto protegido e a pasta de um projeto excluído,
 onde todos os nomes saem juntos, contam cada inode uma vez.
-`scripts/catalog_maintenance.py` executa a avaliação somente leitura.
+`scripts/catalog_maintenance.py` executa a avaliação somente leitura, e é também a
+porta de entrada dos dois passos: `plan` imprime a simulação e `clean` aplica a
+listagem que aquele digest cobre (#40). Antes disso o segundo passo não tinha
+chamador em nenhum lugar, nem aqui nem na interface, para toda classe que não
+fosse `history_snapshots`.
 
 
 ## Fluxo estrutural e de resultados atual

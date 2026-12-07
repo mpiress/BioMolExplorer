@@ -1,0 +1,322 @@
+{
+  "database_bytes": 9158377472,
+  "database_seconds": 7.5,
+  "note": "Simulacao somente leitura sobre uma copia apenas do banco; as pastas sao as reais, e folder_unchanged compara um censo de tamanho e mtime de cada arquivo antes e depois de cada classe. Nenhuma aplicacao foi executada (#40).",
+  "pending_recovery_work": {
+    "journals": 0,
+    "pending_deletions": 0,
+    "result_file_transactions": 0
+  },
+  "projects": {
+    "44701cb596e04a4ea017b806e7f44994": {
+      "active_runs": false,
+      "after": {
+        "bytes": 2027322873,
+        "files": 6049,
+        "inodes": 6049
+      },
+      "before": {
+        "bytes": 2027322873,
+        "files": 6049,
+        "inodes": 6049
+      },
+      "census_again_seconds": 0.0,
+      "census_seconds": 0.0,
+      "classes": {
+        "derived_views": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.0
+        },
+        "history_snapshots": {
+          "bytes": 1899451,
+          "files": 23,
+          "seconds": 0.1
+        },
+        "input_views": {
+          "bytes": 124861155,
+          "files": 16,
+          "seconds": 0.0
+        },
+        "interrupted_leftovers": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.0
+        },
+        "materialized_inputs": {
+          "bytes": 210339918,
+          "files": 21,
+          "seconds": 0.5
+        },
+        "orphaned_history": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.2
+        },
+        "orphaned_objects": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        },
+        "unreferenced_run_files": {
+          "bytes": 55916554,
+          "files": 3805,
+          "seconds": 1.1
+        }
+      },
+      "deleted": true,
+      "exists": true,
+      "folder": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5",
+      "folder_unchanged": true,
+      "protected": {
+        "referenced": {
+          "bytes": 758552123,
+          "files": 487,
+          "inodes": 487,
+          "shared": 0
+        },
+        "uploads": {
+          "bytes": 0,
+          "files": 0,
+          "inodes": 0,
+          "shared": 0
+        }
+      },
+      "total_bytes": 393017078
+    },
+    "5187a2bd1e2943e0ad59715ffc0407ee": {
+      "active_runs": false,
+      "after": {
+        "bytes": 199276569,
+        "files": 3394,
+        "inodes": 3394
+      },
+      "before": {
+        "bytes": 199276569,
+        "files": 3394,
+        "inodes": 3394
+      },
+      "census_again_seconds": 0.0,
+      "census_seconds": 0.0,
+      "classes": {
+        "derived_views": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.0
+        },
+        "history_snapshots": {
+          "bytes": 799277,
+          "files": 9,
+          "seconds": 0.1
+        },
+        "input_views": {
+          "bytes": 7413374,
+          "files": 12,
+          "seconds": 0.0
+        },
+        "interrupted_leftovers": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.0
+        },
+        "materialized_inputs": {
+          "bytes": 14911110,
+          "files": 24,
+          "seconds": 0.2
+        },
+        "orphaned_history": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        },
+        "orphaned_objects": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        },
+        "unreferenced_run_files": {
+          "bytes": 33071514,
+          "files": 1681,
+          "seconds": 0.5
+        }
+      },
+      "deleted": true,
+      "exists": true,
+      "folder": "<home>/.local/share/biomolexplorer/projects/5b53ff40bf9c466eac16655c6aea5c57",
+      "folder_unchanged": true,
+      "protected": {
+        "referenced": {
+          "bytes": 52486478,
+          "files": 155,
+          "inodes": 155,
+          "shared": 0
+        },
+        "uploads": {
+          "bytes": 0,
+          "files": 0,
+          "inodes": 0,
+          "shared": 0
+        }
+      },
+      "total_bytes": 56195275
+    },
+    "947c3e18ceb34ceabcae4961e70914e4": {
+      "active_runs": false,
+      "after": {
+        "bytes": 234393732149,
+        "files": 501082,
+        "inodes": 501082
+      },
+      "before": {
+        "bytes": 234393732149,
+        "files": 501082,
+        "inodes": 501082
+      },
+      "census_again_seconds": 3.0,
+      "census_seconds": 2.0,
+      "classes": {
+        "derived_views": {
+          "bytes": 21893120,
+          "files": 14,
+          "seconds": 65.5
+        },
+        "history_snapshots": {
+          "bytes": 192062838577,
+          "files": 291,
+          "seconds": 2135.6
+        },
+        "input_views": {
+          "bytes": 1974512732,
+          "files": 73338,
+          "seconds": 77.9
+        },
+        "interrupted_leftovers": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 65.9
+        },
+        "materialized_inputs": {
+          "bytes": 2311810378,
+          "files": 58464,
+          "seconds": 137.7
+        },
+        "orphaned_history": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 1771.0
+        },
+        "orphaned_objects": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 68.6
+        },
+        "unreferenced_run_files": {
+          "bytes": 1750605272,
+          "files": 68092,
+          "seconds": 108.6
+        }
+      },
+      "deleted": false,
+      "exists": true,
+      "folder": "<home>/Downloads/Alzheimer",
+      "folder_unchanged": true,
+      "protected": {
+        "referenced": {
+          "bytes": 3699676967,
+          "files": 122785,
+          "inodes": 122785,
+          "shared": 0
+        },
+        "uploads": {
+          "bytes": 0,
+          "files": 0,
+          "inodes": 0,
+          "shared": 0
+        }
+      },
+      "total_bytes": 198121660079
+    },
+    "ba933e6af6dc48ecabc566977d4a9e90": {
+      "active_runs": false,
+      "after": {
+        "bytes": 386006347,
+        "files": 5727,
+        "inodes": 5727
+      },
+      "before": {
+        "bytes": 386006347,
+        "files": 5727,
+        "inodes": 5727
+      },
+      "census_again_seconds": 0.0,
+      "census_seconds": 0.0,
+      "classes": {
+        "derived_views": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        },
+        "history_snapshots": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        },
+        "input_views": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        },
+        "interrupted_leftovers": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        },
+        "materialized_inputs": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        },
+        "orphaned_history": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        },
+        "orphaned_objects": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.2
+        },
+        "unreferenced_run_files": {
+          "bytes": 0,
+          "files": 0,
+          "seconds": 0.1
+        }
+      },
+      "deleted": true,
+      "exists": true,
+      "folder": "<home>/.local/share/biomolexplorer/projects/ba933e6af6dc48ecabc566977d4a9e90",
+      "folder_unchanged": true,
+      "protected": {
+        "referenced": {
+          "bytes": 91080859,
+          "files": 314,
+          "inodes": 314,
+          "shared": 0
+        },
+        "uploads": {
+          "bytes": 0,
+          "files": 0,
+          "inodes": 0,
+          "shared": 0
+        }
+      },
+      "total_bytes": 0
+    },
+    "f55932e91c5340f8852d6471d17f48f4": {
+      "deleted": true,
+      "exists": false,
+      "folder": "<home>/Downloads/BioMol"
+    }
+  },
+  "workspace_in_use_unchanged": true
+}

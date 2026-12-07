@@ -375,6 +375,60 @@ class LifecycleTests(WorkspaceCase):
         lifecycle.apply(self.store,self.owner,self.pid,planned['digest'],['input_views'])
         self.assertFalse(store.object_path(digest).exists())
 
+    def test_the_script_applies_the_cleanup_it_showed_and_nothing_else(self):
+        """The second of ADR-010's two steps, reachable (#40).
+
+        ``plan`` had no counterpart: no path of the application called
+        :func:`lifecycle.apply`, and the script applied one class only
+        (``compact-history``).  This covers the whole dry run through the
+        script, including the one cache root the measurement found worth
+        removing -- ``cache/result-index``, derived and rebuilt on demand --
+        while the computation checkpoints beside it stay.
+        """
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('catalog_maintenance',
+            Path(__file__).resolve().parents[1]/'scripts'/'catalog_maintenance.py')
+        script=importlib.util.module_from_spec(spec);spec.loader.exec_module(script)
+        made=self.populate(0)
+        protected={path:path.read_bytes() for path in made['protected']}
+        base=['--data-dir',str(self.store.root),'--project',self.pid]
+        planned=self.base/'cleanup-plan.json'
+        script.main(['plan',*base,'--all-classes','--yes','--output',str(planned)])
+        report=json.loads(planned.read_text())
+        self.assertNotIn('_listing',report)  # The printed report carries bytes and examples.
+        index=self.root/'.biomolexplorer'/'cache'/'result-index'
+        self.assertGreater(report['classes']['derived_views']['files'],0)
+        with self.assertRaisesRegex(SystemExit,'--yes'):
+            script.main(['clean',*base,'--all-classes','--digest',report['digest']])
+        with self.assertRaisesRegex(SystemExit,'--digest'):
+            script.main(['clean',*base,'--all-classes','--yes'])
+        with self.assertRaisesRegex(ValueError,'mudou'):
+            script.main(['clean',*base,'--all-classes','--yes','--digest','0'*64])
+        # A selection other than the one reviewed is refused by the digest.
+        with self.assertRaisesRegex(ValueError,'mudou'):
+            script.main(['clean',*base,'--classes','derived_views','--yes','--digest',report['digest']])
+        self.assertTrue(index.is_dir())  # Nothing refused removed anything.
+        before=tree(self.root)
+        done=self.base/'cleanup-done.json'
+        self.assertEqual(script.main(['clean',*base,'--all-classes','--yes',
+                                      '--digest',report['digest'],'--output',str(done)]),0)
+        summary=json.loads(done.read_text())
+        self.assertEqual(summary['bytes'],report['bytes'])
+        removed=set(before)-set(tree(self.root))
+        self.assertTrue({str(path.relative_to(self.root)) for path in made['reclaimable']}<=removed)
+        self.assertFalse(index.exists())  # The derived root goes, folder and all.
+        for path,content in protected.items():self.assertEqual(path.read_bytes(),content)
+        audit=self.root/'.history'/'cleanup'/(summary['action_id']+'.json')
+        self.assertTrue(audit.is_file())
+        self.assertEqual(json.loads(audit.read_text())['plan_digest'],report['digest'])
+        with self.store.connect() as db:
+            row=db.execute('SELECT action,plan_digest,finished FROM lifecycle_actions WHERE id=?',
+                           (summary['action_id'],)).fetchone()
+        self.assertEqual((row[0],row[1]),('cleanup',report['digest']));self.assertIsNotNone(row[2])
+        # Applying the same digest again is refused: the project has changed.
+        with self.assertRaisesRegex(ValueError,'mudou'):
+            script.main(['clean',*base,'--all-classes','--yes','--digest',report['digest']])
+
 
 class SnapshotCompactionTests(WorkspaceCase):
     def full_snapshot(self):
