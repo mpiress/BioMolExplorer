@@ -60,6 +60,22 @@ def reset_defaults(pipeline):
     return pipeline
 
 
+def _sweep(store,pid):
+    """Discard the managed objects the removal left unreferenced.
+
+    A sweep that fails leaves bytes behind and nothing else: the removal it
+    follows is already committed, so it is reported and not raised.
+    """
+    try:
+        from .artifact_manager import ArtifactManager
+        return ArtifactManager(store,pid).sweep()
+    except Exception as exc:
+        from .diagnostics import get_logger
+        get_logger('backend').exception('Could not discard the unreferenced objects: %s',exc,
+            extra={'event':'results.sweep_failed','project_id':pid})
+        return 0
+
+
 def clear_project_results(store,token,pid,*,reset_configuration=True):
     """Commit file removal and selection reset together, restoring both on failure."""
     moved=[];backup=None;files_removed=0;stages_cleared=0;journal=None
@@ -137,4 +153,9 @@ def clear_project_results(store,token,pid,*,reset_configuration=True):
         raise
     if backup:shutil.rmtree(backup,ignore_errors=True)
     if journal:journal.finish()
-    return dict(files_removed=files_removed,stages_cleared=stages_cleared,links_reset=links_reset)
+    # A published result is a link to its object (ADR-013), so the bytes only
+    # go when the object goes too.  After the names are gone and the rows that
+    # referenced them have been rewritten, nothing in the project claims them.
+    objects_removed=_sweep(store,pid)
+    return dict(files_removed=files_removed,stages_cleared=stages_cleared,links_reset=links_reset,
+                objects_removed=objects_removed)

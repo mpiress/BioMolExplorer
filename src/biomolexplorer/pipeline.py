@@ -23,6 +23,7 @@ from .workspace import AccessDenied
 from .diagnostics import get_logger, log_context, event, diagnose_exception
 from .stage_cache import file_digest, artifact_manifest, manifest_matches, implementation_digest, input_manifests, stage_key, path_manifest, operation_digest
 from .bindings import sources as input_sources, dependencies as stage_dependencies, asset_references
+from .storage import copy_out
 
 ACTIVE_RUNS = ('queued', 'running', 'awaiting_input')
 
@@ -582,6 +583,9 @@ class PipelineService:
             store_snapshot(db,run_id,stages,unchanged=not changed)
             audit=prior if prior and prior['status'] in ACTIVE_RUNS and status not in ACTIVE_RUNS else None
         if audit is not None:
+            # Before the audit, so the snapshot it records describes the state
+            # the results are actually in.
+            if status=='succeeded':self._adopt_published(audit['project_id'],run_id)
             self._audit_execution(audit,run_id,status,stages)
         indexed[run_id]=signature
         self._indexed_run_signatures=indexed
@@ -589,6 +593,49 @@ class PipelineService:
         self._run_state_signatures=states
         updates[run_id]=(time.monotonic(),status)
         self._run_update_times=updates
+
+    def _adopt_published(self, project_id, run_id):
+        """Bring the results this run published under management (ADR-013).
+
+        Adoption is by link: the published path and the object in the project's
+        store become two names of one read-only inode.  A run that wrote the
+        same bytes into more than one stage folder therefore pays for them
+        once -- in the reference workspace's large project, 19,920 of the
+        25,154 repeated contents are repeats inside a single run -- and
+        ``content_objects.storage_ref`` stops being null, which it was for
+        every one of its 34,762 rows.
+
+        It runs after the state is committed and outside the transaction,
+        because confirming each digest in place reads the file, and that is not
+        work to hold an exclusive transaction open for.  Only a run that
+        succeeded is adopted: the leftovers of one that failed or was cancelled
+        are what ADR-010 classifies and removes, and freezing them read-only
+        would help nobody.
+
+        The contract is not re-checked here.  The stage validated its own
+        outputs, adoption still refuses content whose digest does not confirm,
+        and ``resolve(validate=True)`` checks the contract on read.
+        """
+        from .artifact_manager import ArtifactManager
+        query=('SELECT DISTINCT occurrence_id FROM artifact_instances '
+               'WHERE project_id=? AND indexed_run_id=?')
+        try:
+            with self.store.connect() as db:
+                occurrences=[row[0] for row in db.execute(query,(project_id,run_id))]
+            if not occurrences:return
+            result=ArtifactManager(self.store,project_id).publish(occurrences,validate=False)
+            if result['refused']:
+                get_logger('backend').warning('Could not bring %d published results under management',
+                    len(result['refused']),extra={'event':'run.adoption_refused','run_id':run_id,
+                    'project_id':project_id,'refused':len(result['refused']),
+                    'registered':len(result['registered'])})
+        except Exception as exc:
+            # The results and their state are already persisted, and the bytes
+            # are where the run left them: a storage problem must not turn a
+            # finished execution into a failed one.
+            get_logger('backend').exception('Could not bring the published results under management: %s',exc,
+                extra={'event':'run.adoption_failed','run_id':run_id,'project_id':project_id,
+                       **diagnose_exception(exc)})
 
     def _audit_execution(self, prior, run_id, status, stages):
         """Record the finished execution in the history, after it is visible.
@@ -799,7 +846,7 @@ class PipelineService:
                 # An empty or unreadable source was copied before this existed
                 # and is refused by the store; the caller's validation decides.
                 pass
-        shutil.copy2(source,target)
+        copy_out(source,target)
 
     def _materialize_inputs(self, project_id, stage, field, refs, results, directory=None):
         from .input_validation import columns, merge_csv, validate_file
@@ -1766,7 +1813,7 @@ class PipelineService:
                     verified_legacy_keys=verified,runtime_python=str(self.worker_python or os.sys.executable)):
                 import shutil
                 shutil.copytree(Path(params['base_input_path'])/target,seed/target,
-                    dirs_exist_ok=True,ignore=shutil.ignore_patterns('cache'))
+                    dirs_exist_ok=True,copy_function=copy_out,ignore=shutil.ignore_patterns('cache'))
                 params['base_input_path']=str(seed)
         manager = JobManager(AppConfig(workspace=stage_dir, cpu_workers=self.cpu_workers,
             worker_python=self.worker_python, job_timeout=self.job_timeout, resource_dir=resource,

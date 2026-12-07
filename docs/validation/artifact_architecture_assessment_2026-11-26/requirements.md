@@ -470,3 +470,30 @@ their bytes are.
 
 The rows in the PHASE-08 table above are left as they were written: they record
 what was true at the end of that phase.
+
+## Amendment of 2026-12-07 (#59): published results enter managed storage
+
+[#59](https://github.com/mpiress/BioMolExplorer/issues/59) implements
+[ADR-013](../../adr/0013-published-result-management.md), which takes the
+decision ADR-003 deferred and ADR-010 did not cover. Evidence, in three parts:
+[the store's adopt](../store_adoption_2026-12-06/README.md),
+[adoption at publication](../published_result_adoption_2026-12-06/README.md) and
+[the migration of what is already on disk](../result_adoption_migration_2026-12-07/README.md).
+
+### Status changes
+
+| Requirement | Was | Is | Evidence |
+| --- | --- | --- | --- |
+| `REQ-STO-001` | `IMPLEMENTED` | `IMPLEMENTED`, now for published results too | Until #59 the requirement was met *inside* managed storage while every published result sat outside it, so identical published content was stored as many times as it was published. Adoption puts them in: on a copy of the reference workspace, one project's 487 protected published names resolve to **152 inodes**, and the duplicates freed 15,213,798 B, confirmed against the folder's own size |
+| `REQ-STO-006` | `IMPLEMENTED` | `IMPLEMENTED`, with the execution-folder half closed | The amendment of 2026-12-06 closed the history half. The other half — execution folders keeping full copies of results — is closed here: a published result **is** the content object, by hard link, at no byte cost. Measured on the large project's sample: 19,829 results brought under management added 19,829 names and **one** inode, and that one is the migration's own audit file |
+| `REQ-STO-003` | `IMPLEMENTED` | `IMPLEMENTED` | Unchanged, and now load-bearing for every published result: `storage.copy_out` is the single way out of managed storage, 26 `copy2` and four `copytree` were converted to it, and a real redocking with Chimera, obabel and Vina produced **0** working files the owner cannot write |
+| `REQ-CAT-005` | `BLOCKED` | `BLOCKED` | Unchanged and untouched by #59. The catalog still writes rows per indexed run — the same 405,919 rows for 122,572 distinct occurrences — and adoption addresses the bytes, not the row count. The measurement here puts a number on the gap from the other side: a dry run of that project listed **117,479 occurrences over 20,000 files** |
+
+### One thing the measurement added to the record
+
+The migration refused **231 of ~22,000** adoptable occurrences, every one of
+them on the content contract of its own type — real results whose registered
+type does not match what the file holds, including a `.biomol-view.json`
+classified as a compound table. The divergence predates #59, the migration
+refuses it by name and leaves the file writable where it is, and no requirement
+covers it. It is recorded here rather than resolved.

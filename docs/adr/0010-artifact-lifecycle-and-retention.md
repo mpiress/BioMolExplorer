@@ -180,3 +180,48 @@ antes desta fase não têm escopo e são lidos como `results`.
   `lifecycle.apply` foi dividida em `apply` (com a checagem de dono, para a
   aplicação) e `apply_project` (sem ela, para manutenção local), espelhando o
   par `plan`/`plan_project` que já existia.
+- **Emenda de 06/12/2026 (#59):** com a [ADR-013](0013-published-result-management.md),
+  um resultado publicado é um nome do seu objeto, então apagar o nome publicado
+  não libera byte nenhum. As três ações em que o usuário **pede** a remoção —
+  a curadoria de um complexo com falha, a poda de resultados invalidados ao
+  salvar o pipeline e o Clear All — passam a descartar também os objetos que
+  nenhuma linha do catálogo referencia mais, e relatam quantos saíram. Isso não
+  abre exceção ao princípio acima: o que continua sem rodar sozinho é a
+  manutenção das classes desta ADR, que remove o que **ninguém** pediu para
+  remover. Aqui a varredura é a segunda metade de uma remoção pedida, pelo mesmo
+  critério de referência que a classe `orphaned_objects` usa, no momento em que
+  os nomes desaparecem em vez de ficar para depois. Uma varredura que falha é
+  registrada e não desfaz a remoção já efetivada.
+
+- **Emenda de 07/12/2026 (#59): como os bytes passam a ser contados.** A
+  [ADR-013](0013-published-result-management.md) dá dois nomes a cada resultado
+  publicado, e isso separa duas perguntas que antes tinham a mesma resposta.
+  *Quanto apagar este nome libera* continua sendo zero quando o inode tem outro
+  nome: é a regra das classes recuperáveis, correta desde a #40 para as visões
+  de entrada, e nenhuma classe a muda. *Quanto um conjunto de arquivos ocupa*
+  é outra coisa, e é o que vale para o conjunto protegido e para a pasta de um
+  projeto excluído, onde **todos** os nomes saem juntos: ali cada inode é
+  contado uma vez. Aplicar a primeira regra ao segundo caso relataria um projeto
+  cheio de resultados como não ocupando byte nenhum, e prometeria zero para uma
+  purga que libera tudo. O conjunto protegido passa a informar também `inodes` e
+  `shared` — a parte cujos bytes o armazenamento guarda sob o seu próprio
+  endereço, paga uma vez para os dois nomes juntos.
+
+- **Emenda de 07/12/2026 (#59): a migração dos resultados já em disco.** Os
+  resultados de qualquer versão anterior à #59 são arquivos comuns com
+  `storage_ref` nulo. `store_adoption.plan` e `store_adoption.apply` os trazem
+  para a gestão pelas mesmas duas chamadas desta ADR: a simulação só lê e
+  devolve o SHA-256 da lista exata; a aplicação recalcula a lista, recusa se o
+  digest diferir ou se houver execução ativa, adota em lotes confirmados,
+  registra a ação `adopt_published` em `lifecycle_actions` e grava a auditoria
+  em `.history/adoption/<id>.json`. Nada é copiado e nada é apagado: um
+  resultado passa a ser um nome do seu próprio objeto, e um resultado cujos
+  bytes divergem da identidade registrada é **recusado e deixado como está** —
+  a migração é o momento errado para decidir o que uma divergência significa.
+  Ela não precisa de diário, e isso vale ser dito em vez de deduzido: cada passo
+  é atômico e os dois desfechos são consistentes, porque um resultado não adotado
+  resolve pelo caminho publicado com o digest verificado lá, que é o que toda
+  versão anterior fazia com todos eles. Uma interrupção deixa o projeto meio
+  migrado e inteiramente utilizável, e repetir a migração a termina. A entrada é
+  `scripts/catalog_maintenance.py plan-adoption` e `adopt-results`, como a
+  `compact-history` da #41.

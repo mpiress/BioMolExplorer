@@ -36,6 +36,7 @@ CONTAINED = {
     'integrity': 'project_store',
     'result_transactions': 'project_store',
     'artifact_manager': 'project_store',
+    'store_adoption': 'project_store',
     'stage_cache': 'receptor_preparation',
     'redocking_curation': 'input_objects',
 }

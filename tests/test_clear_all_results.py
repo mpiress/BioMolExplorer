@@ -62,6 +62,26 @@ class ClearAllResultsTests(unittest.TestCase):
             self.assertEqual(stage['artifacts'],[]);self.assertTrue(stage['outputs_removed']);self.assertFalse(stage['reused']);self.assertNotIn('cache_key',stage)
         self.assertEqual(self.store.history(self.token,self.pid)[0]['action'],'clear_all_results')
 
+    def test_clearing_adopted_results_frees_their_bytes_and_keeps_the_source(self):
+        """ADR-013 (#59): removing the published name alone would free nothing."""
+        from biomolexplorer.artifact_manager import STORE_FOLDER
+        from biomolexplorer.content_store import ContentStore
+        store=ContentStore(self.root.joinpath(*STORE_FOLDER))
+        result_digest=store.adopt(self.generated)
+        source_digest=store.adopt(self.original)
+        self.assertEqual(self.generated.stat().st_ino,store.object_path(result_digest).stat().st_ino)
+        outcome=ResultFiles(self.store).clear_project_results(self.token,self.pid)
+        self.assertFalse(self.generated.exists())
+        # The object went with the name: nothing holds the computed bytes.
+        self.assertFalse(store.object_path(result_digest).exists())
+        self.assertEqual(outcome['objects_removed'],2)
+        # The source file is not a result and was not removed.  Its object's
+        # name went, which frees nothing while the asset still links the bytes:
+        # the sweep removes names, and the kernel frees the last one.
+        self.assertTrue(self.original.is_file())
+        self.assertEqual(self.original.read_text(),'molecule_chembl_id,canonical_smiles\nA,CCO\n')
+        self.assertFalse(store.object_path(source_digest).exists())
+
     def test_failure_restores_files_configuration_and_execution_state(self):
         before=self.store.project(self.token,self.pid)
         with patch('biomolexplorer.project_state.record',side_effect=RuntimeError('audit failure')):

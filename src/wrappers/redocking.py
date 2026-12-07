@@ -26,6 +26,7 @@ import os
 from caad.docking import DockVina, Docking
 from kernel.loggers import LoggerManager
 from kernel.utilities import fileHandling
+from biomolexplorer.storage import copy_out
 #----------------------------------------------------------------------------------------------
 
 #----------------------------------------------------------------------------------------------
@@ -198,7 +199,7 @@ def prepare_structures(base_input_path:str, target:str, base_output_path:str,
         receptors={f'{record[0]}_{record[3]}' for record in pdb_codes}
         for file in (source/'Prepared').iterdir():
             if file.name=='centers.csv' or file.name.split('.',1)[0] in receptors:
-                shutil.copy2(file,output/file.name)
+                copy_out(file,output/file.name)
         prepared=pdb_codes
         if docking_engines in ('vina','both'):
             from biomolexplorer.docking_preparation import export_receptor_pdbqt

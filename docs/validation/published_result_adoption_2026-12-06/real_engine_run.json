@@ -1,0 +1,43 @@
+{
+ "method": "Uma redocagem completa de 4M0E/1YL com Chimera, obabel e Vina, sobre uma CÓPIA de uma estrutura do projeto de referência, inteiramente dentro do diretório temporário: nada foi escrito nas pastas do usuário e o banco do workspace não foi aberto. Depois da execução, o modo de cada arquivo produzido foi lido com os.stat.",
+ "engine_run": {
+  "pair": "4M0E/1YL/604/A",
+  "engine": "vina",
+  "prepare_complex": true,
+  "warm_seconds": 0.2,
+  "files_produced": 89,
+  "cold_seconds": [
+   313.0,
+   319.4,
+   314.1
+  ],
+  "cold_seconds_note": "313,0 s é a execução antes da mudança (#41) e as outras duas são depois; as três são a mesma redocagem do mesmo par, a frio."
+ },
+ "modes": {
+  "0o600": 38,
+  "0o644": 1,
+  "0o664": 28,
+  "0o444": 22
+ },
+ "working_files_that_came_out_read_only": 0,
+ "read_only_by_design": {
+  "count": 4,
+  "what": "as entradas do cache de receptor, que são hard links para objetos somente-leitura do store desse cache (#40); o que um job recebe é a cópia que `_restore` faz com `copy_out` e reduz a 0600 — os 38 arquivos em 0o600"
+ },
+ "writes_outside_the_copy": "none",
+ "reproducibility": {
+  "compared": "duas execuções a frio do MESMO código, em raízes separadas",
+  "files_compared": 16,
+  "identical": 10,
+  "different": 6,
+  "different_files": [
+   "Estruturas/vina_execution.json",
+   "redocking_cache.json",
+   "structures/Estruturas/Prepared/4M0E_1YL_604A.lig.pdb",
+   "structures/Estruturas/Prepared/4M0E_A.dockprep.mol2",
+   "structures/Estruturas/Prepared/4M0E_A.dockprep.pdbqt",
+   "structures/Estruturas/Prepared/4M0E_A.noH.pdb"
+  ],
+  "conclusion": "a preparação não é reproduzível byte a byte entre duas execuções do mesmo código: a ordem dos registros CONECT varia e o .pdbqt difere em 153 linhas ATOM. Comparar bytes entre versões de código, portanto, não diz nada sobre esta mudança; o que a execução real prova é que os motores completam e que nenhum arquivo de trabalho sai somente-leitura."
+ }
+}

@@ -693,5 +693,7 @@
   "Unknown cleanup class: {0}": "Classe de limpeza desconhecida: {0}",
   "Classe de limpeza desconhecida: {0}": "Classe de limpeza desconhecida: {0}",
   "Unknown checkpoint outcome: {0}": "Resultado de checkpoint desconhecido: {0}",
-  "Resultado de checkpoint desconhecido: {0}": "Resultado de checkpoint desconhecido: {0}"
+  "Resultado de checkpoint desconhecido: {0}": "Resultado de checkpoint desconhecido: {0}",
+  "Wait for the execution to finish or cancel it before bringing the results under management.": "Aguarde ou cancele a execução antes de trazer os resultados para o armazenamento.",
+  "The project changed since the dry run. Review the adoption again before confirming it.": "O projeto mudou desde a simulação. Revise a adoção novamente antes de confirmá-la."
 }

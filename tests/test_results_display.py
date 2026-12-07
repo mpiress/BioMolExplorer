@@ -190,7 +190,10 @@ class ResultsDisplayTests(unittest.TestCase):
         run['stages'].append(dict(id=imported['id'],name=imported['name'],operation='import_results',
             configuration=imported,status='succeeded',artifacts=[str(asset)],provided=True))
         with self.store.connect() as db:db.execute('UPDATE runs SET stages=? WHERE id=?',(json.dumps(run['stages']),self.rid))
-        self.assertEqual(self.service.remove_project_results(self.token,self.pid),{'files_removed':3,'stages_cleared':2,'links_reset':0})
+        self.assertEqual(self.service.remove_project_results(self.token,self.pid),
+            # ADR-013 (#59): the removal also reports the managed objects it
+            # discarded, because a published result is one of their names.
+            {'files_removed':3,'stages_cleared':2,'links_reset':0,'objects_removed':0})
         self.assertTrue(asset.exists());self.assertFalse(self.compounds.exists());self.assertFalse(self.admet_csv.exists())
         stages=self.store.get_run(self.token,self.rid)['stages']
         self.assertEqual(stages[-1]['artifacts'],[str(asset)])

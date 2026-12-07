@@ -39,6 +39,7 @@ from kernel.utilities import fileHandling
 
 import matplotlib.pyplot as plt
 import seaborn as sns
+from biomolexplorer.storage import copy_out
 #----------------------------------------------------------------------------------------------
 
 #----------------------------------------------------------------------------------------------
@@ -223,7 +224,7 @@ def prepare_docking_receptor(base_input_path, target, output, pdb_code, ph, opti
                 (source/'Prepared'/f'{r[0]}_{r[3]}.dockprep.mol2').is_file() for r in records):
             from biomolexplorer.docking_preparation import export_receptor_pdbqt
             destination=Path(output)/'Receptor'/target.replace(' ','')
-            shutil.copytree(source,destination,dirs_exist_ok=True)
+            shutil.copytree(source,destination,dirs_exist_ok=True,copy_function=copy_out)
             export_receptor_pdbqt(destination/'Prepared',records)
             source=destination;base_input_path=str(destination.parent)
         validate_receptor_outputs(source/'Prepared',records,engine)

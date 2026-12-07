@@ -15,8 +15,12 @@ every such file.  This migration does it on request, for one project:
    only detect a change made from now on.  The provenance level is
    therefore unchanged by this step;
 3. **adoption** (optional, off by default) — content whose digest verifies
-   is put under management in the project's content store.  It copies bytes
-   on a filesystem without copy-on-write, which is why it is a choice.
+   is put under management in the project's content store.  Since ADR-013 it
+   costs no bytes: the published path becomes a second name of its own object
+   (``store_adoption`` is the same step as a confirmed two-step migration, for
+   a project that is already indexed).  It stays a choice because it makes
+   every adopted result read-only, and because across devices ``adopt`` falls
+   back to copying.
 
 Nothing is moved, renamed or rewritten.  Step 1 adds descriptors to the run
 JSON of runs that had none, as every open of the workspace already does; the
