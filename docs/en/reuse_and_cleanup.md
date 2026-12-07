@@ -157,9 +157,26 @@ The dry run goes like this, and writes nothing to the workspace:
 python scripts/catalog_maintenance.py plan --project <id> --all-classes --yes
 ```
 
-**Deleting** what the dry run lists is the project owner's action. In this
-release it is not wired into the interface: the dry run is what is available
-outside the application, and the final report records that as a known gap.
+**Deleting** what the dry run lists takes the digest it printed, and nothing
+else happens by itself:
+
+```bash
+python scripts/catalog_maintenance.py clean --project <id> --all-classes --yes --digest <digest>
+```
+
+The application recomputes the dry run, refuses if the digest no longer
+matches, refuses while a run is active, and removes exactly what was listed --
+through the transaction journal, so an interruption is recovered on the next
+open. It leaves a row in `lifecycle_actions` and an audit file under
+`.history/cleanup/` with every path and every size. The class selection is part
+of the listing the digest covers: asking for the application with a different
+selection is refused by the digest alone, with no second check needed.
+
+Until #40 this second step existed nowhere -- not here and not in the
+interface, which never called `lifecycle.apply`. ADR-010 described two steps
+and only the first had an entry point, for every class but `history_snapshots`.
+Wiring the removal into the interface is still open, and it is a product
+decision: a command asks for the digest, a button does not.
 
 **Rewriting old snapshots** in the compact form has a command of its own,
 because it is the migration for anyone whose history was already written in the

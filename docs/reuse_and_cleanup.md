@@ -159,9 +159,26 @@ A simulação roda assim, e não escreve nada no workspace:
 python scripts/catalog_maintenance.py plan --project <id> --all-classes --yes
 ```
 
-**Apagar** o que a simulação lista é uma ação do dono do projeto. Nesta versão
-ela não está ligada à interface: a simulação é o que está disponível por fora, e
-o relatório final registra isso como uma lacuna conhecida.
+**Apagar** o que a simulação lista exige o digest que ela imprimiu, e nada mais
+acontece sozinho:
+
+```bash
+python scripts/catalog_maintenance.py clean --project <id> --all-classes --yes --digest <digest>
+```
+
+A aplicação refaz a simulação, recusa se o digest não confere mais, recusa
+enquanto houver execução ativa e remove exatamente o que foi listado — pelo
+diário de transações, então uma interrupção é recuperada na próxima abertura.
+Deixa uma linha em `lifecycle_actions` e um arquivo de auditoria em
+`.history/cleanup/` com cada caminho e cada tamanho. A seleção de classes faz
+parte da listagem que o digest cobre: pedir a aplicação com outras classes é
+recusado pelo digest, sem precisar de uma segunda conferência.
+
+Até a #40 este segundo passo não existia em nenhum lugar — nem aqui nem na
+interface, que nunca chamou `lifecycle.apply`. A ADR-010 descrevia dois passos e
+só o primeiro tinha porta de entrada, para toda classe que não fosse
+`history_snapshots`. Ligar a remoção à interface continua em aberto, e é uma
+decisão de produto: um comando pede o digest, um botão não.
 
 **Reescrever os snapshots antigos** na forma compacta, por outro lado, tem
 comando próprio, porque é a migração de quem já tem histórico gravado pela

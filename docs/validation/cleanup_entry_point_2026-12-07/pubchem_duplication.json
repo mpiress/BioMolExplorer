@@ -1,0 +1,53 @@
+{
+  "bytes_distinct": 72747003,
+  "bytes_duplicated": 23053176,
+  "bytes_summed": 95800179,
+  "contents_in_more_than_one_root": 1480,
+  "distinct_contents": 3735,
+  "files": 6785,
+  "generated": "2026-12-07",
+  "roots": [
+    {
+      "bytes": 20945379,
+      "files": 1276,
+      "path": "<home>/.local/share/biomolexplorer/projects/5b53ff40bf9c466eac16655c6aea5c57/runs/1f25838a5d82405f92c5596c96cafed8/b1f7d8d2cdfe4c75868038d8c88edfe3/individual/001_Recuperar_compostos/.biomolexplorer/cache/pubchem"
+    },
+    {
+      "bytes": 3172,
+      "files": 81,
+      "path": "<home>/.local/share/biomolexplorer/projects/5b53ff40bf9c466eac16655c6aea5c57/runs/5248b263f15b4c03bec8f06148a24748/b1f7d8d2cdfe4c75868038d8c88edfe3/individual/001_Recuperar_compostos/.biomolexplorer/cache/pubchem"
+    },
+    {
+      "bytes": 16775777,
+      "files": 936,
+      "path": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5/runs/001c4fc5f7e54f4a9e372c4218502fb9/5bf1d053145c4cd689a31f46ccbb3816/.biomolexplorer/cache/pubchem"
+    },
+    {
+      "bytes": 19685430,
+      "files": 1037,
+      "path": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5/runs/12ce7fcb309d4fbdbfc9ba2338a1a406/5bf1d053145c4cd689a31f46ccbb3816/.biomolexplorer/cache/pubchem"
+    },
+    {
+      "bytes": 1705578,
+      "files": 448,
+      "path": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5/runs/2f891b9ac1d74fb6b516667f96a8f776/5bf1d053145c4cd689a31f46ccbb3816/.biomolexplorer/cache/pubchem"
+    },
+    {
+      "bytes": 1887504,
+      "files": 454,
+      "path": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5/runs/59f545b676c945c2831055937f2f38eb/5bf1d053145c4cd689a31f46ccbb3816/.biomolexplorer/cache/pubchem"
+    },
+    {
+      "bytes": 1887504,
+      "files": 454,
+      "path": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5/runs/ec8ef590e153465fa8e9647d3af81ec7/5bf1d053145c4cd689a31f46ccbb3816/.biomolexplorer/cache/pubchem"
+    },
+    {
+      "bytes": 32909835,
+      "files": 2099,
+      "path": "<home>/.local/share/biomolexplorer/projects/ba933e6af6dc48ecabc566977d4a9e90/runs/a794cd39b0fd4fdc86cd828addb2812c/91eaf00aed3f4992abf793b58d2c7e84/.biomolexplorer/cache/pubchem"
+    }
+  ],
+  "roots_found": 8,
+  "why": "sem BIOMOL_CACHE_DIR o crawler do PubChem cai em <saida>/cache, uma copia por saida de recuperacao (#40)"
+}

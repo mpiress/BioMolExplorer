@@ -42,7 +42,9 @@ ROOTS=(
                 'project_archive','redocking_curation','clear_results')},
     {'key':'result_index','owner':'result_catalog','store':False,
      'path':('<project>','.biomolexplorer','cache','result-index'),
-     'holds':'derived table indexes, rebuilt on demand',
+     'holds':('derived table indexes, rebuilt on demand; the one cache root the measurement '
+              'recommends removing, since nothing here is scientific work. The derived_views class '
+              'lists it and catalog_maintenance.py clean applies the removal (#40)'),
      'writers':('result_catalog',),'readers':('result_catalog','query_service')},
     {'key':'view_cache','owner':'view_cache','store':False,
      'path':('<project>','.biomolexplorer','cache','views'),
@@ -87,7 +89,11 @@ ROOTS=(
     {'key':'pubchem','owner':'crawlers.pubchem','store':False,
      'path':('<cache_dir>','pubchem'),
      'holds':('PubChem responses with the derived .subjects index; without BIOMOL_CACHE_DIR it falls '
-              'back to <output>/cache, one copy per retrieval output'),
+              'back to <output>/cache, one copy per retrieval output. Measured in the reference '
+              'workspace (#40): 8 such roots, 6,785 files, 23,053,176 B duplicated and 1,480 '
+              'contents present in more than one of them, which is what the per-output fallback '
+              'costs. Changing the fallback moves where the key looks, not only where the bytes '
+              'live, so it stays a decision of the owner'),
      'writers':('crawlers.pubchem',),'readers':('crawlers.pubchem',)},
 )
 
