@@ -571,7 +571,12 @@ falha nele não é publicado nem reusado. Como um resultado publicado é um nome
 objeto, apagar resultados varre também os objetos que nenhuma linha referencia
 mais: a curadoria de um complexo, a poda ao salvar o pipeline e o Clear All
 liberam os bytes que removeram. `storage.copy_out` é o caminho de saída: copiar
-um objeto para fora devolve um arquivo que o dono pode escrever. Os bytes
+um objeto para fora devolve um arquivo que o dono pode escrever. Quando nada no
+store do projeto guarda aquele conteúdo e o cache de checkpoints do run guarda,
+a adoção **empresta o inode** do cache em vez de criar uma segunda cópia dele:
+o resultado publicado, o objeto do cache e o objeto do projeto passam a ser um
+inode com três nomes, e um doador ausente, não verificável ou em outro
+dispositivo é apenas ignorado (#40). Os bytes
 chegam ao armazenamento antes de qualquer linha os referenciar, de modo que uma
 interrupção pode deixar bytes inertes, nunca uma referência pendente; as decisões estão em
 [ADR-003](adr/0003-content-addressable-storage.md) e

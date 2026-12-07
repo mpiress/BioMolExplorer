@@ -615,15 +615,21 @@ class PipelineService:
         The contract is not re-checked here.  The stage validated its own
         outputs, adoption still refuses content whose digest does not confirm,
         and ``resolve(validate=True)`` checks the contract on read.
+
+        The run's checkpoint stores are offered as donors (#40): a result the
+        engine's cache already holds is adopted by borrowing that inode instead
+        of becoming a second copy of it.  This is the one moment where that is
+        sound -- the file is a result, and adoption makes it read-only anyway.
         """
-        from .artifact_manager import ArtifactManager
+        from .artifact_manager import ArtifactManager,checkpoint_stores
         query=('SELECT DISTINCT occurrence_id FROM artifact_instances '
                'WHERE project_id=? AND indexed_run_id=?')
         try:
             with self.store.connect() as db:
                 occurrences=[row[0] for row in db.execute(query,(project_id,run_id))]
             if not occurrences:return
-            result=ArtifactManager(self.store,project_id).publish(occurrences,validate=False)
+            donors=checkpoint_stores(self.store.project_dir(project_id)/'.biomolexplorer/cache')
+            result=ArtifactManager(self.store,project_id,donors=donors).publish(occurrences,validate=False)
             if result['refused']:
                 get_logger('backend').warning('Could not bring %d published results under management',
                     len(result['refused']),extra={'event':'run.adoption_refused','run_id':run_id,

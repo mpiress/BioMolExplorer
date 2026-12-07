@@ -1,0 +1,394 @@
+{
+  "borrowing": {
+    "recovered_by_borrowing": {
+      "bytes": 33826911,
+      "deduplication_alone": 38776381,
+      "inodes": 22,
+      "with_borrowing": 72603292
+    },
+    "source_cache": "<scratch>/dock40-cache",
+    "source_run": "<scratch>/dock40",
+    "with_donors": {
+      "adopted": 152,
+      "after": {
+        "bytes": 35507043,
+        "files": 307,
+        "inodes": 133
+      },
+      "before": {
+        "bytes": 108110335,
+        "files": 212,
+        "inodes": 212
+      },
+      "bytes_freed": 72603292,
+      "checkpoint_objects": 22,
+      "refused": 0,
+      "seconds": 1.58,
+      "store": {
+        "bytes": 35384728,
+        "objects": 95
+      }
+    },
+    "without_donors": {
+      "adopted": 152,
+      "after": {
+        "bytes": 69333954,
+        "files": 307,
+        "inodes": 155
+      },
+      "before": {
+        "bytes": 108110335,
+        "files": 212,
+        "inodes": 212
+      },
+      "bytes_freed": 38776381,
+      "checkpoint_objects": 22,
+      "refused": 0,
+      "seconds": 1.36,
+      "store": {
+        "bytes": 35384728,
+        "objects": 95
+      }
+    }
+  },
+  "correction": 2,
+  "duplication_after": {
+    "cache": "<scratch>/dock40b-cache",
+    "checkpoint_store": {
+      "bytes": 33826913,
+      "objects": 22
+    },
+    "export_modes": {
+      "0o600": 52,
+      "0o644": 3,
+      "0o664": 97
+    },
+    "exported": {
+      "bytes": 74161158,
+      "contents": 95,
+      "files": 152
+    },
+    "in_both_same_inode": {
+      "bytes": 0,
+      "contents": 0,
+      "items": []
+    },
+    "in_both_two_inodes": {
+      "bytes": 33826913,
+      "contents": 22,
+      "items": [
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/gridbox/binding_site.nrg",
+          "links": 1,
+          "mode": "0o600",
+          "names_in_export": 2,
+          "same_inode": 0,
+          "sha256": "202525937504",
+          "size": 28572688
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/surface/1ABE_A.dms",
+          "links": 1,
+          "mode": "0o600",
+          "names_in_export": 2,
+          "same_inode": 0,
+          "sha256": "44ce431bb335",
+          "size": 2452794
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/gridbox/binding_site.bmp",
+          "links": 1,
+          "mode": "0o600",
+          "names_in_export": 2,
+          "same_inode": 0,
+          "sha256": "b0a017c1752a",
+          "size": 2381088
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/surface/1ABE_A.sph",
+          "links": 1,
+          "mode": "0o600",
+          "names_in_export": 2,
+          "same_inode": 0,
+          "sha256": "611eedb9b55d",
+          "size": 204119
+        },
+        {
+          "example": "dock6_independent/Validation/1ABE_A/Dock6/footprint/ETHANOL_footprint_scored.txt",
+          "links": 1,
+          "mode": "0o664",
+          "names_in_export": 1,
+          "same_inode": 0,
+          "sha256": "3695d96e3def",
+          "size": 25637
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/footprint/ETHANOL_footprint_scored.txt",
+          "links": 1,
+          "mode": "0o664",
+          "names_in_export": 1,
+          "same_inode": 0,
+          "sha256": "1f8bb5ba3f94",
+          "size": 25637
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/footprint/REF_footprint_scored.txt",
+          "links": 1,
+          "mode": "0o664",
+          "names_in_export": 1,
+          "same_inode": 0,
+          "sha256": "7d6ec3c8f486",
+          "size": 25634
+        },
+        {
+          "example": "dock6_independent/Validation/1ABE_A/Dock6/footprint/REF_footprint_scored.txt",
+          "links": 1,
+          "mode": "0o664",
+          "names_in_export": 1,
+          "same_inode": 0,
+          "sha256": "fcc3a28489f0",
+          "size": 25634
+        }
+      ]
+    },
+    "run": "<scratch>/dock40b",
+    "same_device": true
+  },
+  "duplication_before": {
+    "cache": "<scratch>/dock40-cache",
+    "checkpoint_store": {
+      "bytes": 33826911,
+      "objects": 22
+    },
+    "export_modes": {
+      "0o600": 52,
+      "0o644": 3,
+      "0o664": 97
+    },
+    "exported": {
+      "bytes": 74161109,
+      "contents": 95,
+      "files": 152
+    },
+    "in_both_same_inode": {
+      "bytes": 0,
+      "contents": 0,
+      "items": []
+    },
+    "in_both_two_inodes": {
+      "bytes": 33826911,
+      "contents": 22,
+      "items": [
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/gridbox/binding_site.nrg",
+          "links": 1,
+          "mode": "0o600",
+          "names_in_export": 2,
+          "same_inode": 0,
+          "sha256": "202525937504",
+          "size": 28572688
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/surface/1ABE_A.dms",
+          "links": 1,
+          "mode": "0o600",
+          "names_in_export": 2,
+          "same_inode": 0,
+          "sha256": "44ce431bb335",
+          "size": 2452794
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/gridbox/binding_site.bmp",
+          "links": 1,
+          "mode": "0o600",
+          "names_in_export": 2,
+          "same_inode": 0,
+          "sha256": "b0a017c1752a",
+          "size": 2381088
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/surface/1ABE_A.sph",
+          "links": 1,
+          "mode": "0o600",
+          "names_in_export": 2,
+          "same_inode": 0,
+          "sha256": "611eedb9b55d",
+          "size": 204119
+        },
+        {
+          "example": "dock6_independent/Validation/1ABE_A/Dock6/footprint/ETHANOL_footprint_scored.txt",
+          "links": 1,
+          "mode": "0o664",
+          "names_in_export": 1,
+          "same_inode": 0,
+          "sha256": "3695d96e3def",
+          "size": 25637
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/footprint/ETHANOL_footprint_scored.txt",
+          "links": 1,
+          "mode": "0o664",
+          "names_in_export": 1,
+          "same_inode": 0,
+          "sha256": "1f8bb5ba3f94",
+          "size": 25637
+        },
+        {
+          "example": "vina_to_dock6/Validation/1ABE_A/Dock6/footprint/REF_footprint_scored.txt",
+          "links": 1,
+          "mode": "0o664",
+          "names_in_export": 1,
+          "same_inode": 0,
+          "sha256": "7d6ec3c8f486",
+          "size": 25634
+        },
+        {
+          "example": "dock6_independent/Validation/1ABE_A/Dock6/footprint/REF_footprint_scored.txt",
+          "links": 1,
+          "mode": "0o664",
+          "names_in_export": 1,
+          "same_inode": 0,
+          "sha256": "fd8591cc3f48",
+          "size": 25634
+        }
+      ]
+    },
+    "run": "<scratch>/dock40",
+    "same_device": true
+  },
+  "issue": 40,
+  "measured": "2026-12-07",
+  "note": "Validação DOCK6 denovo real (Chimera, obabel, binários do DOCK6) inteiramente no diretório temporário. A execução 1 é anterior à mudança; as execuções 2 e 3 são posteriores e idênticas entre si em código.",
+  "schema": 1,
+  "scores": {
+    "dock6_independent": [
+      [
+        [
+          "ETHANOL",
+          -15.754805
+        ],
+        [
+          "REF",
+          -39.239212
+        ]
+      ],
+      [
+        [
+          "ETHANOL",
+          -15.754805
+        ],
+        [
+          "REF",
+          -39.239243
+        ]
+      ],
+      [
+        [
+          "ETHANOL",
+          -15.754805
+        ],
+        [
+          "REF",
+          -39.239243
+        ]
+      ]
+    ],
+    "dock6_to_vina": [
+      [
+        [
+          "ETHANOL",
+          -2.666
+        ],
+        [
+          "REF",
+          -6.374
+        ]
+      ],
+      [
+        [
+          "ETHANOL",
+          -2.683
+        ],
+        [
+          "REF",
+          -6.374
+        ]
+      ],
+      [
+        [
+          "ETHANOL",
+          -2.666
+        ],
+        [
+          "REF",
+          -6.374
+        ]
+      ]
+    ],
+    "vina_independent": [
+      [
+        [
+          "ETHANOL",
+          -2.682
+        ],
+        [
+          "REF",
+          -6.388
+        ]
+      ],
+      [
+        [
+          "ETHANOL",
+          -2.682
+        ],
+        [
+          "REF",
+          -6.388
+        ]
+      ],
+      [
+        [
+          "ETHANOL",
+          -2.682
+        ],
+        [
+          "REF",
+          -6.388
+        ]
+      ]
+    ],
+    "vina_to_dock6": [
+      [
+        [
+          "ETHANOL",
+          -12.665702
+        ],
+        [
+          "REF",
+          -33.669125
+        ]
+      ],
+      [
+        [
+          "ETHANOL",
+          -12.665702
+        ],
+        [
+          "REF",
+          -33.669125
+        ]
+      ],
+      [
+        [
+          "ETHANOL",
+          -12.665702
+        ],
+        [
+          "REF",
+          -33.669125
+        ]
+      ]
+    ]
+  },
+  "scores_note": "A execução 3 tem o mesmo código da 2 e devolveu dock6_to_vina/ETHANOL = -2.666, como a 1, contra -2.683 na 2: o valor oscila entre execuções do mesmo código. O empréstimo não é alcançável neste arranjo, que não publica nada."
+}

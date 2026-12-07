@@ -301,7 +301,11 @@ recalcular o que já está calculado.
    *Implementada e **revertida** em 06/12/2026: a medição mostrou que não
    funciona nesse ponto, e que uma versão funcional invalidaria todos os
    checkpoints do DOCK6. Veja a
-   [emenda de 06/12](#emenda-de-06122026-a-correção-nº-2-não-se-sustenta-como-enunciada).*
+   [emenda de 06/12](#emenda-de-06122026-a-correção-nº-2-não-se-sustenta-como-enunciada).
+   **Implementada em 07/12/2026**, na publicação em vez do restore ou da
+   exportação: recupera os 33.826.911 B medidos, ao byte, e sem invalidar um
+   checkpoint só — a troca que a emenda descrevia não era a troca. Veja
+   [a correção nº 2 no momento certo](../checkpoint_inode_2026-12-07/README.md).*
 3. A entrada de receptor liga os seus arquivos ao store, ou o referencia pelo
    digest que o manifesto já grava. Medido: 1,1 MB por chave de receptor, com
    `receptor_store` deixando de ser uma cópia separada.
@@ -627,3 +631,31 @@ tem um nome fora dela. Ela não guarda uma cópia de nada — é o segundo nome 
 resultado publicado.
 
 Evidência: [a migração sobre uma cópia](../result_adoption_migration_2026-12-07/README.md).
+
+## Emenda de 07/12/2026: a correção nº 2, na publicação
+
+A emenda anterior fecha dizendo que ligar no lado da exportação exigiria editar
+`caad/docking.py` e que *a troca é 28,57 MB por execução dessa forma contra
+recalcular todos os checkpoints DOCK6 do workspace — decisão do dono*.
+
+Essa não era a troca. Ligar na **exportação** continua sendo cedo: a exportação
+copia a árvore inteira do runtime — 152 arquivos e 95 conteúdos nesta validação,
+dos quais só 22 estão no store — e congelaria arquivos que ninguém decidiu que
+são resultado, que é o mesmo defeito da tentativa revertida, em escala maior.
+
+O ponto certo é a **publicação**, onde o arquivo passa a ser um resultado e a
+ADR-013 já o torna somente-leitura. `ContentStore.adopt` passou a aceitar stores
+doadores e a adoção empresta o inode do cache em vez de criar uma segunda cópia
+dele.
+
+| Medida | Valor |
+| --- | ---: |
+| Bytes recuperados | **33.826.911 B**, ao byte da duplicação medida |
+| Inodes que deixam de existir | 22 |
+| Identidades de processamento movidas | 15, **todas com alias auditado** |
+| Chaves de checkpoint invalidadas | **0** |
+| Custo em tempo, 152 arquivos adotados | 1,36 s → 1,58 s |
+
+Nenhum arquivo de chave crua foi tocado, o que era o único custo em jogo.
+
+Evidência: [checkpoint_inode_2026-12-07](../checkpoint_inode_2026-12-07/README.md).
