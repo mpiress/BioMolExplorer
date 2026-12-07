@@ -1,6 +1,7 @@
 """Publication, persistent IDs, reference handoffs and independent block reuse."""
 import copy
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -136,7 +137,12 @@ class PersistentPublicationTests(unittest.TestCase):
                 self.assertEqual(first['artifact_records'][0]['artifact_id'],second['artifact_records'][0]['artifact_id'])
                 validate_reference(reference(second['artifact_records'][0]),second['artifacts'])
                 self.assertEqual(parse_filename(first['artifact_records'][0]['public_name'])['operation'],'ChEMBL')
-                Path(first['artifacts'][0]).write_text('tampered')
+                # An adopted result is read-only (ADR-013), and the adoption
+                # runs once the run's state is visible, so whether this write
+                # lands is a race.  An actor outside BioMolExplorer unlocks the
+                # file first; doing the same makes the tamper deterministic.
+                tampered=Path(first['artifacts'][0])
+                os.chmod(tampered,0o644);tampered.write_text('tampered')
                 again=self.finish_selected(service,service.submit(self.token,self.project_id))
                 self.assertEqual(again['status'],'succeeded',again.get('error'))
                 self.assertEqual(len(calls),2)

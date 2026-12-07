@@ -162,6 +162,53 @@ class RunAdoptionTests(unittest.TestCase):
         self.assertEqual(Path(rows[0]['storage_path']).stat().st_ino,
                          store.object_path(rows[0]['content_sha256']).stat().st_ino)
 
+    def test_the_checkpoint_roots_are_the_ones_a_job_is_given(self):
+        from biomolexplorer.artifact_manager import checkpoint_stores
+        cache = self.store.project_dir(self.project_id) / '.biomolexplorer/cache'
+        # The two roots jobs.py names: the calculation cache beside the ligand
+        # preparation, and the cache directory's own receptor store.
+        self.assertEqual(checkpoint_stores(cache), [])
+        for root in (cache / 'calculations' / 'objects', cache / 'store' / 'objects'):
+            root.mkdir(parents=True)
+        self.assertEqual([str(found.root) for found in checkpoint_stores(cache)],
+                         [str(cache / 'calculations'), str(cache / 'store')])
+        # An explicit preparation cache moves the calculation root with it.
+        elsewhere = self.store.project_dir(self.project_id) / 'other'
+        (elsewhere / 'calculations' / 'objects').mkdir(parents=True)
+        self.assertIn(str(elsewhere / 'calculations'),
+                      [str(found.root) for found in
+                       checkpoint_stores(cache, elsewhere / 'ligand-preparation')])
+
+    def test_a_result_the_engine_cache_holds_is_adopted_by_borrowing_it(self):
+        """#40, correction 2: one inode for the cache's object and the result."""
+        from biomolexplorer.artifact_manager import checkpoint_stores
+        self.execute()
+        store = self.store_of_project()
+        row = self.published()[0]
+        path = Path(row['storage_path'])
+        content = path.read_bytes()
+        # Undo this one result's adoption, and let the run's calculation cache
+        # hold its bytes, as a DOCK6 site checkpoint does.
+        store.object_path(row['content_sha256']).unlink()
+        path.unlink()
+        path.write_bytes(content)
+        path.chmod(0o644)
+        cache = self.store.project_dir(self.project_id) / '.biomolexplorer/cache'
+        checkpoint = ContentStore(cache / 'calculations')
+        kept = cache / 'input'
+        kept.mkdir(parents=True)
+        (kept / path.name).write_bytes(content)
+        held = checkpoint.put(kept / path.name)
+        self.assertNotEqual(path.stat().st_ino, checkpoint.object_path(held).stat().st_ino)
+        manager = ArtifactManager(self.store, self.project_id, donors=checkpoint_stores(cache))
+        self.assertEqual(manager.register(row['occurrence_id']), held)
+        inode = checkpoint.object_path(held).stat().st_ino
+        self.assertEqual(path.stat().st_ino, inode)
+        self.assertEqual(store.object_path(held).stat().st_ino, inode)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o444)
+        self.assertTrue(store.verify(held))
+        self.assertTrue(checkpoint.verify(held))
+
 
 if __name__ == '__main__':
     unittest.main()
