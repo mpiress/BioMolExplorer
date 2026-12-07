@@ -1,0 +1,173 @@
+{
+  "command": "scripts/validate_docking.py --prepare-inputs --dock6-mode denovo",
+  "engines": "DOCK6 e AutoDock Vina reais, receptor 1ABE e etanol a partir do SMILES",
+  "generated": "2026-12-07",
+  "passes": {
+    "cold": {
+      "chr_percent": 4.3,
+      "per_namespace": {
+        "dock6": {
+          "reused": 1,
+          "spent_seconds": 5.797,
+          "units": 13
+        },
+        "ligand_preparation": {
+          "reused": 0,
+          "spent_seconds": 4.069,
+          "units": 6
+        },
+        "vina": {
+          "reused": 0,
+          "spent_seconds": 3.364,
+          "units": 4
+        }
+      },
+      "reused": 1,
+      "units": 23,
+      "wall_seconds": 97.07
+    },
+    "warm": {
+      "chr_percent": 100.0,
+      "per_namespace": {
+        "dock6": {
+          "reused": 14,
+          "spent_seconds": 0,
+          "units": 14
+        },
+        "ligand_preparation": {
+          "reused": 6,
+          "spent_seconds": 0,
+          "units": 6
+        },
+        "vina": {
+          "reused": 4,
+          "spent_seconds": 0,
+          "units": 4
+        }
+      },
+      "reused": 24,
+      "units": 24,
+      "wall_seconds": 8.08
+    }
+  },
+  "processing_identities_moved": 0,
+  "s_comp": 12.0,
+  "scores": {
+    "consensus_dock6_to_vina": [
+      {
+        "consensus": 1.0,
+        "consensus_model": "target-balanced-ecr-v1",
+        "dock6": 1.0,
+        "molecule_chembl_id": "REF",
+        "normalized_score": 1.0,
+        "vina": 1.0
+      },
+      {
+        "consensus": 4.5399929762484854e-05,
+        "consensus_model": "target-balanced-ecr-v1",
+        "dock6": 4.5399929762484854e-05,
+        "molecule_chembl_id": "ETHANOL",
+        "normalized_score": 4.5399929762484854e-05,
+        "vina": 4.5399929762484854e-05
+      }
+    ],
+    "consensus_independent": [
+      {
+        "consensus": 1.0,
+        "consensus_model": "target-balanced-ecr-v1",
+        "dock6": 1.0,
+        "molecule_chembl_id": "REF",
+        "normalized_score": 1.0,
+        "vina": 1.0
+      },
+      {
+        "consensus": 4.5399929762484854e-05,
+        "consensus_model": "target-balanced-ecr-v1",
+        "dock6": 4.5399929762484854e-05,
+        "molecule_chembl_id": "ETHANOL",
+        "normalized_score": 4.5399929762484854e-05,
+        "vina": 4.5399929762484854e-05
+      }
+    ],
+    "consensus_vina_to_dock6": [
+      {
+        "consensus": 1.0,
+        "consensus_model": "target-balanced-ecr-v1",
+        "dock6": 1.0,
+        "molecule_chembl_id": "REF",
+        "normalized_score": 1.0,
+        "vina": 1.0
+      },
+      {
+        "consensus": 4.5399929762484854e-05,
+        "consensus_model": "target-balanced-ecr-v1",
+        "dock6": 4.5399929762484854e-05,
+        "molecule_chembl_id": "ETHANOL",
+        "normalized_score": 4.5399929762484854e-05,
+        "vina": 4.5399929762484854e-05
+      }
+    ],
+    "dock6_independent": [
+      {
+        "molecule_chembl_id": "ETHANOL",
+        "receptor_id": "1ABE_A",
+        "score": -15.754805
+      },
+      {
+        "molecule_chembl_id": "REF",
+        "receptor_id": "1ABE_A",
+        "score": -39.239243
+      }
+    ],
+    "dock6_to_vina": [
+      {
+        "molecule_chembl_id": "ETHANOL",
+        "receptor_id": "1ABE_A",
+        "score": -2.683
+      },
+      {
+        "molecule_chembl_id": "REF",
+        "receptor_id": "1ABE_A",
+        "score": -6.374
+      }
+    ],
+    "no_intersection": {
+      "rows": 0,
+      "skipped_reason": "O consenso não foi executado: Vina e DOCK6 não avaliaram compostos em comum para o mesmo receptor. Selecione resultados com códigos de molécula e receptores correspondentes."
+    },
+    "preparation": {
+      "compounds": [
+        "REF",
+        "ETHANOL"
+      ],
+      "engines": "both",
+      "receptor_reused": true
+    },
+    "vina_independent": [
+      {
+        "molecule_chembl_id": "ETHANOL",
+        "receptor_id": "1ABE_A",
+        "score": -2.682
+      },
+      {
+        "molecule_chembl_id": "REF",
+        "receptor_id": "1ABE_A",
+        "score": -6.388
+      }
+    ],
+    "vina_to_dock6": [
+      {
+        "molecule_chembl_id": "ETHANOL",
+        "receptor_id": "1ABE_A",
+        "score": -12.665702
+      },
+      {
+        "molecule_chembl_id": "REF",
+        "receptor_id": "1ABE_A",
+        "score": -33.669125
+      }
+    ]
+  },
+  "scores_identical_between_passes": true,
+  "shared_cache": "BIOMOL_PREPARATION_CACHE comum às duas passagens, diretório de saída novo em cada uma"
+}
