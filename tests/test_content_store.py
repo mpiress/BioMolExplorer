@@ -130,6 +130,71 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.store.stored(),set())
         self.assertEqual(path.stat().st_mode&0o777,mode)
 
+    def test_adoption_borrows_the_inode_a_checkpoint_store_already_holds(self):
+        """#40, correction 2: the engine's cache stops being a second copy."""
+        cache=ContentStore(self.root/'cache'/'calculations')
+        checkpoint=self._source('cache-input/binding_site.nrg',COMPOUNDS)
+        held=cache.put(checkpoint)
+        published=self._source('run/Dock6/gridbox/binding_site.nrg',COMPOUNDS)
+        self.assertNotEqual(published.stat().st_ino,cache.object_path(held).stat().st_ino)
+        digest=self.store.adopt(published,donors=[cache])
+        self.assertEqual(digest,held)
+        # One inode, three names: the cache's object, the published result and
+        # the project's object.
+        inode=cache.object_path(held).stat().st_ino
+        self.assertEqual(published.stat().st_ino,inode)
+        self.assertEqual(self.store.object_path(digest).stat().st_ino,inode)
+        self.assertEqual(published.stat().st_nlink,3)
+        self.assertEqual(published.read_text(),COMPOUNDS)
+        self.assertEqual(published.stat().st_mode&0o777,OBJECT_MODE)
+        self.assertTrue(self.store.verify(digest))
+        self.assertTrue(cache.verify(held))
+
+    def test_a_borrowed_result_keeps_its_bytes_when_the_cache_is_discarded(self):
+        """A cache root is removable: dropping its name must not lose a result."""
+        cache=ContentStore(self.root/'cache'/'calculations')
+        held=cache.put(self._source('cache-input/grid.nrg',COMPOUNDS))
+        published=self._source('run/grid.nrg',COMPOUNDS)
+        digest=self.store.adopt(published,donors=[cache])
+        import shutil
+        shutil.rmtree(self.root/'cache')
+        self.assertEqual(published.read_text(),COMPOUNDS)
+        self.assertTrue(self.store.verify(digest))
+        self.assertEqual(digest,held)
+
+    def test_a_donor_is_refused_when_it_does_not_hold_or_does_not_verify(self):
+        empty=ContentStore(self.root/'cache'/'empty')
+        published=self._source('run/a.csv',COMPOUNDS)
+        # A donor with nothing to offer leaves the normal path untouched.
+        digest=self.store.adopt(published,donors=[empty,None])
+        self.assertEqual(published.stat().st_ino,self.store.object_path(digest).stat().st_ino)
+        self.assertEqual(published.stat().st_nlink,2)
+        # A donor whose object drifted from its own identity is not borrowed.
+        cache=ContentStore(self.root/'cache'/'calculations')
+        held=cache.put(self._source('cache-input/b.csv',COMPOUNDS+'CHEMBL3,CCCC\n'))
+        tampered=cache.object_path(held)
+        os.chmod(tampered,0o644);tampered.write_text(COMPOUNDS+'CHEMBL4,CCCCC\n')
+        second=self._source('run/b.csv',COMPOUNDS+'CHEMBL3,CCCC\n')
+        self.assertEqual(self.store.adopt(second,donors=[cache]),held)
+        self.assertNotEqual(second.stat().st_ino,tampered.stat().st_ino)
+        self.assertEqual(second.read_text(),COMPOUNDS+'CHEMBL3,CCCC\n')
+
+    def test_a_donor_on_another_device_is_not_borrowed(self):
+        cache=ContentStore(self.root/'cache'/'calculations')
+        cache.put(self._source('cache-input/c.csv',COMPOUNDS))
+        published=self._source('run/c.csv',COMPOUNDS)
+        real=os.stat
+        def elsewhere(path,*args,**kwargs):
+            info=real(path,*args,**kwargs)
+            if 'calculations' in str(path):
+                return os.stat_result((info.st_mode,info.st_ino,info.st_dev+1)+tuple(info)[3:])
+            return info
+        with patch('biomolexplorer.content_store.os.stat',side_effect=elsewhere):
+            digest=self.store.adopt(published,donors=[cache])
+        # Management without deduplication, never an error.
+        self.assertEqual(published.stat().st_ino,self.store.object_path(digest).stat().st_ino)
+        self.assertNotEqual(published.stat().st_ino,cache.object_path(digest).stat().st_ino)
+
     def test_an_adopted_artifact_survives_an_atomic_replacement(self):
         """All five consumers that write over a published artifact replace it."""
         path=self._source('run/compounds.csv',COMPOUNDS)

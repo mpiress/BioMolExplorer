@@ -557,7 +557,11 @@ published nor reused. Because a published result is one of its object's names,
 deleting results sweeps the objects no row references any more: curating a
 complex, pruning on save and Clear All free the bytes they removed.
 `storage.copy_out` is the way out of the store: copying an object out returns a
-file its owner can write. The bytes reach the store before any row references them,
+file its owner can write. When nothing in the project's store holds the content
+and the run's checkpoint cache does, adoption **borrows that inode** instead of
+making a second copy of it: the published result, the cache's object and the
+project's object become one inode with three names, and a donor that is absent,
+unverifiable or on another device is simply ignored (#40). The bytes reach the store before any row references them,
 so an interruption can leave inert bytes, never a dangling reference; the
 decisions are in [ADR-003](adr/0003-content-addressable-storage.md) and
 [ADR-008](adr/0008-transactional-publication.md). Publication automatically indexes

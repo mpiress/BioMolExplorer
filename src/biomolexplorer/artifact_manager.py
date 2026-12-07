@@ -27,12 +27,33 @@ from .stage_cache import file_digest
 STORE_FOLDER=('.biomolexplorer','store')
 
 
+def checkpoint_stores(cache_dir,preparation_cache=None):
+    """The checkpoint stores a result's bytes may already be in (#40).
+
+    Resolved exactly as the job that wrote the result resolves them in
+    ``jobs.py``: the calculation cache sits beside the ligand preparation, and
+    the receptor store is the cache directory's own.  They are read here only
+    to borrow an inode at publication, never written; a root that does not
+    exist is simply not offered.
+    """
+    from .content_store import ContentStore
+    if cache_dir is None:return []
+    cache_dir=Path(cache_dir)
+    preparation=Path(preparation_cache) if preparation_cache else cache_dir/'ligand-preparation'
+    roots=(preparation.parent/'calculations',cache_dir/'store')
+    return [ContentStore(root) for root in roots if (root/'objects').is_dir()]
+
+
 class ArtifactManager:
     """Artifact services for one project."""
 
-    def __init__(self,workspace,project_id):
+    def __init__(self,workspace,project_id,*,donors=None):
         self.workspace=workspace
         self.project_id=project_id
+        # Stores whose inode adoption may borrow instead of making a second
+        # copy of the same bytes.  Empty unless a caller that knows where the
+        # run's caches are -- the pipeline -- says so.
+        self.donors=list(donors or ())
 
     @property
     def project_root(self):
@@ -89,7 +110,7 @@ class ArtifactManager:
             # ADR-013: the published path becomes a second name of its own
             # object, which costs no bytes, instead of being copied into the
             # store.  Across devices adopt falls back to the copying put.
-            store.adopt(path,digest=digest,validate=check)
+            store.adopt(path,digest=digest,validate=check,donors=self.donors)
             self._record(catalog,digest,path,store)
             return digest
 

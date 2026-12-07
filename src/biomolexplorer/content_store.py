@@ -140,7 +140,7 @@ class ContentStore:
         sync_directory(target.parent)
         return digest
 
-    def adopt(self,source,*,digest=None,validate=None,fingerprint=None):
+    def adopt(self,source,*,digest=None,validate=None,fingerprint=None,donors=()):
         """Make ``source`` one of the names of its own content object (ADR-013).
 
         Adoption costs no bytes: the object and the path the caller already has
@@ -161,6 +161,10 @@ class ContentStore:
         A store on another device cannot be linked into.  There the bytes are
         copied by :meth:`put` and ``source`` is left exactly as it is, so the
         caller gets management without deduplication rather than an error.
+
+        ``donors`` are other stores whose inode may be borrowed when nothing
+        here holds the content yet, which is how a result the engine's
+        checkpoint cache already keeps stops being a second copy of it (#40).
         """
         source=Path(source)
         if not source.is_file() or not source.stat().st_size:
@@ -172,6 +176,11 @@ class ContentStore:
             return self._relink(source,target,digest)
         if validate:validate(source)
         target.parent.mkdir(parents=True,exist_ok=True)
+        # Borrowing comes after the contract and before the object is made, so
+        # a refused result is never rewritten and the object this store creates
+        # is the borrowed inode rather than a second copy of it.
+        for donor in donors or ():
+            if self._borrow(source,donor,digest):break
         permissions=source.stat().st_mode & 0o7777
         temporary=target.parent/('.adopting-'+uuid4().hex)
         try:
@@ -231,6 +240,50 @@ class ContentStore:
         from .storage import sync_directory
         sync_directory(source.parent)
         return digest
+
+    def _borrow(self,source,donor,digest):
+        """Replace ``source`` by a link to another store's object, if it has one.
+
+        A result an engine's checkpoint cache already holds was, until #40's
+        second correction, a second copy of those bytes: on a real DOCK6
+        validation, **22 of 22** contents of the checkpoint store were also in
+        the exported tree, in two inodes, 33,826,911 B of them, 28,572,688 B in
+        one grid.  Borrowing the inode here makes the published result, the
+        cache's object and this store's object one inode with three names.
+
+        It happens at publication and nowhere earlier, which is the whole
+        lesson of the attempt #40 reverted.  A link made when the checkpoint is
+        restored dies with the engine's runtime directory; a link made when the
+        engine exports would freeze files nobody has decided are results -- the
+        measured effect of that attempt was a published grid turned read-only
+        for no gain.  At publication the file is a result, and ADR-013 makes it
+        read-only anyway.
+
+        Refusing is always safe: the caller goes on to make its own object.
+        A divergence is the one thing not refused silently, because the
+        caller's file is about to be replaced.
+        """
+        if donor is None or Path(donor.root)==Path(self.root):return False
+        held=donor.object_path(digest)
+        try:
+            if not held.is_file() or held.stat().st_dev!=source.stat().st_dev:return False
+        except OSError:
+            return False
+        if not donor.verify(digest):return False
+        if file_digest(source)!=digest:
+            raise ValueError('O conteúdo a adotar divergiu da identidade informada: '+str(source))
+        temporary=source.parent/('.adopting-'+uuid4().hex)
+        try:
+            try:
+                os.link(held,temporary)
+            except OSError:
+                return False
+            temporary.replace(source)
+        finally:
+            temporary.unlink(missing_ok=True)
+        from .storage import sync_directory
+        sync_directory(source.parent)
+        return True
 
     def _trusted(self,target,digest,fingerprint):
         if not target.is_file():return False
