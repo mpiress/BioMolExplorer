@@ -18,6 +18,13 @@ write to it; they require ``--yes``:
   ``history_snapshots``, and never deletes anything: each snapshot is replaced by
   an equivalent whose digest was checked, or left as it was.  It needs the digest
   of the dry run of that same class, so what is applied is what was reviewed.
+* ``plan-adoption`` is the dry run of the result adoption of a project, and
+  ``adopt-results`` applies it (ADR-013, #59): the published results of an
+  earlier release become second names of their own content objects.  Nothing is
+  copied, nothing is deleted, and a result whose bytes diverge from the recorded
+  identity is refused and left as it is.  It needs the digest the dry run
+  printed.  ``plan-adoption`` opens the workspace and so requires ``--yes`` like
+  ``plan``, but it writes nothing of its own.
 
 Examples::
 
@@ -25,6 +32,8 @@ Examples::
     python scripts/catalog_maintenance.py index --project <id> --yes
     python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots
     python scripts/catalog_maintenance.py compact-history --project <id> --digest <digest> --yes
+    python scripts/catalog_maintenance.py plan-adoption --project <id> --yes
+    python scripts/catalog_maintenance.py adopt-results --project <id> --digest <digest> --yes
 """
 import argparse
 import json
@@ -66,6 +75,17 @@ def writing(arguments):
     if arguments.command=='rebuild':
         from biomolexplorer.recovery import rebuild_catalog
         return rebuild_catalog(store,arguments.project,progress=progress if arguments.verbose else None)
+    if arguments.command in ('plan-adoption','adopt-results'):
+        from biomolexplorer import store_adoption
+        if arguments.command=='plan-adoption':
+            result=store_adoption.plan(store,arguments.project)
+            result.pop('_listing',None)
+            return result
+        if not arguments.digest:
+            raise SystemExit('Informe com --digest o digest da simulação da adoção:\n'
+                             '  plan-adoption --project <id> --yes')
+        return store_adoption.apply(store,arguments.project,arguments.digest,
+                                    progress=progress if arguments.verbose else None)
     from biomolexplorer.lifecycle import CLASSES,apply_project,plan_project
     if arguments.command=='compact-history':
         if not arguments.digest:
@@ -84,15 +104,17 @@ def writing(arguments):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('command',choices=('assess','index','rebuild','plan','compact-history'))
+    parser.add_argument('command',choices=('assess','index','rebuild','plan','compact-history',
+                                          'plan-adoption','adopt-results'))
     parser.add_argument('--data-dir',type=Path,default=DEFAULT)
     parser.add_argument('--project')
     parser.add_argument('--content',action='store_true',help='assess: hash every file (reads every byte)')
     parser.add_argument('--history',action='store_true',help='assess: read every history snapshot')
-    parser.add_argument('--adopt',action='store_true',help='index: copy verified content into the store')
+    parser.add_argument('--adopt',action='store_true',
+                        help='index: adopt verified content into the store, by link (ADR-013)')
     parser.add_argument('--all-classes',action='store_true',help='plan: include the opt-in classes')
     parser.add_argument('--classes',help='plan: only these cleanup classes, comma separated')
-    parser.add_argument('--digest',help='compact-history: the digest the dry run of the same class printed')
+    parser.add_argument('--digest',help='compact-history, adopt-results: the digest the dry run printed')
     parser.add_argument('--yes',action='store_true',help='confirm a command that writes to the workspace')
     parser.add_argument('--output',type=Path)
     parser.add_argument('--verbose',action='store_true')

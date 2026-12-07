@@ -123,6 +123,18 @@ becomes reclaimable — under the same `input_views` class — once no view link
 it. A cleanup that removes a view and then its object therefore reports the
 bytes in the second step, not the first.
 
+The same holds for a published result, which since this version is one of its
+object's names: deleting the published name frees nothing by itself. What you
+ask to be removed -- curating a complex, pruning on save, Clear All -- takes the
+objects with it and reports how many went.
+
+The dry run's **protected set** answers a different question: not what deleting
+one name would free, but how much your project holds. There each file is counted
+once however many names it has, and `shared` reports the part the store also
+keeps under its own address -- paid once for both names together. The size of a
+deleted project, in the purge dry run, follows the same rule, because the whole
+folder goes at once.
+
 The four default classes are derived data or leftovers. The other four are
 included only if you select them, and the most valuable of those is usually
 `history_snapshots`: in the PHASE-07 measurement, the large project's 463
@@ -164,6 +176,26 @@ If the project changes between the two steps, the digest does not match and the
 application is refused. Each application leaves a row in `lifecycle_actions` and
 an audit file in `.history/cleanup/`. With `--verbose` the command reports each
 snapshot as it rewrites it.
+
+**Bringing results already on disk under management** is the other migration
+with a command of its own, for anyone with results published by a release before
+this one. It copies nothing and deletes nothing: each result becomes a name of
+its own object, which costs no bytes, and where the same content was stored twice
+the duplicate is freed. A result whose bytes no longer match the recorded
+identity is **refused and left as it is**. Two steps, and the second needs the
+digest of the first:
+
+```bash
+python scripts/catalog_maintenance.py plan-adoption --project <id> --yes
+python scripts/catalog_maintenance.py adopt-results --project <id> --digest <digest> --yes
+```
+
+The dry run reports how many occurrences it examined, how many files they cover,
+how many bytes come under management and how many the deduplication frees. Each
+application leaves a row in `lifecycle_actions` and an audit in
+`.history/adoption/`. An interruption needs no undoing: a result not yet adopted
+is still read from its published path with its digest checked there, and running
+the command again finishes the migration.
 
 Before either of them, the integrity assessment is worth running, and it only
 reads:

@@ -125,6 +125,18 @@ existe, e o objeto fica reclamável — pela mesma classe `input_views` — quan
 nenhuma visão o referencia. Uma limpeza que remove a visão e depois o objeto
 informa os bytes no segundo passo, não no primeiro.
 
+O mesmo vale para um resultado publicado, que desde esta versão é um nome do seu
+objeto no armazenamento: apagar o nome publicado não libera nada por si. O que
+você pede para remover — a curadoria de um complexo, a poda ao salvar o pipeline
+e o Clear All — leva os objetos junto e informa quantos saíram.
+
+Já o **conjunto protegido** da simulação responde a outra pergunta: não quanto
+apagar um nome liberaria, e sim quanto o seu projeto ocupa. Ali cada arquivo é
+contado uma vez, por mais nomes que ele tenha, e `shared` informa a parte que o
+armazenamento também guarda sob o seu próprio endereço — paga uma vez para os
+dois nomes juntos. O tamanho de um projeto excluído, na simulação da purga,
+segue a mesma regra, porque a pasta inteira sai de uma vez.
+
 As quatro classes padrão são derivadas ou restos. As outras quatro só entram se
 você as escolher, e a mais valiosa delas costuma ser `history_snapshots`: na
 medição da PHASE-07, os 463 snapshots do projeto grande ocupavam 211,7 GB e
@@ -166,6 +178,26 @@ Se o projeto mudar entre um passo e o outro, o digest não confere e a aplicaç�
 é recusada. Cada aplicação deixa uma linha em `lifecycle_actions` e um arquivo
 de auditoria em `.history/cleanup/`. Com `--verbose`, o comando informa cada
 snapshot à medida que o reescreve.
+
+**Trazer para o armazenamento os resultados que já estão em disco** é a outra
+migração com comando próprio, para quem tem resultados publicados por uma versão
+anterior a esta. Ela não copia e não apaga: cada resultado passa a ser um nome do
+seu próprio objeto, o que não custa bytes, e onde o mesmo conteúdo estava
+guardado duas vezes a duplicata é liberada. Um resultado cujos bytes não
+correspondem mais à identidade registrada é **recusado e deixado como está**.
+São dois passos, e o segundo exige o digest do primeiro:
+
+```bash
+python scripts/catalog_maintenance.py plan-adoption --project <id> --yes
+python scripts/catalog_maintenance.py adopt-results --project <id> --digest <digest> --yes
+```
+
+A simulação informa quantas ocorrências examinou, quantos arquivos cobrem,
+quantos bytes entram na gestão e quantos a deduplicação libera. Cada aplicação
+deixa uma linha em `lifecycle_actions` e uma auditoria em `.history/adoption/`.
+Uma interrupção não precisa ser desfeita: um resultado ainda não adotado
+continua sendo lido do seu caminho publicado, com o digest conferido lá, e
+repetir o comando termina a migração.
 
 Antes de qualquer um deles, vale rodar a avaliação de integridade, que só lê:
 
