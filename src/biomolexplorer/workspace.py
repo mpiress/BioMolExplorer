@@ -476,6 +476,11 @@ class WorkspaceStore:
             raise
         finish(moved)
         if journal:journal.finish()
+        if moved:
+            # The pruned results were links to their objects (ADR-013): the
+            # bytes only go when the objects go with them.
+            from .clear_results import _sweep
+            _sweep(self,project_id)
         return self.project(token, project_id)
 
     def execution_order(self,token,project_id):

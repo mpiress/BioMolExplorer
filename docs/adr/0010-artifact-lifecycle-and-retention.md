@@ -180,3 +180,15 @@ antes desta fase não têm escopo e são lidos como `results`.
   `lifecycle.apply` foi dividida em `apply` (com a checagem de dono, para a
   aplicação) e `apply_project` (sem ela, para manutenção local), espelhando o
   par `plan`/`plan_project` que já existia.
+- **Emenda de 06/12/2026 (#59):** com a [ADR-013](0013-published-result-management.md),
+  um resultado publicado é um nome do seu objeto, então apagar o nome publicado
+  não libera byte nenhum. As três ações em que o usuário **pede** a remoção —
+  a curadoria de um complexo com falha, a poda de resultados invalidados ao
+  salvar o pipeline e o Clear All — passam a descartar também os objetos que
+  nenhuma linha do catálogo referencia mais, e relatam quantos saíram. Isso não
+  abre exceção ao princípio acima: o que continua sem rodar sozinho é a
+  manutenção das classes desta ADR, que remove o que **ninguém** pediu para
+  remover. Aqui a varredura é a segunda metade de uma remoção pedida, pelo mesmo
+  critério de referência que a classe `orphaned_objects` usa, no momento em que
+  os nomes desaparecem em vez de ficar para depois. Uma varredura que falha é
+  registrada e não desfaz a remoção já efetivada.

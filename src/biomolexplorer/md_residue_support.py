@@ -8,6 +8,7 @@ import shutil
 
 from .stage_cache import file_digest
 from .storage import write_json,write_text
+from .storage import copy_out
 
 DATA=Path(__file__).with_name('resources')/'amber_support/ffptm_ff03'
 POLICIES=('auto_curated','native_ff94','ff03_ffptm')
@@ -122,7 +123,7 @@ def install(directory,report,root):
         for name in ('cmd/leaprc.ff03','lib/all_amino03.lib','parm/frcmod.ff03'):
             if not (root/'parameters/leap'/name).is_file():raise ValueError('DOCK6 ff03 library is unavailable: '+name)
         manifest=bundle()
-        for name in report['bundle_files']:shutil.copy2(manifest['file_sources'][name],directory/name)
+        for name in report['bundle_files']:copy_out(manifest['file_sources'][name],directory/name)
         commands=[]
         for code in sorted(set(report['modified_residues'].values())):
             commands.extend(['loadAmberPrep '+code+'.prepin','loadAmberParams '+code+'.frcmod'])

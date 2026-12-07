@@ -128,7 +128,12 @@ class IntegrityAndRecoveryTests(WorkspaceCase):
         self.assertTrue(published)
         target=published[0]
         # Same size, different bytes: only a content check sees it.
-        original=target.read_bytes();target.write_bytes(bytes(b^1 for b in original[:1])+original[1:])
+        original=target.read_bytes()
+        # An adopted result is read-only (ADR-013); a change from outside
+        # BioMolExplorer unlocks it first, and writing in place reaches the
+        # object as well, because they are one inode.
+        os.chmod(target,0o644)
+        target.write_bytes(bytes(b^1 for b in original[:1])+original[1:])
         self.assertNotIn('hash_mismatch',self.integrity()['counts'])
         self.assertIn('hash_mismatch',self.integrity(content=True)['counts'])
         target.write_bytes(original)

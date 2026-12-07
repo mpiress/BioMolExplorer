@@ -8,6 +8,7 @@ from pathlib import Path
 from .docking_data import read_compounds, convert_structure
 from .redocking_config import DEFAULTS, validate_preparation_settings
 from .visualizations import molecule_sdf
+from .storage import copy_out
 
 LEDGER='ligand_preparation'
 
@@ -128,7 +129,7 @@ def _prepare_one(original,dataset,destination,options,ph,engines,formats,cache,o
                 # Export both selected formats from this one conformation; no second minimization.
                 for format in dict.fromkeys((*formats,'mol2')):
                     output=destination/(code+'.lig.'+format)
-                    if format=='mol2':shutil.copy2(prepared,output)
+                    if format=='mol2':copy_out(prepared,output)
                     else:convert_structure(prepared,output)
                     from .ligand_cache import validate_prepared_ligand
                     validate_prepared_ligand(output,format)

@@ -10,6 +10,7 @@ import tempfile
 
 from .stage_cache import file_digest
 from .storage import write_json
+from .storage import copy_out
 
 
 def validate_prepared_ligand(path, format):
@@ -234,7 +235,7 @@ class LigandCache:
             return False
         for fmt, source in sources.items():
             output = Path(destination) / (row['molecule_chembl_id'] + '.lig.' + fmt)
-            shutil.copy2(source, output)
+            copy_out(source, output)
             row['prepared_' + fmt] = str(output.resolve())
         if manifest.get('preparation_metadata'):row['preparation_metadata']=manifest['preparation_metadata']
         return True
@@ -250,7 +251,7 @@ class LigandCache:
             with tempfile.NamedTemporaryFile(dir=entry, delete=False) as stream:
                 temporary = Path(stream.name)
             try:
-                shutil.copy2(source, temporary)
+                copy_out(source, temporary)
                 hashes[fmt] = file_digest(temporary)
                 temporary.replace(entry / ('ligand.' + fmt))
             finally:

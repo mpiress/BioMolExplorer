@@ -76,9 +76,16 @@ def remove_failure(service,token,pid,rid,sid,key):
             from .project_state import INPUT_OBJECTS
             from .content_store import ContentStore
             objects=ContentStore(cache/INPUT_OBJECTS)
+            # A published result is a link to an object of the project's store
+            # since ADR-013, so the same rule applies to it: the bytes the
+            # owner asked to remove must not survive in the store under their
+            # own name.  Both stores are swept by the same count, after the
+            # names above are gone.
+            from .artifact_manager import STORE_FOLDER
+            published=ContentStore(store.project_dir(pid).joinpath(*STORE_FOLDER))
             for content in digests:
-                object_path=objects.object_path(content)
-                if object_path.is_file() and object_path.stat().st_nlink==1:discard(object_path)
+                for object_path in (objects.object_path(content),published.object_path(content)):
+                    if object_path.is_file() and object_path.stat().st_nlink==1:discard(object_path)
             identity=(code,simulation['ligand'],simulation['residue'],simulation['chain'])
             def same_row(r):return tuple(r.get(k,'') for k in ('PDB_CODE','LIGAND','RESNUM','CHAIN'))==identity
             rewrite(metadata,same_row)

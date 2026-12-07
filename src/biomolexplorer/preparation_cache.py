@@ -13,6 +13,7 @@ from uuid import uuid4
 
 from .stage_cache import file_digest
 from .redocking_config import DEFAULTS
+from .storage import copy_out
 
 LEDGER='receptor_preparation'
 # ``receptor_key`` notes the components of each key it computes, and the
@@ -140,7 +141,7 @@ def materialize_receptor(prepared,receptor,destination,suffixes=('.dockprep.mol2
         source=Path(prepared)/(receptor+suffix)
         target=destination/(receptor+suffix)
         if store is None:
-            shutil.copy2(source,target);continue
+            copy_out(source,target);continue
         digest=store.put(source)
         store.materialize(digest,target,'shared',verify=False)
     return destination
@@ -184,10 +185,12 @@ def _restore(base,key,prepared,prefix):
             if file_digest(entry/('receptor'+suffix))!=digest:return False
         for suffix in manifest['files']:
             target=prepared/(prefix+suffix)
-            shutil.copy2(entry/('receptor'+suffix),target)
-            # An entry file is a hard link to a read-only store object, and
-            # ``copy2`` carries that mode.  What a job receives belongs to the
-            # job: the scientific wrappers rewrite their prepared files.
+            copy_out(entry/('receptor'+suffix),target)
+            # An entry file is a hard link to a read-only store object, so the
+            # copy would come out read-only without this.  ``copy_out`` already
+            # adds the owner's write permission; the mode is narrowed further
+            # because what a job receives belongs to the job, and the
+            # scientific wrappers rewrite their prepared files.
             os.chmod(target,0o600)
         return True
     except (OSError,ValueError,KeyError):return False
@@ -214,7 +217,7 @@ def publish(key,prepared,prefix,descriptor=None):
             # anything that writes in place is refused instead of corrupting
             # what another pair is reading.  Without a store the copy stays.
             if store is None:
-                shutil.copy2(source,work/('receptor'+suffix));files[suffix]=file_digest(source)
+                copy_out(source,work/('receptor'+suffix));files[suffix]=file_digest(source)
                 continue
             digest=store.put(source)
             store.materialize(digest,work/('receptor'+suffix),'shared',verify=False)
