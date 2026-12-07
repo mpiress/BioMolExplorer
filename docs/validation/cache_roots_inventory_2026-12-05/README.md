@@ -66,7 +66,7 @@ Evidência: [workspace.json](workspace.json) (projeto real, somente leitura),
 
 | Raiz | Onde | O que guarda | Dono |
 | --- | --- | --- | --- |
-| `project_store` | `<projeto>/.biomolexplorer/store` | conteúdo publicado, endereçado por SHA-256 (PHASE-02) | `artifact_manager` |
+| `project_store` | `<projeto>/.biomolexplorer/store` | todo resultado publicado, adotado por link: o caminho publicado e o objeto são dois nomes de um inode (ADR-013, #59) | `artifact_manager` |
 | `result_index` | `<projeto>/.biomolexplorer/cache/result-index` | índices de tabela, refeitos quando necessários | `result_catalog` |
 | `view_cache` | `<projeto>/.biomolexplorer/cache/views` | visões renderizadas, chaveadas pelo conteúdo da fonte (PHASE-06) | `view_cache` |
 | `input_views` | `<projeto>/.input-cache` | visões de entrada materializadas e seleções de grafo | `pipeline` |
@@ -97,8 +97,9 @@ projeto não executou nada desde a migração. Os três projetos excluídos não
 nem a pasta `.biomolexplorer`.
 
 Uma exceção a essa explicação, verificada em 06/12 e registrada na emenda do
-fim deste documento: o `project_store` **não nasce com uma execução nova**. Isso
-é decisão do ADR-003, não ausência de execuções.
+fim deste documento: o `project_store` **não nascia com uma execução nova**.
+Isso era decisão do ADR-003, não ausência de execuções — e deixou de valer em
+07/12/2026 com a #59, como diz a última emenda.
 
 Isso muda o enunciado da issue. A redundância a tratar é **estrutural** —
 caminhos de código e layouts que guardam a mesma coisa duas vezes —, não um
@@ -257,8 +258,10 @@ contagem de raízes, que decide o que remover.
 
 **Raízes que não duplicam nada** (4): `view_cache` e `result_index` guardam
 conteúdo derivado que não existe em nenhum outro lugar; `project_store` é o
-endereçamento por conteúdo em si; `ligand_preparation` mediu 1 conteúdo em comum
-com um store, de 0 B. Remover qualquer uma delas custaria recomputação sem
+endereçamento por conteúdo em si — e desde a #59 não duplica nada por
+construção, não por estar vazio, porque cada objeto é um nome do resultado
+publicado (ver a emenda de 07/12/2026); `ligand_preparation` mediu 1 conteúdo em
+comum com um store, de 0 B. Remover qualquer uma delas custaria recomputação sem
 devolver bytes.
 
 **Raízes que duplicam conteúdo já endereçado** (3), em ordem de bytes:
@@ -580,3 +583,47 @@ carrega o custo de chave crua que o próprio relatório da PHASE-08 já havia
 registrado para esses mesmos arquivos.
 
 Evidência: [checkpoint_store_attempt.json](checkpoint_store_attempt.json).
+
+## Emenda de 07/12/2026: a decisão aberta foi tomada, e a raiz existe
+
+A seção acima termina dizendo que o `project_store` nunca é populado por uma
+execução normal, que isso é decisão registrada do ADR-003 e que *o destino do
+adiamento veio e passou — a decisão está aberta e sem dono*. Ela tem dono desde
+04/12/2026, na [ADR-013](../../adr/0013-published-result-management.md), e está
+implementada desde a [#59](https://github.com/mpiress/BioMolExplorer/issues/59).
+O que este documento mediu segue verdadeiro para a data em que foi medido; o que
+deixa de valer é a frase no presente.
+
+A rota escolhida é a que o ADR-003 condicionava: **por link**, não por cópia. A
+condição que ele exigia — provar que todo consumidor é somente-leitura — foi
+verificada consumidor por consumidor, e os 26 `copy2` e quatro `copytree` cuja
+origem pode ser um resultado adotado passaram por `storage.copy_out`, que
+devolve um arquivo gravável. A medida está na
+[validação da publicação](../published_result_adoption_2026-12-06/README.md),
+com uma redocagem real completa.
+
+O que muda neste inventário:
+
+| Afirmação deste documento | Como fica |
+| --- | --- |
+| `project_store` não nasce com uma execução nova | nasce: toda execução bem-sucedida adota o que publicou |
+| A raiz "não duplica nada" | continua, mas por construção e não por estar vazia |
+| Escritores: `result_transactions`, `artifact_manager` | mais `pipeline` e `store_adoption` |
+| `content_objects` com `storage_ref`: 0 de 34.762 | uma execução nova preenche; os resultados já em disco, pela migração |
+
+Medido com a entrada corrigida, sobre o projeto de 2,0 GB de uma cópia do
+workspace real depois da migração dos seus resultados:
+
+| Medida | Valor |
+| --- | ---: |
+| `project_store` presente | **sim** |
+| Objetos | 128 |
+| Objetos que o catálogo conhece | **128 de 128** |
+| Bytes da raiz | 627.992.012 |
+| `bytes_shared_outside` | **627.992.012** |
+
+`bytes_shared_outside` igual ao total é a afirmação inteira: cada byte da raiz
+tem um nome fora dela. Ela não guarda uma cópia de nada — é o segundo nome do
+resultado publicado.
+
+Evidência: [a migração sobre uma cópia](../result_adoption_migration_2026-12-07/README.md).

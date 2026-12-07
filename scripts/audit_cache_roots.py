@@ -32,12 +32,14 @@ DEFAULT=Path.home()/'.local/share/biomolexplorer'
 ROOTS=(
     {'key':'project_store','owner':'artifact_manager','store':True,
      'path':('<project>','.biomolexplorer','store'),
-     'holds':('what ArtifactManager registers explicitly, which today is legacy indexing: a '
-              'normal run does not create this root, because ADR-003 commits that published '
-              'results stay in the run folders and defers the decision to bring them under '
-              'management. Measured on a fresh run (#40): 0 objects, no directory'),
-     'writers':('result_transactions','artifact_manager'),
-     'readers':('artifact_manager','query_service','result_files','lifecycle','integrity','recovery')},
+     'holds':('every result a successful run publishes, adopted by link: the published path '
+              'and the object here are two names of one read-only inode, so the root costs no '
+              'bytes of its own (ADR-013, #59). A normal run creates it; results of a release '
+              'before #59 are brought in by store_adoption. ADR-003 had deferred this decision '
+              'and #40 measured the deferral: 0 objects, no directory'),
+     'writers':('result_transactions','artifact_manager','pipeline','store_adoption'),
+     'readers':('artifact_manager','query_service','result_files','lifecycle','integrity','recovery',
+                'project_archive','redocking_curation','clear_results')},
     {'key':'result_index','owner':'result_catalog','store':False,
      'path':('<project>','.biomolexplorer','cache','result-index'),
      'holds':'derived table indexes, rebuilt on demand',

@@ -1,0 +1,405 @@
+{
+  "adr": "ADR-013",
+  "copy": {
+    "database_bytes": 9158377472,
+    "database_seconds": 7.4,
+    "leaking_examples": [],
+    "paths_still_pointing_at_the_original": 0,
+    "projects": {
+      "44701cb596e04a4ea017b806e7f44994": {
+        "contents": 136,
+        "copied_bytes": 2027322873,
+        "copied_files": 6049,
+        "copy_seconds": 0.7,
+        "folder": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5",
+        "instances": 471,
+        "mode": "whole"
+      },
+      "5187a2bd1e2943e0ad59715ffc0407ee": {
+        "contents": 137,
+        "copied_bytes": 199276569,
+        "copied_files": 3394,
+        "copy_seconds": 0.2,
+        "folder": "<home>/.local/share/biomolexplorer/projects/5b53ff40bf9c466eac16655c6aea5c57",
+        "instances": 144,
+        "mode": "whole"
+      },
+      "947c3e18ceb34ceabcae4961e70914e4": {
+        "contents": 34271,
+        "copied_bytes": 854651239,
+        "copied_files": 20000,
+        "copy_seconds": 3.1,
+        "folder": "<home>/Downloads/Alzheimer",
+        "instances": 405919,
+        "mode": "sampled"
+      },
+      "ba933e6af6dc48ecabc566977d4a9e90": {
+        "contents": 250,
+        "copied_bytes": 386006347,
+        "copied_files": 5727,
+        "copy_seconds": 0.3,
+        "folder": "<home>/.local/share/biomolexplorer/projects/ba933e6af6dc48ecabc566977d4a9e90",
+        "instances": 2408,
+        "mode": "whole"
+      },
+      "f55932e91c5340f8852d6471d17f48f4": {
+        "folder": "<home>/Downloads/BioMol",
+        "skipped": "folder absent"
+      }
+    }
+  },
+  "issue": 59,
+  "measured": "2026-12-07",
+  "migration": {
+    "opening_the_copy_seconds": 0.0,
+    "projects": {
+      "44701cb596e04a4ea017b806e7f44994": {
+        "after": {
+          "bytes": 2012317225,
+          "files": 6178,
+          "inodes": 5715
+        },
+        "apply_seconds": 5.9,
+        "before": {
+          "bytes": 2027322873,
+          "files": 6049,
+          "inodes": 6049
+        },
+        "folder": "<scratch>/migration/projects/44701cb596e04a4ea017b806e7f44994",
+        "plan": {
+          "active_runs": false,
+          "adoptable": 471,
+          "bytes_managed": 743308758,
+          "bytes_reclaimed": 15213798,
+          "digest": "d5f3f621cbc996d0bab2e78d5f5a655674b70aec9f3b205db69ce2463e543697",
+          "duplicates": 335,
+          "files": 471,
+          "managed": 0,
+          "missing": 0,
+          "occurrences": 471,
+          "other_device": 0,
+          "project_id": "44701cb596e04a4ea017b806e7f44994"
+        },
+        "plan_seconds": 0.1,
+        "protected": {
+          "after": {
+            "bytes": 743338325,
+            "files": 487,
+            "inodes": 152,
+            "shared": 627992012
+          },
+          "before": {
+            "bytes": 758552123,
+            "files": 487,
+            "inodes": 487,
+            "shared": 0
+          }
+        },
+        "refused": 8,
+        "refused_examples": [
+          [
+            "0124296529c41fc2169f5ee2dfeeb899dc1bfd9d6339514cf242311853d46c0e",
+            "A tabela não declara as colunas do seu tipo (molecule_chembl_id, canonical_smiles): 001_similarity_Tanimoto_morgan_compounds.csv"
+          ],
+          [
+            "56893dcc3d1e42e55d0338ba337ca7409491ff3b17f1614bd356d7369bf70f9c",
+            "A tabela não declara as colunas do seu tipo (molecule_chembl_id, canonical_smiles): 001_similarity_Tanimoto_selected_fingerprints.biomol-view.json"
+          ],
+          [
+            "9fa78d2a0acbf77b45ab475a25457f4ce8b26b18835aa42184b219b7901d336e",
+            "A tabela não declara as colunas do seu tipo (molecule_chembl_id, canonical_smiles): 001_similarity_Tanimoto_selected_fingerprints.csv"
+          ]
+        ],
+        "storage_ref_filled": 19957,
+        "summary": {
+          "action_id": "4ae46beb889345c4b6e86efdb6b405b7",
+          "adopted": 463,
+          "audit": "<scratch>/migration/projects/44701cb596e04a4ea017b806e7f44994/.history/adoption/4ae46beb889345c4b6e86efdb6b405b7.json",
+          "bytes_managed": 627992012,
+          "bytes_reclaimed": 15213798,
+          "project_id": "44701cb596e04a4ea017b806e7f44994"
+        },
+        "usage": {
+          "logical_references": 471,
+          "registered": {
+            "bytes": 1415750200,
+            "objects": 19957
+          },
+          "store": {
+            "bytes": 627992012,
+            "objects": 128
+          }
+        },
+        "verified": {
+          "digest_verified": 463,
+          "not_adopted": 8,
+          "one_inode": 463,
+          "read_only": 463,
+          "resolved": 463,
+          "wrong": []
+        }
+      },
+      "5187a2bd1e2943e0ad59715ffc0407ee": {
+        "after": {
+          "bytes": 199124512,
+          "files": 3520,
+          "inodes": 3388
+        },
+        "apply_seconds": 1.4,
+        "before": {
+          "bytes": 199276569,
+          "files": 3394,
+          "inodes": 3394
+        },
+        "folder": "<scratch>/migration/projects/5187a2bd1e2943e0ad59715ffc0407ee",
+        "plan": {
+          "active_runs": false,
+          "adoptable": 144,
+          "bytes_managed": 52257878,
+          "bytes_reclaimed": 222502,
+          "digest": "0fea9d7f5b4e7d520a63a2da7f26ec5b51779f7ce8a5a47f782203fbab5b5457",
+          "duplicates": 7,
+          "files": 144,
+          "managed": 0,
+          "missing": 0,
+          "occurrences": 144,
+          "other_device": 0,
+          "project_id": "5187a2bd1e2943e0ad59715ffc0407ee"
+        },
+        "plan_seconds": 0.0,
+        "protected": {
+          "after": {
+            "bytes": 52263976,
+            "files": 155,
+            "inodes": 148,
+            "shared": 49964137
+          },
+          "before": {
+            "bytes": 52486478,
+            "files": 155,
+            "inodes": 155,
+            "shared": 0
+          }
+        },
+        "refused": 12,
+        "refused_examples": [
+          [
+            "029fae5061731be44ba3d5e57b4ed2224187e7c797e3af60f61f868947d0e9c9",
+            "'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte"
+          ],
+          [
+            "0c2c1328130c236fd4557a26a397e80a471a503c1c9f646428c0c2780fbeaaf2",
+            "'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte"
+          ],
+          [
+            "32433b02525a19811be76267cccf820557f85a9deaec2e58be7bcef7211c0fef",
+            "A tabela não declara as colunas do seu tipo (molecule_chembl_id, canonical_smiles): 001_similarity_Tanimoto_morgan_CHEMBL220_FULL.csv"
+          ]
+        ],
+        "storage_ref_filled": 20012,
+        "summary": {
+          "action_id": "0a2c090af5ac4511b4d0a76ed05c39b1",
+          "adopted": 132,
+          "audit": "<scratch>/migration/projects/5187a2bd1e2943e0ad59715ffc0407ee/.history/adoption/0a2c090af5ac4511b4d0a76ed05c39b1.json",
+          "bytes_managed": 49964137,
+          "bytes_reclaimed": 222502,
+          "project_id": "5187a2bd1e2943e0ad59715ffc0407ee"
+        },
+        "usage": {
+          "logical_references": 144,
+          "registered": {
+            "bytes": 1465328196,
+            "objects": 20012
+          },
+          "store": {
+            "bytes": 49964137,
+            "objects": 125
+          }
+        },
+        "verified": {
+          "digest_verified": 132,
+          "not_adopted": 12,
+          "one_inode": 132,
+          "read_only": 132,
+          "resolved": 132,
+          "wrong": []
+        }
+      },
+      "947c3e18ceb34ceabcae4961e70914e4": {
+        "after": {
+          "bytes": 863946971,
+          "files": 39830,
+          "inodes": 20001
+        },
+        "apply_seconds": 201.2,
+        "before": {
+          "bytes": 854651239,
+          "files": 20000,
+          "inodes": 20000
+        },
+        "folder": "<scratch>/migration/projects/947c3e18ceb34ceabcae4961e70914e4",
+        "plan": {
+          "active_runs": false,
+          "adoptable": 20000,
+          "bytes_managed": 854651239,
+          "bytes_reclaimed": 0,
+          "digest": "ec0f6db855cd642632fe2c038cfe1a773c712bcd72bc1defac5eb5801b2c02f4",
+          "duplicates": 0,
+          "files": 20000,
+          "managed": 0,
+          "missing": 97479,
+          "occurrences": 117479,
+          "other_device": 0,
+          "project_id": "947c3e18ceb34ceabcae4961e70914e4"
+        },
+        "plan_seconds": 7.0,
+        "protected": {
+          "after": {
+            "bytes": 854651239,
+            "files": 20000,
+            "inodes": 20000,
+            "shared": 787758188
+          },
+          "before": {
+            "bytes": 854651239,
+            "files": 20000,
+            "inodes": 20000,
+            "shared": 0
+          }
+        },
+        "refused": 171,
+        "refused_examples": [
+          [
+            "00fbd0e35f69f5fdeb2fa28c7037731e28bccae2d5af30f65c1937ef5a5a499d",
+            "'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte"
+          ],
+          [
+            "039884af9f297196197f65fdfad3005ffc2a0e42abc33d8ac1c1a4352c3d980c",
+            "'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte"
+          ],
+          [
+            "040f2ed6eba0d4e2aa6b26ee69dcba042e12b8ac64698c9bff464d73e070db68",
+            "O arquivo não contém registros atômicos: pdb_codes.csv"
+          ]
+        ],
+        "storage_ref_filled": 19829,
+        "summary": {
+          "action_id": "33ce3d3261a8442fb93e1e4876f74c6c",
+          "adopted": 19829,
+          "audit": "<scratch>/migration/projects/947c3e18ceb34ceabcae4961e70914e4/.history/adoption/33ce3d3261a8442fb93e1e4876f74c6c.json",
+          "bytes_managed": 787758188,
+          "bytes_reclaimed": 0,
+          "project_id": "947c3e18ceb34ceabcae4961e70914e4"
+        },
+        "usage": {
+          "logical_references": 400781,
+          "registered": {
+            "bytes": 787758188,
+            "objects": 19829
+          },
+          "store": {
+            "bytes": 787758188,
+            "objects": 19829
+          }
+        },
+        "verified": {
+          "digest_verified": 19829,
+          "not_adopted": 97650,
+          "one_inode": 19829,
+          "read_only": 19829,
+          "resolved": 19829,
+          "wrong": []
+        }
+      },
+      "ba933e6af6dc48ecabc566977d4a9e90": {
+        "after": {
+          "bytes": 383527474,
+          "files": 5960,
+          "inodes": 5682
+        },
+        "apply_seconds": 3.5,
+        "before": {
+          "bytes": 386006347,
+          "files": 5727,
+          "inodes": 5727
+        },
+        "folder": "<scratch>/migration/projects/ba933e6af6dc48ecabc566977d4a9e90",
+        "plan": {
+          "active_runs": false,
+          "adoptable": 1234,
+          "bytes_managed": 82721567,
+          "bytes_reclaimed": 8359292,
+          "digest": "54b2524cabc0ef167ebced162042e5999dc59d7577e80b9b326616dc5b0e4fc0",
+          "duplicates": 64,
+          "files": 314,
+          "managed": 0,
+          "missing": 0,
+          "occurrences": 1234,
+          "other_device": 0,
+          "project_id": "ba933e6af6dc48ecabc566977d4a9e90"
+        },
+        "plan_seconds": 0.1,
+        "protected": {
+          "after": {
+            "bytes": 88097719,
+            "files": 340,
+            "inodes": 294,
+            "shared": 78771666
+          },
+          "before": {
+            "bytes": 91115521,
+            "files": 340,
+            "inodes": 340,
+            "shared": 0
+          }
+        },
+        "refused": 40,
+        "refused_examples": [
+          [
+            "0ab8a7e1decbac6f0148947a166c657adf3f144a5a24a77257243fb1870fab56",
+            "'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte"
+          ],
+          [
+            "0c66790cc60d10fdc6eb7cb7294e24b2b9ef28cb6d633f7c279e43d2a7b1727d",
+            "'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte"
+          ],
+          [
+            "0ea87ebde598f34b17f48b1901ab930aae752df862663935bb9d6e00b6b1707d",
+            "'utf-8' codec can't decode byte 0x89 in position 0: invalid start byte"
+          ]
+        ],
+        "storage_ref_filled": 20151,
+        "summary": {
+          "action_id": "5fe458c4359d48d89717ce436ff8f371",
+          "adopted": 1194,
+          "audit": "<scratch>/migration/projects/ba933e6af6dc48ecabc566977d4a9e90/.history/adoption/5fe458c4359d48d89717ce436ff8f371.json",
+          "bytes_managed": 78771666,
+          "bytes_reclaimed": 3017802,
+          "project_id": "ba933e6af6dc48ecabc566977d4a9e90"
+        },
+        "usage": {
+          "logical_references": 2181,
+          "registered": {
+            "bytes": 1541782651,
+            "objects": 20151
+          },
+          "store": {
+            "bytes": 78771666,
+            "objects": 232
+          }
+        },
+        "verified": {
+          "digest_verified": 1194,
+          "not_adopted": 40,
+          "one_inode": 1194,
+          "read_only": 1194,
+          "resolved": 1194,
+          "wrong": []
+        }
+      }
+    },
+    "workspace_in_use_unchanged": true
+  },
+  "note": "Medido sobre uma cópia do workspace real; o workspace em uso foi aberto somente em modo leitura e nunca construído como WorkspaceStore.",
+  "schema": 1
+}

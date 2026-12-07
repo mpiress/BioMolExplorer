@@ -602,11 +602,19 @@ registrou; o planejador nunca adota automaticamente um resultado `none`, mas ele
 continua visível e pode ser escolhido explicitamente
 ([ADR-012](adr/0012-metadata-authority-and-provenance.md)).
 `legacy_index.index_project` indexa no lugar um projeto de versão anterior e guarda
-os hashes observados separados dos publicados. `integrity.assess` informa falhas sem
+os hashes observados separados dos publicados. `store_adoption` traz para a
+gestão os resultados que já estão em disco, pelas mesmas duas chamadas da
+limpeza: a simulação só lê e devolve o digest da lista, a aplicação recusa um
+digest vencido, adota em lotes confirmados e grava a auditoria; um resultado
+cujos bytes divergem da identidade registrada é recusado e deixado como está. `integrity.assess` informa falhas sem
 repará-las, e `lifecycle` recupera dados derivados e restos só depois de uma
 simulação confirmada pelo seu digest, sem tocar em envios, em nada que uma execução
 referencie nem no conteúdo do histórico
-([ADR-010](adr/0010-artifact-lifecycle-and-retention.md)).
+([ADR-010](adr/0010-artifact-lifecycle-and-retention.md)). Os bytes são
+relatados por duas regras distintas, porque um resultado publicado tem dois
+nomes: uma classe recuperável informa o que apagar **aquele** nome libera, zero
+quando o inode tem outro; o conjunto protegido e a pasta de um projeto excluído,
+onde todos os nomes saem juntos, contam cada inode uma vez.
 `scripts/catalog_maintenance.py` executa a avaliação somente leitura.
 
 

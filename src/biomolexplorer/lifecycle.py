@@ -68,6 +68,13 @@ def _entry(path):
     is the one that frees them.  An input view is a hard link to an object of
     the store inside ``.input-cache`` (#40), so reporting its size would promise
     bytes the deletion does not return.
+
+    This is the rule for a class that removes **one** name, which is every
+    cleanup class.  It is the wrong rule for counting what a set of files holds
+    -- the protected set, or a whole project folder about to be purged -- where
+    all the names go together: there the bytes are real and :func:`_held` counts
+    each inode once.  Since ADR-013 every published result has two names, so the
+    difference is no longer an edge case but the normal shape of a project.
     """
     try:
         info=os.lstat(path)
@@ -75,6 +82,32 @@ def _entry(path):
         return None
     if not stat.S_ISREG(info.st_mode):return None
     return (0 if info.st_nlink>1 else info.st_size),info.st_mtime_ns
+
+
+def _held(paths):
+    """Files, bytes and inodes of a set of names, counting each inode once.
+
+    What a set of files holds, as opposed to what deleting one of its names
+    frees.  A published result and its object in the store are two names of one
+    inode since ADR-013 (#59): charging both would double the project's bytes,
+    and charging neither -- which is what :func:`_entry` does, correctly, for a
+    single deletion -- would report a project full of results as holding none.
+    ``shared`` is the part whose inode has a name outside this set, so its bytes
+    survive the set's removal; it is zero for a project folder, which contains
+    both names, and it is how much of the protected set the store also holds.
+    """
+    files=0;seen={}
+    for path in paths:
+        try:
+            info=os.lstat(path)
+        except OSError:
+            continue
+        if not stat.S_ISREG(info.st_mode):continue
+        files+=1
+        key=(info.st_dev,info.st_ino);found=seen.get(key)
+        seen[key]=(info.st_size,info.st_nlink,(found[2]+1) if found else 1)
+    return dict(files=files,bytes=sum(size for size,_,_ in seen.values()),inodes=len(seen),
+                shared=sum(size for size,links,names in seen.values() if links>names))
 
 
 def _walk(base):
@@ -346,14 +379,16 @@ def plan_project(store,project_id,classes=None):
 
 
 def _protected_summary(references):
-    totals={}
-    for label,paths in (('uploads',references.assets|references.originals),('referenced',references.paths)):
-        size=0;count=0
-        for path in paths:
-            entry=_entry(path)
-            if entry:size+=entry[0];count+=1
-        totals[label]=dict(files=count,bytes=size)
-    return totals
+    """What the project keeps, counted as bytes it holds rather than frees.
+
+    Nothing here is ever deleted, so the question is how much a project's
+    authoritative content occupies -- and since ADR-013 each published result
+    shares its inode with its object in the store.  ``shared`` names that part:
+    bytes the store also holds under its own address, paid once for both names
+    together.
+    """
+    return {label:_held(paths) for label,paths in
+            (('uploads',references.assets|references.originals),('referenced',references.paths))}
 
 
 def apply(store,token,project_id,digest,classes=None,progress=None):
@@ -497,13 +532,15 @@ def deleted_projects(store,token,*,retention_days=RETENTION_DAYS,now=None):
         rows=[dict(row) for row in db.execute('SELECT id,name,updated FROM projects WHERE deleted=1 AND owner=?',(user['id'],))]
         for row in rows:
             folder=store.project_dir(row['id'],db)
-            size=0;count=0
-            for path in _walk(folder):
-                entry=_entry(path)
-                if entry:size+=entry[0];count+=1
+            # The whole folder goes, published results and the store inside it
+            # together, so each inode is counted once (ADR-013): the per-name
+            # rule of ``_entry`` would report an adopted project as holding no
+            # bytes at all and promise nothing for a purge that frees them.
+            held=_held(_walk(folder))
             age=(now-row['updated'])/86400
             items.append(dict(project_id=row['id'],name=row['name'],folder=str(folder),exists=folder.is_dir(),
-                              files=count,bytes=size,deleted_days=round(age,1),eligible=age>=retention_days))
+                              files=held['files'],bytes=held['bytes'],inodes=held['inodes'],
+                              deleted_days=round(age,1),eligible=age>=retention_days))
     items.sort(key=lambda item:item['project_id'])
     digest=hashlib.sha256(json.dumps([[item['project_id'],item['files'],item['bytes'],item['eligible']] for item in items]).encode()).hexdigest()
     return dict(projects=items,digest=digest,retention_days=retention_days,

@@ -585,11 +585,20 @@ provenance level (`full`, `partial`, `none`) derived from what its run recorded;
 the planner never adopts a `none` result automatically, but it stays visible and
 can be chosen explicitly ([ADR-012](adr/0012-metadata-authority-and-provenance.md)).
 `legacy_index.index_project` indexes a project of an earlier release in place and
-stores observed digests apart from published ones. `integrity.assess` reports
+stores observed digests apart from published ones. `store_adoption` brings results
+already on disk under management through the same two calls as the cleanup: the dry
+run only reads and returns the digest of its list, the application refuses a stale
+digest, adopts in committed batches and writes the audit; a result whose bytes
+diverge from the recorded identity is refused and left as it is.
+`integrity.assess` reports
 faults without repairing them, and `lifecycle` reclaims derived data and leftovers
 only after a dry run confirmed by its digest, never touching uploads, anything a run
 refers to or history content
-([ADR-010](adr/0010-artifact-lifecycle-and-retention.md)).
+([ADR-010](adr/0010-artifact-lifecycle-and-retention.md)). Bytes are reported by
+two distinct rules, because a published result has two names: a reclaimable class
+states what deleting **that** name frees, zero when the inode has another; the
+protected set and the folder of a deleted project, where every name goes together,
+count each inode once.
 `scripts/catalog_maintenance.py` runs the assessment read-only.
 
 
