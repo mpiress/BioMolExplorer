@@ -257,13 +257,13 @@
           "seconds": 0.1
         },
         "history_snapshots": {
-          "bytes": 0,
-          "files": 0,
+          "bytes": 34397680,
+          "files": 78,
           "seconds": 0.1
         },
         "input_views": {
-          "bytes": 0,
-          "files": 0,
+          "bytes": 324298,
+          "files": 2,
           "seconds": 0.1
         },
         "interrupted_leftovers": {
@@ -272,8 +272,8 @@
           "seconds": 0.1
         },
         "materialized_inputs": {
-          "bytes": 0,
-          "files": 0,
+          "bytes": 810745,
+          "files": 5,
           "seconds": 0.1
         },
         "orphaned_history": {
@@ -287,10 +287,58 @@
           "seconds": 0.2
         },
         "unreferenced_run_files": {
-          "bytes": 0,
-          "files": 0,
+          "bytes": 55311064,
+          "files": 2708,
           "seconds": 0.1
         }
+      },
+      "correction": {
+        "classes_as_first_published": {
+          "derived_views": {
+            "bytes": 0,
+            "files": 0,
+            "seconds": 0.1
+          },
+          "history_snapshots": {
+            "bytes": 0,
+            "files": 0,
+            "seconds": 0.1
+          },
+          "input_views": {
+            "bytes": 0,
+            "files": 0,
+            "seconds": 0.1
+          },
+          "interrupted_leftovers": {
+            "bytes": 0,
+            "files": 0,
+            "seconds": 0.1
+          },
+          "materialized_inputs": {
+            "bytes": 0,
+            "files": 0,
+            "seconds": 0.1
+          },
+          "orphaned_history": {
+            "bytes": 0,
+            "files": 0,
+            "seconds": 0.1
+          },
+          "orphaned_objects": {
+            "bytes": 0,
+            "files": 0,
+            "seconds": 0.2
+          },
+          "unreferenced_run_files": {
+            "bytes": 0,
+            "files": 0,
+            "seconds": 0.1
+          }
+        },
+        "note": "protected is left as first measured: its referenced paths are absolute and resolved against the real files even with the wrong root, so only its total changes, to the value above. The per-file breakdown under the correct root was not captured, and is no longer reproducible: #43 applied the eight classes to this project on the same day, freeing 90,328,229 B of the 90,843,787 B listed here.",
+        "protected_referenced_bytes_under_the_correct_root": 91115521,
+        "remeasured": "2026-12-07, same workspace state, with the location row injected into the copy so it resolves where the real workspace resolves it",
+        "what_was_wrong": "This project has no project_locations row, so in a copy of the database store.project_dir falls back to <copy>/projects/<id>, which holds no files: every class was measured against an empty folder and reported 0. The census of before/after used the real folder and was always right, which is why the error was not visible in this file alone."
       },
       "deleted": true,
       "exists": true,
@@ -310,7 +358,7 @@
           "shared": 0
         }
       },
-      "total_bytes": 0
+      "total_bytes": 90843787
     },
     "f55932e91c5340f8852d6471d17f48f4": {
       "deleted": true,

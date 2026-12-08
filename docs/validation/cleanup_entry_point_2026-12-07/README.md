@@ -130,6 +130,33 @@ seis somam menos de 9 minutos.
 Evidência: [cleanup_plan_real_workspace.json](cleanup_plan_real_workspace.json)
 (sem os digests do censo, que nomeiam cada caminho absoluto do dono).
 
+### Correção de 07/12/2026: um projeto medido contra a pasta errada
+
+A primeira versão deste arquivo informava **zero em todas as classes** para o
+projeto excluído `ba933e6a`. Estava errado, e a causa vale mais que o número:
+esse projeto **não tem linha em `project_locations`**, então numa cópia do banco
+`store.project_dir` cai no padrão `<cópia>/projects/<id>`, que não guarda
+arquivo nenhum. Todas as classes foram medidas contra uma pasta vazia.
+
+O censo de antes e depois usava a pasta real e estava certo, o que é justamente
+o que escondeu o erro: o arquivo informava 5.727 arquivos e 386.006.347 B na
+pasta e zero para recuperar, uma combinação que devia ter chamado atenção.
+
+Remedido no mesmo estado do workspace, com a linha de localização injetada na
+cópia: **90.843.787 B**, sendo `history_snapshots` 34.397.680 em 78 snapshots,
+`unreferenced_run_files` 55.311.064 em 2.708 arquivos, `materialized_inputs`
+810.745 em 5 e `input_views` 324.298 em 2.
+
+Os números do projeto vivo — os 198,1 GB e a tabela acima — **não são
+afetados**: aquele projeto tem linha de localização e foi resolvido onde
+realmente está. O `protected` do `ba933e6a` também não muda de natureza, porque
+os caminhos referenciados são absolutos e resolvem contra os arquivos reais
+mesmo com a raiz errada; só o total vai a 91.115.521 B.
+
+A lição de método, para a próxima medição em cópia: **um projeto sem linha em
+`project_locations` precisa da linha injetada**, ou a simulação mede o vazio.
+
+
 ## A duplicação que a medição encontrou de passagem
 
 Os caches de PubChem dos projetos excluídos não estão numa raiz compartilhada:
