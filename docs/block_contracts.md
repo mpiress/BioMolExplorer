@@ -196,6 +196,15 @@ atualize a trava `tests/test_processing_identity.py`. A entrada auditada
 carrega o motivo e o escopo de cada identidade movida; é ela que separa "o
 método é o mesmo" de "ninguém conferiu".
 
+Duas regras do mapa, que a #42 descobriu violadas e que os testes agora exigem.
+`compatible_processing_digest` resolve **exatamente um salto**: se o destino que
+você escolher já for chave de outro alias, todo resultado que gravou o seu
+digest para um salto antes do canônico, e é recalculado — aponte para o canônico,
+não para o elo anterior. E um resultado grava o literal da identidade de quem o
+produziu: é `audited_identity` que reconcilia esse literal com o instalado, e é
+por isso que a entrada auditada precisa existir para cada valor histórico que se
+queira reusar, não só para o mais recente.
+
 Há arquivos cujo digest entra **cru** na chave de um checkpoint, sem alias
 possível: a lista está em `RAW_KEYED`, em `tests/test_processing_identity.py`.
 Editá-los invalida resultados já calculados. Se o bloco novo precisa de algo
