@@ -106,6 +106,17 @@ idempotente, retomável, só lê o JSON autoritativo e deixa as execuções ativ
 para o executor. Não roda na abertura do workspace: uma execução grande custa
 segundos, e isso não pode bloquear a abertura.
 
+**Emenda de 08/12/2026 (#76).** Retomar não bastava. Uma exceção em uma única
+execução propagava e parava o backfill inteiro: quem chamou não recebia nada,
+nem a lista do que já tinha sido construído, nem o identificador da execução que
+falhou — e como o obstáculo é determinístico, repetir o comando voltava a parar
+na mesma execução, então uma execução ilegível bloqueava todas as seguintes para
+sempre. A execução que falha passa a entrar numa lista de recusadas, com o
+motivo, e o backfill termina as demais, como o `rebuild_catalog` já faz com
+`unreadable_runs`. O retorno traz as duas listas. Um erro do banco **não** é
+capturado: engoli-lo por execução relataria um backfill que nada fez como um
+backfill que achou tudo ilegível.
+
 ## Justificativa
 
 A equivalência com os leitores (REQ-API-005) é a exigência mais forte da fase,

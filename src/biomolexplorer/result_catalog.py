@@ -290,7 +290,7 @@ def missing_projections(store):
             ORDER BY r.created''',(VERSION,))]
 
 
-def backfill_projections(store,*,budget=None):
+def backfill_projections(store,*,budget=None,progress=None):
     """Build the read projection of runs that were never opened (F-14).
 
     A projection is otherwise built by the first read of a run, so a run that
@@ -301,14 +301,41 @@ def backfill_projections(store,*,budget=None):
     the projection only if the run's revision did not move meanwhile, and in
     its own transaction.  The authoritative JSON is only read.  Active runs are
     left to the execution, which writes their projection as it advances.
-    ``budget`` bounds how many runs one call builds.
+    ``budget`` bounds how many runs one call builds; a run that is refused does
+    not spend it, because nothing was built.
+
+    One run that cannot be read does not stop the others (#76).  It is recorded
+    with its reason and the backfill goes on, as :func:`recovery.rebuild_catalog`
+    does with ``unreadable_runs``: propagating left the caller with nothing, not
+    even the list of what had already been built, and without the id of the run
+    that failed -- and since the obstacle is deterministic, resuming stopped at
+    the same run forever, so one unreadable run blocked every run after it.
+
+    Returns ``{'pending', 'built', 'refused', 'active'}``, where ``refused``
+    carries one ``{'run_id', 'reason'}`` per run whose projection was not built
+    -- including a run that no longer exists, which ``read_run`` reports by
+    returning nothing and which otherwise appeared in neither list.
     """
     pending=missing_projections(store)
     with store.connect() as db:
         active={row[0] for row in db.execute("SELECT id FROM runs WHERE status IN ('queued','running','awaiting_input')")}
-    built=[]
+    built=[];refused=[];skipped=0
     for run_id in pending:
         if budget is not None and len(built)>=budget:break
-        if run_id in active:continue
-        if read_run(store,run_id) is not None:built.append(run_id)
-    return built
+        if run_id in active:
+            skipped+=1;continue
+        if progress:progress(dict(phase='backfill',run_id=run_id,built=len(built),refused=len(refused),total=len(pending)))
+        try:
+            found=read_run(store,run_id)
+        # The decoding and structural failures of one run, which is what makes
+        # a single run a permanent obstacle.  A database error is not caught:
+        # swallowing it per run would report a backfill that did nothing as a
+        # backfill that found every run unreadable.
+        except (OSError,ValueError,KeyError,TypeError,AttributeError) as error:
+            refused.append(dict(run_id=run_id,reason=f'{type(error).__name__}: {error}'))
+            continue
+        if found is None:
+            # It was pending a moment ago, so it was removed meanwhile.
+            refused.append(dict(run_id=run_id,reason='A execução não existe mais.'))
+        else:built.append(run_id)
+    return dict(pending=len(pending),built=built,refused=refused,active=skipped)

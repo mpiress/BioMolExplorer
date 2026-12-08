@@ -488,16 +488,45 @@ class ProjectionBackfillTests(Fixture):
         with self.store.connect() as db:
             before={row[0]:row[1] for row in db.execute('SELECT id,stages FROM runs')}
         first=backfill_projections(self.store,budget=1)
-        self.assertEqual(len(first),1)
+        self.assertEqual(len(first['built']),1)
         rest=backfill_projections(self.store)
-        self.assertNotIn('active',first+rest)
+        self.assertNotIn('active',first['built']+rest['built'])
+        self.assertEqual(first['active'],0,'A ativa vem depois das frias e o orçamento parou antes dela.')
+        self.assertEqual(rest['active'],1)
         self.assertEqual(missing_projections(self.store),['active'])
-        self.assertEqual(backfill_projections(self.store),[])
+        done=backfill_projections(self.store)
+        self.assertEqual(done['built'],[])
+        self.assertEqual(done['refused'],[])
         with self.store.connect() as db:
             after={row[0]:row[1] for row in db.execute('SELECT id,stages FROM runs')}
             built={row[0] for row in db.execute('SELECT run_id FROM result_read_catalog')}
         self.assertEqual(before,after)
         self.assertTrue({'cold-0','cold-1','cold-2'}<=built)
+
+    def test_one_unreadable_run_is_recorded_and_the_others_are_still_built(self):
+        """#76: the obstacle is deterministic, so aborting blocked every run after it."""
+        for index in range(3):self._run('cold-%d'%index)
+        with self.store.connect() as db:
+            db.execute("UPDATE runs SET stages='{not json' WHERE id='cold-1'")
+        found=backfill_projections(self.store)
+        # 'cold-2' comes after the unreadable one, which is the whole point.
+        self.assertTrue({'cold-0','cold-2'}<=set(found['built']),
+                        'A execução ilegível não pode impedir as seguintes.')
+        self.assertNotIn('cold-1',found['built'])
+        self.assertEqual([item['run_id'] for item in found['refused']],['cold-1'])
+        self.assertRegex(found['refused'][0]['reason'],r'Error|Exception')
+        self.assertEqual(found['pending'],len(found['built'])+len(found['refused']))
+        with self.store.connect() as db:
+            built={row[0] for row in db.execute('SELECT run_id FROM result_read_catalog')}
+            encoded=db.execute("SELECT stages FROM runs WHERE id='cold-1'").fetchone()[0]
+        self.assertTrue({'cold-0','cold-2'}<=built)
+        self.assertNotIn('cold-1',built)
+        # The authority is only read: the unreadable run is left exactly as it is.
+        self.assertEqual(encoded,'{not json')
+        # Repeating it is still useful, and still names the obstacle.
+        again=backfill_projections(self.store)
+        self.assertEqual(again['built'],[])
+        self.assertEqual([item['run_id'] for item in again['refused']],['cold-1'])
 
 
 

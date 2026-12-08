@@ -5721,5 +5721,6 @@
   "Existe um checkpoint desta unidade com outra assinatura; a diferença indica quais componentes.": "Existe um checkpoint desta unidade com outra assinatura; a diferença indica quais componentes.",
   "Existe um checkpoint com esta assinatura, mas o seu conteúdo não confere com o hash registrado.": "Existe um checkpoint com esta assinatura, mas o seu conteúdo não confere com o hash registrado.",
   "A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.": "A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.",
-  "Reaproveitado de um checkpoint verificado.": "Reaproveitado de um checkpoint verificado."
+  "Reaproveitado de um checkpoint verificado.": "Reaproveitado de um checkpoint verificado.",
+  "The run no longer exists.": "A execução não existe mais."
 }

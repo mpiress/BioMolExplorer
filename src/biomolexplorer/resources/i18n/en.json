@@ -3210,5 +3210,6 @@
   "Existe um checkpoint desta unidade com outra assinatura; a diferença indica quais componentes.": "A checkpoint of this unit exists with another signature; the difference names the components.",
   "Existe um checkpoint com esta assinatura, mas o seu conteúdo não confere com o hash registrado.": "A checkpoint with this signature exists, but its content does not match the recorded hash.",
   "A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.": "The signature changed since this block last ran; the difference names the components.",
-  "Reaproveitado de um checkpoint verificado.": "Reused from a verified checkpoint."
+  "Reaproveitado de um checkpoint verificado.": "Reused from a verified checkpoint.",
+  "A execução não existe mais.": "The run no longer exists."
 }

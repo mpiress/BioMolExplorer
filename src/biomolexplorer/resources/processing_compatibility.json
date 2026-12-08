@@ -191,7 +191,11 @@
     "8e6e4e52db0f33d809eb546d64612528e32a4ab57361917b3dea05def953c5af": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
     "951d60b41620038b8a2d9cf8a229740937492b41ab49be7c7cfc68cb38df7e0d": "6ced8a9f43c5bcd7bdd95716746418eb1c13bfa47dd02ba5f65f5b3581757276",
     "e58cccaf2715a8db73772511f3edbfc5a2318b6a7da9daaf568cb3038e2adef6": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e",
-    "b7a06fdd9d844a6f5086f142f45fea0e7d030812b885151c8b785992499f9a8c": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
+    "b7a06fdd9d844a6f5086f142f45fea0e7d030812b885151c8b785992499f9a8c": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2",
+    "d5d90df487f23567312f15a732eea8ebf85f91afd6c6d1c6560da7ab80b07ac4": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+    "53ec64e1f0e745deed156158641b3063202e5a2ae811212c7ba69793fe45110d": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+    "86e4e2f62e80f669df370d134d35f8b7957d0fa0a4b37afad48eb83a14cdf370": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e",
+    "22904b5167c581f3b0310b95b0c644b76c0adf0fccf9ad5f63b3cf50e6d7e482": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
   },
   "operations": [
     "prepare_structures",
@@ -1869,6 +1873,52 @@
         "current": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2",
         "previous": "b7a06fdd9d844a6f5086f142f45fea0e7d030812b885151c8b785992499f9a8c",
         "note": "inverted on purpose: the identity this change itself computes is aliased to the canonical, as every audited change does"
+      }
+    ]
+  },
+  "audit_2026_12_08_issue_76_backfill_refusals": {
+    "reason": "#76: backfill_projections aborted the whole backfill when one run raised. It now records the run with its reason and goes on, as recovery.rebuild_catalog does with unreadable_runs, and returns the built and the refused lists instead of only the built ones. Propagating left the caller with nothing -- not even what had already been built, nor the id of the run that failed -- and since the obstacle is deterministic, resuming stopped at the same run forever, so one unreadable run blocked every run after it. A database error is deliberately not caught, so a real failure of the database still stops the backfill loudly instead of reporting every run as unreadable. Nothing about any computation changes: result_catalog.py is in the import closure of these six operations, which is why they moved -- the same six that this file moved in PHASE-04 to 05 (#42) -- and the backfill only builds the read projection from the authoritative run JSON, which it reads and never writes. No recipe, parameter, engine setting, validation rule or scientific byte is touched.",
+    "checked_by": "mpiress (owner), with Claude Opus 5",
+    "checked_on": "2026-12-08",
+    "commits": {
+      "base": "8d3205e"
+    },
+    "entries": [
+      {
+        "scope": "operation",
+        "operation": "consensus",
+        "current": "d5d90df487f23567312f15a732eea8ebf85f91afd6c6d1c6560da7ab80b07ac4",
+        "previous": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_dock6",
+        "current": "53ec64e1f0e745deed156158641b3063202e5a2ae811212c7ba69793fe45110d",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "docking_vina",
+        "current": "53ec64e1f0e745deed156158641b3063202e5a2ae811212c7ba69793fe45110d",
+        "previous": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      {
+        "scope": "operation",
+        "operation": "dynamics_dock6",
+        "current": "86e4e2f62e80f669df370d134d35f8b7957d0fa0a4b37afad48eb83a14cdf370",
+        "previous": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e"
+      },
+      {
+        "scope": "operation",
+        "operation": "prepare_structures",
+        "current": "22904b5167c581f3b0310b95b0c644b76c0adf0fccf9ad5f63b3cf50e6d7e482",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      {
+        "scope": "operation",
+        "operation": "redocking",
+        "current": "22904b5167c581f3b0310b95b0c644b76c0adf0fccf9ad5f63b3cf50e6d7e482",
+        "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
       }
     ]
   }
