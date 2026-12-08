@@ -1,0 +1,687 @@
+{
+  "commits": {
+    "phase04": "71921da",
+    "phase05": "67edd07",
+    "phase06": "dcf7cad",
+    "phase07": "8ff5675"
+  },
+  "identities": {
+    "admet": {
+      "digest": {
+        "phase04": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+        "phase05": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+        "phase06": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+        "phase07": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752"
+      },
+      "digest_head": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+      "files_in_scope": {
+        "phase04": 33,
+        "phase05": 33,
+        "phase06": 33,
+        "phase07": 33
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "consensus": {
+      "digest": {
+        "phase04": "f051d5a358d049a66a44ae646c5d1750c5e76a4cc55e8bca788235d47fd67de6",
+        "phase05": "0e523f277426cc3e05d5ce7f7b24c80437a0d1633c099180813256ef7793ff72",
+        "phase06": "ca3a19c8959bf597fc1b32df3006e66b31fafe3ce81de49dae8067a7753215f8",
+        "phase07": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
+      },
+      "digest_head": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+      "files_in_scope": {
+        "phase04": 61,
+        "phase05": 61,
+        "phase06": 61,
+        "phase07": 63
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [
+            "src/biomolexplorer/result_catalog.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py",
+            "src/biomolexplorer/result_state.py",
+            "src/biomolexplorer/result_visibility.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [
+            "src/biomolexplorer/provenance.py",
+            "src/biomolexplorer/reuse_decisions.py"
+          ],
+          "left_scope": []
+        }
+      }
+    },
+    "docking_dock6": {
+      "digest": {
+        "phase04": "c056cfae46653b087e506a3c2d64acb308ea8a37d50d6d8845d03acd9ecc80fe",
+        "phase05": "3c84f8de372cae780dfb57385af56c9e4b67ad78bb26786defcd9e7ff981cd3f",
+        "phase06": "86fd89ff6f6a3f2c3be7719c6b62a4a086ac2d9f4bacdf6fc3b348e8e7a708f9",
+        "phase07": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      "digest_head": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+      "files_in_scope": {
+        "phase04": 61,
+        "phase05": 61,
+        "phase06": 61,
+        "phase07": 63
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [
+            "src/biomolexplorer/result_catalog.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py",
+            "src/biomolexplorer/result_state.py",
+            "src/biomolexplorer/result_visibility.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [
+            "src/biomolexplorer/provenance.py",
+            "src/biomolexplorer/reuse_decisions.py"
+          ],
+          "left_scope": []
+        }
+      }
+    },
+    "docking_vina": {
+      "digest": {
+        "phase04": "c056cfae46653b087e506a3c2d64acb308ea8a37d50d6d8845d03acd9ecc80fe",
+        "phase05": "3c84f8de372cae780dfb57385af56c9e4b67ad78bb26786defcd9e7ff981cd3f",
+        "phase06": "86fd89ff6f6a3f2c3be7719c6b62a4a086ac2d9f4bacdf6fc3b348e8e7a708f9",
+        "phase07": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e"
+      },
+      "digest_head": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+      "files_in_scope": {
+        "phase04": 61,
+        "phase05": 61,
+        "phase06": 61,
+        "phase07": 63
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [
+            "src/biomolexplorer/result_catalog.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py",
+            "src/biomolexplorer/result_state.py",
+            "src/biomolexplorer/result_visibility.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [
+            "src/biomolexplorer/provenance.py",
+            "src/biomolexplorer/reuse_decisions.py"
+          ],
+          "left_scope": []
+        }
+      }
+    },
+    "dynamics_dock6": {
+      "digest": {
+        "phase04": "8eb259526f6ae1cd96a9a598727575d573c5ab1214bbd14f9f66def62d6562ee",
+        "phase05": "3b04f71a36a7d7e90a826822e85b48ce3a8e893b141065f67e665068747a2bfe",
+        "phase06": "81241c20f09d7c9fa612fe1ecd98a66b3e4753ccc826c26ed1b81c20b0897ed6",
+        "phase07": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e"
+      },
+      "digest_head": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e",
+      "files_in_scope": {
+        "phase04": 48,
+        "phase05": 48,
+        "phase06": 48,
+        "phase07": 50
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [
+            "src/biomolexplorer/result_catalog.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py",
+            "src/biomolexplorer/result_state.py",
+            "src/biomolexplorer/result_visibility.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [
+            "src/biomolexplorer/provenance.py",
+            "src/biomolexplorer/reuse_decisions.py"
+          ],
+          "left_scope": []
+        }
+      }
+    },
+    "expand_similar_compounds": {
+      "digest": {
+        "phase04": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase05": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase06": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase07": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      "digest_head": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "files_in_scope": {
+        "phase04": 37,
+        "phase05": 37,
+        "phase06": 37,
+        "phase07": 37
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "fingerprints": {
+      "digest": {
+        "phase04": "a85f593cda7d478f4c8ad5def16da6d3acacdcf3e790c9f682918a8c9d56eac1",
+        "phase05": "a85f593cda7d478f4c8ad5def16da6d3acacdcf3e790c9f682918a8c9d56eac1",
+        "phase06": "a85f593cda7d478f4c8ad5def16da6d3acacdcf3e790c9f682918a8c9d56eac1",
+        "phase07": "a85f593cda7d478f4c8ad5def16da6d3acacdcf3e790c9f682918a8c9d56eac1"
+      },
+      "digest_head": "a85f593cda7d478f4c8ad5def16da6d3acacdcf3e790c9f682918a8c9d56eac1",
+      "files_in_scope": {
+        "phase04": 7,
+        "phase05": 7,
+        "phase06": 7,
+        "phase07": 7
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "graphs": {
+      "digest": {
+        "phase04": "31fa4d51da474f860352bdf17775a2e74ef8d799c5441f3288a04c7e9731390e",
+        "phase05": "31fa4d51da474f860352bdf17775a2e74ef8d799c5441f3288a04c7e9731390e",
+        "phase06": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
+        "phase07": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e"
+      },
+      "digest_head": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
+      "files_in_scope": {
+        "phase04": 32,
+        "phase05": 32,
+        "phase06": 32,
+        "phase07": 32
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [
+            "src/caad/graph_results.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "implementation": {
+      "digest": {
+        "phase04": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155",
+        "phase05": "cabeee8d0327ee2ba80ba9f0f7005cd142e14ac12f3d7164ef6448ffecb81155",
+        "phase06": "c882c6c399efa723776daee67dfbf9d5a7894fb4dddad987722f6f4419fe913f",
+        "phase07": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2"
+      },
+      "digest_head": "68f968c7eea4cf22c032fbeb6cb01999ead533000685354544a39f067cc7e1b2",
+      "files_in_scope": {
+        "phase04": 59,
+        "phase05": 59,
+        "phase06": 59,
+        "phase07": 59
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [
+            "src/biomolexplorer/artifacts.py",
+            "src/biomolexplorer/pipeline.py",
+            "src/caad/graph_results.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [
+            "src/biomolexplorer/artifacts.py",
+            "src/biomolexplorer/graph_inputs.py",
+            "src/biomolexplorer/pipeline.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "pose_validation": {
+      "digest": {
+        "phase04": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
+        "phase05": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
+        "phase06": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
+        "phase07": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0"
+      },
+      "digest_head": "83bdad5ef740ea15fbf2b68acecec6f56c07da185b341d0bce32fa352d07e3b0",
+      "files_in_scope": {
+        "phase04": 26,
+        "phase05": 26,
+        "phase06": 26,
+        "phase07": 26
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "prepare_structures": {
+      "digest": {
+        "phase04": "77d159a981b81b010debd1d7e50436c0364e4233dab853859c6fbe0d543344a3",
+        "phase05": "8e00cb64520e6a32d04e980978c6968686002844edb066e7f09fb8c6838bbdb7",
+        "phase06": "eb7f4573b63a328487da9a6126231caa2fe9a92e7b29957ad67ba311ecd6d393",
+        "phase07": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      "digest_head": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+      "files_in_scope": {
+        "phase04": 57,
+        "phase05": 57,
+        "phase06": 57,
+        "phase07": 59
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [
+            "src/biomolexplorer/result_catalog.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py",
+            "src/biomolexplorer/result_state.py",
+            "src/biomolexplorer/result_visibility.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [
+            "src/biomolexplorer/provenance.py",
+            "src/biomolexplorer/reuse_decisions.py"
+          ],
+          "left_scope": []
+        }
+      }
+    },
+    "redocking": {
+      "digest": {
+        "phase04": "77d159a981b81b010debd1d7e50436c0364e4233dab853859c6fbe0d543344a3",
+        "phase05": "8e00cb64520e6a32d04e980978c6968686002844edb066e7f09fb8c6838bbdb7",
+        "phase06": "eb7f4573b63a328487da9a6126231caa2fe9a92e7b29957ad67ba311ecd6d393",
+        "phase07": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
+      },
+      "digest_head": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+      "files_in_scope": {
+        "phase04": 57,
+        "phase05": 57,
+        "phase06": 57,
+        "phase07": 59
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [
+            "src/biomolexplorer/result_catalog.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py",
+            "src/biomolexplorer/result_state.py",
+            "src/biomolexplorer/result_visibility.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [
+            "src/biomolexplorer/published_results.py"
+          ],
+          "digest_moved": true,
+          "entered_scope": [
+            "src/biomolexplorer/provenance.py",
+            "src/biomolexplorer/reuse_decisions.py"
+          ],
+          "left_scope": []
+        }
+      }
+    },
+    "retrieve_compounds": {
+      "digest": {
+        "phase04": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase05": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase06": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase07": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      "digest_head": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "files_in_scope": {
+        "phase04": 37,
+        "phase05": 37,
+        "phase06": 37,
+        "phase07": 37
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "retrieve_pubchem": {
+      "digest": {
+        "phase04": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+        "phase05": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+        "phase06": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+        "phase07": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
+      },
+      "digest_head": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+      "files_in_scope": {
+        "phase04": 26,
+        "phase05": 26,
+        "phase06": 26,
+        "phase07": 26
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "retrieve_structures": {
+      "digest": {
+        "phase04": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase05": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase06": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase07": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      "digest_head": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "files_in_scope": {
+        "phase04": 37,
+        "phase05": 37,
+        "phase06": 37,
+        "phase07": 37
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "retrieve_zinc": {
+      "digest": {
+        "phase04": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase05": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase06": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "phase07": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+      },
+      "digest_head": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "files_in_scope": {
+        "phase04": 37,
+        "phase05": 37,
+        "phase06": 37,
+        "phase07": 37
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    },
+    "similarity": {
+      "digest": {
+        "phase04": "6ced8a9f43c5bcd7bdd95716746418eb1c13bfa47dd02ba5f65f5b3581757276",
+        "phase05": "6ced8a9f43c5bcd7bdd95716746418eb1c13bfa47dd02ba5f65f5b3581757276",
+        "phase06": "6ced8a9f43c5bcd7bdd95716746418eb1c13bfa47dd02ba5f65f5b3581757276",
+        "phase07": "6ced8a9f43c5bcd7bdd95716746418eb1c13bfa47dd02ba5f65f5b3581757276"
+      },
+      "digest_head": "6ced8a9f43c5bcd7bdd95716746418eb1c13bfa47dd02ba5f65f5b3581757276",
+      "files_in_scope": {
+        "phase04": 6,
+        "phase05": 6,
+        "phase06": 6,
+        "phase07": 6
+      },
+      "transitions": {
+        "phase04->phase05": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase05->phase06": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        },
+        "phase06->phase07": {
+          "changed_in_scope": [],
+          "digest_moved": false,
+          "entered_scope": [],
+          "left_scope": []
+        }
+      }
+    }
+  },
+  "method": "um worktree por commit de fase; Path.read_bytes instrumentado durante a chamada real de implementation_digest/operation_digest, de modo que a lista de arquivos e o digest saem da mesma execucao",
+  "scope_rules_unchanged": {
+    "note": "identico nos quatro commits: o movimento vem dos arquivos lidos, nao das regras",
+    "operations.py": "78516c06fd47faf4db8ed73c4fe6a6632740738c",
+    "stage_cache.py": "5b3fb25889b71cd105e82d701c6b214eea57cf7d"
+  }
+}

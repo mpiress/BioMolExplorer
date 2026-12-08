@@ -294,6 +294,33 @@ PHASE-07 values), and `test_processing_identity` now compares the identities
 with a reviewed snapshot, including the files other keys hash directly, with no
 alias.
 
+**Amendment of 2026-12-08 (#42): the alias asserted less than it appeared to.**
+The review of PHASE-04 to 07 found no scientific change — the scope of the eight
+identities that moved reduces to twelve files, and every change in them is a
+query-plan hint, a memoization, a shallow copy where the caller owns the object,
+a deterministic drawing order for a figure, a translation of a legacy selector
+that only acts where resolution already failed, or ADR-012's provenance gate,
+whose refusal means recomputing with the same code. But measuring the alias
+before writing it showed it would have no effect: an alias maps the digest the
+installed code *computes*, while a result stores the literal identity of the
+code that produced it, and that literal was compared raw. A canonical value is
+one value, and cannot coincide with three historical ones. Two things now exist:
+`audited_identity` says in one place when a recorded identity is today's through
+an audited alias, and `stage_configuration`/`_cache_key` accept a
+`processing_version` used **only** to reproduce the key of a result of an
+audited earlier identity — everything else in the key still has to match, and
+without an alias the stage is recomputed. The same measurement found an older
+problem: `compatible_processing_digest` resolves exactly one hop, and 28 alias
+targets were neither a current identity nor a key, ending the chain. Fifteen
+were re-pointed and the 32 keys that pointed at them were carried to the same
+canonical; thirteen remain, either because no audit names the identity they
+belong to, or because one digest was audited as two identities that are distinct
+today — the map is keyed by digest alone, not by `(operation, digest)`. Measured
+on the reference workspace: 433 of the 2,020 recorded identities reach the
+installed one again, with 149,414 files and 5,727,882,150 B verified against
+their recorded hashes and no mismatch; before, the number was zero. See
+`docs/validation/processing_identities_phases_04_07_2026-12-08`.
+
 ## Deviations from the reference specification
 
 | Deviation | Reason |

@@ -195,6 +195,15 @@ mapping the new digest to the previous one, and update the guard
 the scope of every identity it moves; it is what separates "the method is the
 same" from "nobody checked".
 
+Two rules of the map, which #42 found violated and the tests now enforce.
+`compatible_processing_digest` resolves **exactly one hop**: if the target you
+choose is already the key of another alias, every result that recorded your
+digest stops one hop short of the canonical and is recomputed — point at the
+canonical, not at the previous link. And a result stores the literal identity of
+the code that produced it: `audited_identity` is what reconciles that literal
+with the installed one, which is why the audited entry has to exist for every
+historical value meant to stay reusable, not only for the most recent.
+
 Some files have their digest go **raw** into a checkpoint key, with no alias
 possible: the list is `RAW_KEYED`, in `tests/test_processing_identity.py`.
 Editing them invalidates results already computed. If the new block needs
