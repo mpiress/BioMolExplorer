@@ -73,7 +73,12 @@ paginação indexada com releitura/ordenação do CSV. As opções `--database` 
 `result_catalog.backfill_projections(store, budget=N)` constrói a projeção de
 leitura das execuções que nunca foram abertas desde que ela existe, sem alterar
 o JSON autoritativo e ignorando execuções ativas; `missing_projections(store)`
-lista as que faltam.
+lista as que faltam. O retorno é `{'pending', 'built', 'refused', 'active'}`:
+uma execução que não pode ser lida entra em `refused` com o motivo e as demais
+seguem (#76), porque o obstáculo é determinístico e abortar fazia uma única
+execução ilegível bloquear todas as seguintes para sempre. Um erro do banco não
+é capturado, para que uma falha real pare o backfill em voz alta em vez de
+relatar todas as execuções como ilegíveis.
 
 `scripts/prepare_result_indexes.py` prepara antecipadamente o catálogo e até
 oito tabelas de uma execução concluída, usando `--database`, `--project-id` e
