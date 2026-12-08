@@ -299,6 +299,34 @@ PHASE-07), e `test_processing_identity` passa a comparar as identidades com
 um instantâneo revisado, incluindo os arquivos que outras chaves leem
 diretamente, sem alias.
 
+**Emenda de 08/12/2026 (#42): o alias afirmava menos do que parecia.** A
+revisão das PHASE-04 a 07 não encontrou nenhuma mudança científica — o escopo
+das oito identidades movidas se reduz a doze arquivos, e cada mudança neles é
+dica de plano de consulta, memoização, cópia rasa de objeto que quem chama
+possui, ordem de desenho determinística de uma figura, tradução de seletor
+antigo que só atua onde a resolução já falhava, ou o portão de procedência do
+ADR-012, cuja recusa significa recalcular com o mesmo código. Mas medir o alias
+antes de escrevê-lo mostrou que ele não teria efeito: um alias mapeia o digest
+que o código instalado **calcula**, enquanto o resultado grava o literal da
+identidade de quem o produziu, e esse literal era comparado cru. Um canônico é
+um só, e não pode coincidir com três valores históricos. Duas coisas passaram a
+existir: `audited_identity` diz, num lugar só, quando a identidade registrada é
+a de hoje por alias auditado, e `stage_configuration`/`_cache_key` aceitam um
+`processing_version` usado **apenas** para reproduzir a chave de um resultado de
+identidade anterior auditada — todo o resto da chave continua tendo de bater, e
+sem alias a etapa é recalculada. A mesma medição achou um problema mais velho:
+`compatible_processing_digest` resolve exatamente um salto, e 28 destinos de
+alias não eram identidade corrente nem chave, encerrando a cadeia. Quinze foram
+religados e as 32 chaves que apontavam para eles foram levadas ao mesmo
+canônico; treze ficam, por não haver audit que nomeie a identidade a que
+pertencem, ou por um único digest ter sido auditado como duas identidades que
+hoje são distintas — o mapa é indexado só pelo digest, não por
+`(operação, digest)`. Medido no workspace de referência: 433 das 2.020
+identidades gravadas voltam a alcançar a instalada, 149.414 arquivos e
+5.727.882.150 B conferidos contra o hash gravado, zero divergências; antes, o
+número era zero. Ver
+`docs/validation/processing_identities_phases_04_07_2026-12-08`.
+
 ## Desvios da especificação de referência
 
 | Desvio | Razão |

@@ -21,7 +21,7 @@ from .operations import OPERATIONS, validate_operation
 from .templates import validate_templates, materialize_templates
 from .workspace import AccessDenied
 from .diagnostics import get_logger, log_context, event, diagnose_exception
-from .stage_cache import file_digest, artifact_manifest, manifest_matches, implementation_digest, input_manifests, stage_key, path_manifest, operation_digest
+from .stage_cache import file_digest, artifact_manifest, manifest_matches, implementation_digest, input_manifests, stage_key, path_manifest, operation_digest, audited_identity
 from .bindings import sources as input_sources, dependencies as stage_dependencies, asset_references
 from .storage import copy_out
 
@@ -1726,7 +1726,11 @@ class PipelineService:
         from .stage_cache import runtime_signature
         config=batch.get('configuration',{})
         if config.get('operation')!='fingerprints' or not batch.get('input_manifest'):return None
-        if batch.get('processing_version')!=operation_digest('fingerprints') or inputs_changed(batch):return None
+        version=batch.get('processing_version')
+        # Same reconciliation as _cached_stage: an audited alias of an earlier
+        # fingerprint identity is the same algorithm (#42).
+        if version!=operation_digest('fingerprints') and not audited_identity('fingerprints',version):return None
+        if inputs_changed(batch):return None
         actions=[name for name in FINGERPRINTS if unit['parameters'].get(name,True)]
         if len(actions)!=1:return None
         action=actions[0]
@@ -1893,15 +1897,22 @@ class PipelineService:
                 state['manager'] = None
                 state['job_id'] = None
 
-    def _cache_key(self,project_id,user_id,stage,results,software,pipeline=None,describe=None):
-        """The stage key; ``describe``, when given, receives its ADR-004 components."""
+    def _cache_key(self,project_id,user_id,stage,results,software,pipeline=None,describe=None,processing_version=None):
+        """The stage key; ``describe``, when given, receives its ADR-004 components.
+
+        ``processing_version`` is only for reproducing the key of a result that
+        recorded an earlier, audited identity of this operation (#42); it must
+        reach the per-variant keys too, or an individual-mode key would mix the
+        recorded identity with current ones.
+        """
         def keyed(parameters,inputs):
             from .stage_cache import configuration_key,stage_components,stage_configuration
-            config=stage_configuration(stage,parameters,inputs,software)
+            config=stage_configuration(stage,parameters,inputs,software,processing_version=processing_version)
             if describe is not None:describe['components']=stage_components(config)
             return configuration_key(config)
         if stage.get('input_processing') in ('individual','both') and not stage.get('provided_results') and stage['operation'] not in ('import_results','dynamics_dock6'):
-            keys=[self._cache_key(project_id,user_id,variant,results,software,pipeline) for variant,_ in self._variants(project_id,stage,results)]
+            keys=[self._cache_key(project_id,user_id,variant,results,software,pipeline,processing_version=processing_version)
+                  for variant,_ in self._variants(project_id,stage,results)]
             return keyed({'individual_keys':keys},{})
         probe={}
         parameters=stage.get('provided_results') or (stage['parameters'] if stage['operation']=='import_results' else self._resolve(project_id,user_id,stage,results,item=probe,cache_only=True,pipeline=pipeline))
@@ -1988,7 +1999,11 @@ class PipelineService:
                 from .docking_reuse import accounted_preparation_exclusions
                 if not accounted_preparation_exclusions(old,stage['operation'],self.store.project_dir(project_id)):continue
             known_version=old.get('processing_version') or old.get('adopted_processing_version')
-            if known_version and known_version!=operation_digest(stage['operation']):continue
+            # An audited alias makes an earlier identity of this operation the
+            # same science (#42); the result keeps its own literal, so the
+            # alias is read here and the recorded identity reproduces its key.
+            recorded=audited_identity(stage['operation'],known_version)
+            if known_version and known_version!=operation_digest(stage['operation']) and not recorded:continue
             if stage['operation']=='redocking':
                 # An older exact request may lack pairs accumulated by a newer
                 # run. Reconcile per pair instead of returning that stale table.
@@ -2022,6 +2037,13 @@ class PipelineService:
                     if not provenance and old.get('software_version'):
                         provenance=old['software_version']+':'+software.split(':',1)[1]
                     verified=bool(provenance and self._cache_key(project_id,user_id,configuration,prior_results,provenance,pipeline=context)==candidate_key)
+                    if not verified and recorded:
+                        # The key of a result of an audited earlier identity
+                        # baked that identity, so reproducing it needs the
+                        # value the result recorded; everything else in the
+                        # key still has to match (#42).
+                        verified=bool(provenance and self._cache_key(project_id,user_id,configuration,prior_results,provenance,
+                                                                     pipeline=context,processing_version=recorded)==candidate_key)
                     if not verified:
                         from .legacy_cache import compatible
                         verified=compatible(stage['operation'],provenance,configuration.get('parameters',{}),software) and self._legacy_cache_key(project_id,user_id,configuration,prior_results,provenance,pipeline=context)==candidate_key

@@ -166,6 +166,25 @@ def compatible_processing_digest(version):
     return version
 
 
+def audited_identity(operation,recorded):
+    """The earlier identity a result recorded, when an audit says it is today's.
+
+    A result stores the identity of the code that produced it, and that literal
+    is what a later release compares against.  An alias states that an edit
+    changed no science, but it only maps the *computed* digest: a result that
+    stored one of the superseded values reached nothing, so three phases of
+    audited-compatible results stayed unreusable (#42).  This reconciles the
+    two sides, and returns ``None`` when there is nothing to reconcile (the
+    result already carries the current identity) or when no audited alias
+    covers it -- which is the statement that the method may have changed, and
+    the stage must be recomputed.
+    """
+    if not recorded:return None
+    current=operation_digest(operation)
+    if recorded==current:return None
+    return recorded if compatible_processing_digest(recorded)==current else None
+
+
 @lru_cache(maxsize=16)
 def runtime_packages(python,include_models=False):
     """Read the scientific worker's versions, not the UI interpreter's packages."""
@@ -236,9 +255,10 @@ def request_bindings(bindings):
     return {field:scrub(group) for field,group in (bindings or {}).items()}
 
 
-def stage_key(stage, parameters, inputs, software):
+def stage_key(stage, parameters, inputs, software, *, processing_version=None):
     """The cache key of a stage: the SHA-256 of :func:`stage_configuration`."""
-    return configuration_key(stage_configuration(stage, parameters, inputs, software))
+    return configuration_key(stage_configuration(stage, parameters, inputs, software,
+                                                 processing_version=processing_version))
 
 
 def configuration_key(config):
@@ -246,11 +266,20 @@ def configuration_key(config):
     return hashlib.sha256(encoded).hexdigest()
 
 
-def stage_configuration(stage, parameters, inputs, software):
-    """Everything the stage key covers, before it becomes a hash."""
+def stage_configuration(stage, parameters, inputs, software, *, processing_version=None):
+    """Everything the stage key covers, before it becomes a hash.
+
+    ``processing_version`` reproduces the key of a result that recorded an
+    earlier identity of the same operation.  It is only ever the identity that
+    result itself recorded, and the caller must have established through
+    :func:`compatible_processing_digest` that an audited alias maps it to the
+    current one -- that alias is the statement that the method did not change
+    (#42).  Left out, the key carries the identity of the installed code, which
+    is what computing a stage does.
+    """
     config = {'version': 2, 'operation': stage['operation'], 'parameters': dict(parameters),
               'bindings': request_bindings(stage.get('bindings',{})), 'provided_results':stage.get('provided_results'),
-              'inputs': dict(inputs), 'processing_version':operation_digest(stage['operation']),
+              'inputs': dict(inputs), 'processing_version':processing_version or operation_digest(stage['operation']),
               'runtime':runtime_signature(stage['operation'],software.split(':',1)[-1],parameters), 'templates': {},
               'input_processing':stage.get('input_processing','merge')}
     if stage['operation']=='redocking':config['selection_scope']='requested_pairs_v1'

@@ -1,0 +1,214 @@
+{
+  "census_differences": {
+    "<home>/.local/share/biomolexplorer/workspace.sqlite3-shm": [
+      [
+        32768,
+        1796763732665603440
+      ],
+      [
+        32768,
+        1796763733189365146
+      ]
+    ]
+  },
+  "examples": [
+    {
+      "bytes": 93866075,
+      "every_file_matches_its_recorded_hash": true,
+      "files": 3267,
+      "installed_identity": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "operation": "retrieve_compounds",
+      "project": "947c3e18",
+      "recorded_identity": "4d4c2284bc15b6680ea222dc6960d447b88649286ba76bf3631c84c03b0f0754",
+      "run": "61f73a308a9d4661a3492b4cf95b8457",
+      "stage": "8a349112ebad4cd2968d8ee8a3d3a97c"
+    },
+    {
+      "bytes": 93866075,
+      "every_file_matches_its_recorded_hash": true,
+      "files": 3267,
+      "installed_identity": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "operation": "retrieve_compounds",
+      "project": "947c3e18",
+      "recorded_identity": "4d4c2284bc15b6680ea222dc6960d447b88649286ba76bf3631c84c03b0f0754",
+      "run": "61f73a308a9d4661a3492b4cf95b8457",
+      "stage": "8a349112ebad4cd2968d8ee8a3d3a97c"
+    },
+    {
+      "bytes": 3127625,
+      "every_file_matches_its_recorded_hash": true,
+      "files": 101,
+      "installed_identity": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "operation": "retrieve_compounds",
+      "project": "947c3e18",
+      "recorded_identity": "4d4c2284bc15b6680ea222dc6960d447b88649286ba76bf3631c84c03b0f0754",
+      "run": "61f73a308a9d4661a3492b4cf95b8457",
+      "stage": "83fe34108bdc4039950ecacf068eadd0"
+    },
+    {
+      "bytes": 3127625,
+      "every_file_matches_its_recorded_hash": true,
+      "files": 101,
+      "installed_identity": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "operation": "retrieve_compounds",
+      "project": "947c3e18",
+      "recorded_identity": "4d4c2284bc15b6680ea222dc6960d447b88649286ba76bf3631c84c03b0f0754",
+      "run": "61f73a308a9d4661a3492b4cf95b8457",
+      "stage": "83fe34108bdc4039950ecacf068eadd0"
+    },
+    {
+      "bytes": 3871700,
+      "every_file_matches_its_recorded_hash": true,
+      "files": 165,
+      "installed_identity": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "operation": "retrieve_compounds",
+      "project": "947c3e18",
+      "recorded_identity": "4d4c2284bc15b6680ea222dc6960d447b88649286ba76bf3631c84c03b0f0754",
+      "run": "61f73a308a9d4661a3492b4cf95b8457",
+      "stage": "f6149ae5cd794020998a1c92cbf1fccf"
+    },
+    {
+      "bytes": 3871700,
+      "every_file_matches_its_recorded_hash": true,
+      "files": 165,
+      "installed_identity": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "operation": "retrieve_compounds",
+      "project": "947c3e18",
+      "recorded_identity": "4d4c2284bc15b6680ea222dc6960d447b88649286ba76bf3631c84c03b0f0754",
+      "run": "61f73a308a9d4661a3492b4cf95b8457",
+      "stage": "f6149ae5cd794020998a1c92cbf1fccf"
+    }
+  ],
+  "operations": {
+    "admet": {
+      "already_current": 0,
+      "bytes_verified": 243210114,
+      "files_absent": 0,
+      "files_verified": 220,
+      "hash_mismatch": 0,
+      "reachable_now": 14,
+      "unreachable": 271
+    },
+    "consensus": {
+      "already_current": 0,
+      "bytes_verified": 0,
+      "files_absent": 0,
+      "files_verified": 0,
+      "hash_mismatch": 0,
+      "reachable_now": 0,
+      "unreachable": 9
+    },
+    "docking_dock6": {
+      "already_current": 0,
+      "bytes_verified": 0,
+      "files_absent": 0,
+      "files_verified": 0,
+      "hash_mismatch": 0,
+      "reachable_now": 0,
+      "unreachable": 37
+    },
+    "docking_vina": {
+      "already_current": 0,
+      "bytes_verified": 0,
+      "files_absent": 0,
+      "files_verified": 0,
+      "hash_mismatch": 0,
+      "reachable_now": 0,
+      "unreachable": 49
+    },
+    "dynamics_dock6": {
+      "already_current": 0,
+      "bytes_verified": 0,
+      "files_absent": 0,
+      "files_verified": 0,
+      "hash_mismatch": 0,
+      "reachable_now": 0,
+      "unreachable": 3
+    },
+    "fingerprints": {
+      "already_current": 0,
+      "bytes_verified": 1166623390,
+      "files_absent": 0,
+      "files_verified": 560,
+      "hash_mismatch": 0,
+      "reachable_now": 260,
+      "unreachable": 0
+    },
+    "graphs": {
+      "already_current": 0,
+      "bytes_verified": 66622186,
+      "files_absent": 0,
+      "files_verified": 170,
+      "hash_mismatch": 0,
+      "reachable_now": 13,
+      "unreachable": 247
+    },
+    "pose_validation": {
+      "already_current": 0,
+      "bytes_verified": 0,
+      "files_absent": 0,
+      "files_verified": 0,
+      "hash_mismatch": 0,
+      "reachable_now": 0,
+      "unreachable": 2
+    },
+    "redocking": {
+      "already_current": 0,
+      "bytes_verified": 0,
+      "files_absent": 0,
+      "files_verified": 0,
+      "hash_mismatch": 0,
+      "reachable_now": 0,
+      "unreachable": 475
+    },
+    "retrieve_compounds": {
+      "already_current": 0,
+      "bytes_verified": 4236346800,
+      "files_absent": 0,
+      "files_verified": 148386,
+      "hash_mismatch": 0,
+      "reachable_now": 126,
+      "unreachable": 0
+    },
+    "retrieve_pubchem": {
+      "already_current": 0,
+      "bytes_verified": 14534044,
+      "files_absent": 0,
+      "files_verified": 50,
+      "hash_mismatch": 0,
+      "reachable_now": 7,
+      "unreachable": 133
+    },
+    "retrieve_structures": {
+      "already_current": 0,
+      "bytes_verified": 0,
+      "files_absent": 0,
+      "files_verified": 0,
+      "hash_mismatch": 0,
+      "reachable_now": 0,
+      "unreachable": 114
+    },
+    "similarity": {
+      "already_current": 0,
+      "bytes_verified": 545616,
+      "files_absent": 0,
+      "files_verified": 28,
+      "hash_mismatch": 0,
+      "reachable_now": 13,
+      "unreachable": 247
+    }
+  },
+  "runs": 52,
+  "stages": 2020,
+  "started": "2026-12-08T18:02:23",
+  "totals": {
+    "already_current": 0,
+    "files_absent": 0,
+    "files_verified": 149414,
+    "hash_mismatch": 0,
+    "reachable_now": 433,
+    "unreachable": 1587,
+    "verified_bytes": 5727882150
+  },
+  "workspace_in_use_unchanged": false
+}
