@@ -1,12 +1,12 @@
-"""Assess, index, rebuild, plan, clean and migrate a BioMolExplorer workspace.
+"""Assess, index, rebuild, plan, clean, reclaim and migrate a BioMolExplorer workspace.
 
 ``assess`` only reads: it opens the database with ``mode=ro`` and never
 constructs a ``WorkspaceStore`` (whose construction migrates the schema).  It
 reports missing content, hash mismatches, orphaned objects, dangling references
 and catalog/run-JSON divergence, and fixes nothing (ADR-012, REQ-INT-001).
 
-``index``, ``rebuild`` and ``plan`` open the workspace normally and therefore
-write to it; they require ``--yes``:
+Every command but ``assess`` and ``plan-vacuum`` opens the workspace normally
+and therefore writes to it; those require ``--yes``:
 
 * ``index`` indexes a project of an earlier release in place (ADR-009);
 * ``rebuild`` derives the catalog of a project again from the run JSON;
@@ -24,6 +24,22 @@ write to it; they require ``--yes``:
   ``history_snapshots``, and never deletes anything: each snapshot is replaced by
   an equivalent whose digest was checked, or left as it was.  It needs the digest
   of the dry run of that same class, so what is applied is what was reviewed.
+* ``plan-vacuum`` reports what the free pages of the database hold and what
+  reclaiming them would cost, and ``vacuum`` runs it, given the digest the dry
+  run printed (#77).  SQLite only returns free pages to the file system in a
+  ``VACUUM``, and until #77 no path of the product ran one, so whoever deleted
+  many results kept the file at its peak size.  It is not automatic and should
+  not be: the rewrite needs temporary space of the order of the database, which
+  ``plan-vacuum`` checks before anything is attempted.  ``plan-vacuum`` only
+  reads, like ``assess``, and needs no ``--yes``.
+* ``plan-locations`` reports how each project resolves its folder and what is
+  inconsistent, and ``reconcile-locations`` applies it (#77).  A row naming a
+  folder that is gone is removed with the rest of the rows of a project that is
+  already deleted -- removing only the row would make resolution fall back to
+  the default path, which is absent too, moving the error instead of fixing it.
+  A project whose folder exists but has no row gets one, so that resolution
+  stops depending on the fallback.  A project that is **not** deleted and whose
+  folder vanished is only reported: that one is the owner's decision.
 * ``plan-adoption`` is the dry run of the result adoption of a project, and
   ``adopt-results`` applies it (ADR-013, #59): the published results of an
   earlier release become second names of their own content objects.  Nothing is
@@ -41,6 +57,10 @@ Examples::
     python scripts/catalog_maintenance.py compact-history --project <id> --digest <digest> --yes
     python scripts/catalog_maintenance.py plan-adoption --project <id> --yes
     python scripts/catalog_maintenance.py adopt-results --project <id> --digest <digest> --yes
+    python scripts/catalog_maintenance.py plan-vacuum
+    python scripts/catalog_maintenance.py vacuum --digest <digest> --yes
+    python scripts/catalog_maintenance.py plan-locations --yes
+    python scripts/catalog_maintenance.py reconcile-locations --digest <digest> --yes
 """
 import argparse
 import json
@@ -70,10 +90,31 @@ def assess(arguments):
         db.close()
 
 
+def free_pages(arguments):
+    """Read-only, like ``assess``: it never constructs a ``WorkspaceStore``."""
+    from biomolexplorer.workspace_maintenance import free_pages as run
+    return run(arguments.data_dir)
+
+
 def writing(arguments):
     from biomolexplorer.workspace import WorkspaceStore
     if not arguments.yes:
         raise SystemExit('Este comando grava no workspace; confirme com --yes.')
+    # These two are of the workspace, not of one project.
+    if arguments.command=='vacuum':
+        from biomolexplorer.workspace_maintenance import reclaim_free_pages
+        if not arguments.digest:
+            raise SystemExit('Informe com --digest o digest da simulação:\n  plan-vacuum')
+        return reclaim_free_pages(arguments.data_dir,arguments.digest,
+                                  progress=progress if arguments.verbose else None)
+    if arguments.command in ('plan-locations','reconcile-locations'):
+        from biomolexplorer import workspace_maintenance
+        store=WorkspaceStore(arguments.data_dir)
+        if arguments.command=='plan-locations':return workspace_maintenance.locations(store)
+        if not arguments.digest:
+            raise SystemExit('Informe com --digest o digest da simulação:\n  plan-locations --yes')
+        return workspace_maintenance.reconcile_locations(store,arguments.digest,
+                                                         progress=progress if arguments.verbose else None)
     if not arguments.project:raise SystemExit('Informe o projeto com --project.')
     store=WorkspaceStore(arguments.data_dir)
     if arguments.command=='index':
@@ -122,7 +163,8 @@ def writing(arguments):
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('command',choices=('assess','index','rebuild','plan','clean','compact-history',
-                                          'plan-adoption','adopt-results'))
+                                          'plan-adoption','adopt-results','plan-vacuum','vacuum',
+                                          'plan-locations','reconcile-locations'))
     parser.add_argument('--data-dir',type=Path,default=DEFAULT)
     parser.add_argument('--project')
     parser.add_argument('--content',action='store_true',help='assess: hash every file (reads every byte)')
@@ -131,13 +173,16 @@ def main(argv=None):
                         help='index: adopt verified content into the store, by link (ADR-013)')
     parser.add_argument('--all-classes',action='store_true',help='plan, clean: include the opt-in classes')
     parser.add_argument('--classes',help='plan, clean: only these cleanup classes, comma separated')
-    parser.add_argument('--digest',help='clean, compact-history, adopt-results: the digest the dry run printed')
+    parser.add_argument('--digest',help='clean, compact-history, adopt-results, vacuum, '
+                        'reconcile-locations: the digest the dry run printed')
     parser.add_argument('--yes',action='store_true',help='confirm a command that writes to the workspace')
     parser.add_argument('--output',type=Path)
     parser.add_argument('--verbose',action='store_true')
     arguments=parser.parse_args(argv)
     arguments.data_dir=arguments.data_dir.expanduser()
-    result=assess(arguments) if arguments.command=='assess' else writing(arguments)
+    if arguments.command=='assess':result=assess(arguments)
+    elif arguments.command=='plan-vacuum':result=free_pages(arguments)
+    else:result=writing(arguments)
     text=json.dumps(result,indent=2,sort_keys=True,ensure_ascii=False,default=str)
     if arguments.output:arguments.output.write_text(text+'\n',encoding='utf-8')
     else:print(text)

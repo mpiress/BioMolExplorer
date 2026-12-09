@@ -1,0 +1,17 @@
+{
+  "auto_vacuum": "none",
+  "database": "<home>/.local/share/biomolexplorer/workspace.sqlite3",
+  "digest": "6e0155e91a4e8efa20553e07fa94b099462ffb6527dfce37199e09114c51f51c",
+  "disk_free": 577799110656,
+  "enough_space": true,
+  "estimated_bytes_after": 7657336832,
+  "file_bytes": 7658061824,
+  "free_bytes": 724992,
+  "free_pages": 177,
+  "free_share": 0.01,
+  "incremental_note": "auto_vacuum=INCREMENTAL devolveria espaço em pedaços, sem reescrever tudo, mas mudá-lo num banco existente exige ele mesmo um VACUUM completo, e passa a reservar páginas de ponteiro em todo o banco. Hoje o modo é none.",
+  "page_size": 4096,
+  "pages": 1869644,
+  "temporary_space_needed": 8423868006,
+  "wal_bytes": 0
+}

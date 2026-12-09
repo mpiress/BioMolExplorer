@@ -5722,5 +5722,16 @@
   "Existe um checkpoint com esta assinatura, mas o seu conteúdo não confere com o hash registrado.": "Existe um checkpoint com esta assinatura, mas o seu conteúdo não confere com o hash registrado.",
   "A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.": "A assinatura mudou desde a última execução deste bloco; a diferença indica quais componentes.",
   "Reaproveitado de um checkpoint verificado.": "Reaproveitado de um checkpoint verificado.",
-  "The run no longer exists.": "A execução não existe mais."
+  "The run no longer exists.": "A execução não existe mais.",
+  "There are no free pages to return.": "Não há páginas livres a devolver.",
+  "The database changed since the dry run. Review the free pages again.": "O banco mudou desde a simulação. Revise as páginas livres novamente.",
+  "The database already reports an integrity error; VACUUM is not the right step now.": "O banco já apresenta erro de integridade; o VACUUM não é o passo certo agora.",
+  "The location is already consistent.": "A localização já está consistente.",
+  "The folder exists at the default path: the location becomes explicit.": "A pasta existe no caminho padrão: a localização passa a ser explícita.",
+  "The project is deleted and the folder its row names does not exist: the rows are removed.": "O projeto está excluído e a pasta que a sua linha nomeia não existe: as linhas são removidas.",
+  "The project is not deleted and the folder does not exist: only the owner decides this.": "O projeto não está excluído e a pasta não existe: só o dono decide isto.",
+  "No row and no folder at the default path. This is indistinguishable from measuring a copy of the database, where the default path falls inside the copy, which holds no file at all -- which is what already turned a published measurement into zeros (#74). Nothing is removed on that basis.": "Sem linha e sem pasta no caminho padrão. Isto é indistinguível de estar medindo uma cópia do banco, onde o caminho padrão cai dentro da cópia, que não tem arquivo nenhum -- foi o que já transformou uma medição publicada em zeros (#74). Nada é removido com base nisso.",
+  "Only the owner decides this case.": "Só o dono decide este caso.",
+  "Row of a project that no longer exists.": "Linha de um projeto que não existe mais.",
+  "The locations changed since the dry run. Review the reconciliation again.": "As localizações mudaram desde a simulação. Revise a reconciliação novamente."
 }

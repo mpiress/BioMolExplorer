@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import random
+import sqlite3
 import sys
 import tempfile
 import time
@@ -618,3 +619,202 @@ class ArchiveTests(WorkspaceCase):
 
 if __name__=='__main__':
     unittest.main()
+
+
+class WorkspaceMaintenanceTests(WorkspaceCase):
+    """#77: two leftovers no path of the product reached."""
+
+    def test_the_dry_run_measures_the_free_pages_and_the_vacuum_returns_them(self):
+        from biomolexplorer import workspace_maintenance as maintenance
+        database=self.store.root/'workspace.sqlite3'
+        with self.store.connect() as db:
+            db.execute('CREATE TABLE padding(id INTEGER PRIMARY KEY, blob BLOB)')
+            db.executemany('INSERT INTO padding(blob) VALUES (?)',[(b'x'*4000,) for _ in range(4000)])
+        with self.store.connect() as db:
+            db.execute('DELETE FROM padding')
+        planned=maintenance.free_pages(self.store.root)
+        self.assertGreater(planned['free_pages'],0,'Apagar 4000 linhas tem de deixar páginas livres.')
+        self.assertEqual(planned['free_bytes'],planned['free_pages']*planned['page_size'])
+        self.assertEqual(planned['estimated_bytes_after'],
+                         (planned['pages']-planned['free_pages'])*planned['page_size'])
+        self.assertTrue(planned['enough_space'])
+        self.assertEqual(planned['auto_vacuum'],'none')
+        # The dry run only reads: not one byte of the database moves.
+        before=database.stat()
+        self.assertEqual(maintenance.free_pages(self.store.root)['digest'],planned['digest'])
+        self.assertEqual((before.st_size,before.st_mtime_ns),(database.stat().st_size,database.stat().st_mtime_ns))
+
+        with self.assertRaisesRegex(ValueError,'mudou desde a simulação'):
+            maintenance.reclaim_free_pages(self.store.root,'0'*64)
+        applied=maintenance.reclaim_free_pages(self.store.root,planned['digest'])
+        self.assertEqual(applied['integrity'],'ok')
+        self.assertEqual(applied['free_pages_after'],0)
+        self.assertEqual(applied['rows_changed'],{},'Um VACUUM não pode mover uma linha.')
+        self.assertGreater(applied['bytes_freed'],0)
+        self.assertEqual(applied['bytes_after'],database.stat().st_size)
+        with self.store.connect() as db:
+            self.assertIsNotNone(db.execute(
+                "SELECT 1 FROM lifecycle_actions WHERE action='reclaim_free_pages' AND project_id IS NULL").fetchone())
+        # Nothing left to return, and it says so instead of rewriting 9 GB again.
+        again=maintenance.free_pages(self.store.root)
+        self.assertEqual(again['free_pages'],0)
+        self.assertIn('skipped',maintenance.reclaim_free_pages(self.store.root,again['digest']))
+
+    def test_a_vacuum_is_refused_when_the_temporary_space_is_not_there(self):
+        from biomolexplorer import workspace_maintenance as maintenance
+        planned=maintenance.free_pages(self.store.root)
+        usage=type('Usage',(),dict(total=0,used=0,free=1))()
+        with patch('biomolexplorer.workspace_maintenance.shutil.disk_usage',return_value=usage):
+            short=maintenance.free_pages(self.store.root)
+            self.assertFalse(short['enough_space'])
+            with self.assertRaisesRegex(ValueError,'Espaço livre insuficiente'):
+                maintenance.reclaim_free_pages(self.store.root,short['digest'])
+        self.assertEqual(maintenance.free_pages(self.store.root)['digest'],planned['digest'])
+
+    def _locations(self):
+        """The two asymmetries, plus the two cases that must not be touched."""
+        gone=self.store.create_project(self.owner,'Deleted, folder gone',directory=self.base/'gone')['id']
+        kept=self.store.create_project(self.owner,'Deleted, folder kept',directory=self.base/'kept')['id']
+        live=self.store.create_project(self.owner,'Live, folder gone',directory=self.base/'live')['id']
+        implicit=self.store.create_project(self.owner,'No row, folder there',directory=self.base/'implicit')['id']
+        import shutil as filesystem
+        filesystem.rmtree(self.base/'gone');filesystem.rmtree(self.base/'live')
+        default=self.store.projects_root/implicit
+        default.parent.mkdir(parents=True,exist_ok=True)
+        filesystem.move(str(self.base/'implicit'),str(default))
+        with self.store.connect() as db:
+            db.execute('UPDATE projects SET deleted=1 WHERE id IN (?,?)',(gone,kept))
+            # The release that produced this project recorded no location at
+            # all; it resolves by the default path.
+            db.execute('DELETE FROM project_locations WHERE project_id=?',(implicit,))
+            db.execute('UPDATE projects SET deleted=1 WHERE id=?',(implicit,))
+        return gone,kept,live,implicit
+
+    def test_each_location_inconsistency_gets_its_own_treatment(self):
+        from biomolexplorer import workspace_maintenance as maintenance
+        gone,kept,live,implicit=self._locations()
+        planned=maintenance.locations(self.store)
+        actions={item['project_id']:item['action'] for item in planned['projects']}
+        self.assertEqual(actions[gone],'purge_rows')
+        self.assertEqual(actions[implicit],'record_row')
+        self.assertEqual(actions[live],'report_only')
+        self.assertEqual(actions[kept],'none')
+        self.assertEqual(actions[self.pid],'none')
+
+        with self.assertRaisesRegex(ValueError,'mudaram desde a simulação'):
+            maintenance.reconcile_locations(self.store,'0'*64)
+        applied=maintenance.reconcile_locations(self.store,planned['digest'])
+        self.assertEqual(applied['purged'],[gone])
+        self.assertEqual(applied['recorded'],[implicit])
+        self.assertEqual(applied['reported'],[live])
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM projects WHERE id=?',(gone,)).fetchone())
+            self.assertIsNone(db.execute('SELECT 1 FROM project_locations WHERE project_id=?',(gone,)).fetchone())
+            # Reported, never touched: a live project whose folder vanished is
+            # the owner's decision.
+            self.assertIsNotNone(db.execute('SELECT 1 FROM projects WHERE id=?',(live,)).fetchone())
+            self.assertIsNotNone(db.execute('SELECT 1 FROM project_locations WHERE project_id=?',(live,)).fetchone())
+            # The deleted project that still has its folder belongs to the
+            # retention path, not to this one.
+            self.assertIsNotNone(db.execute('SELECT 1 FROM projects WHERE id=?',(kept,)).fetchone())
+            row=db.execute('SELECT path FROM project_locations WHERE project_id=?',(implicit,)).fetchone()
+        self.assertEqual(Path(row['path']),self.store.projects_root/implicit)
+        self.assertTrue((self.store.projects_root/implicit).is_dir(),'Gravar a linha não move pasta nenhuma.')
+        self.assertEqual(self.store.project_dir(implicit),self.store.projects_root/implicit)
+        # A fixed point: the reconciliation has nothing left to do.
+        self.assertEqual(maintenance.locations(self.store)['summary']['purge_rows'],0)
+        self.assertEqual(maintenance.locations(self.store)['summary']['record_row'],0)
+
+    def test_removing_only_the_row_leaves_the_case_unactionable(self):
+        """Why purge_rows and not a DELETE of the row alone (#77)."""
+        from biomolexplorer import workspace_maintenance as maintenance
+        gone,_,_,_=self._locations()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM project_locations WHERE project_id=?',(gone,))
+        # Resolution falls back to the default path, which is absent as well,
+        # so the error does not go away -- and the case stops being decidable,
+        # because that is also what a copy of the database looks like.
+        self.assertEqual(self.store.project_dir(gone),self.store.projects_root/gone)
+        self.assertFalse((self.store.projects_root/gone).is_dir())
+        still=[item for item in maintenance.locations(self.store)['projects'] if item['project_id']==gone]
+        self.assertEqual([item['action'] for item in still],['report_only'])
+        self.assertIn('cópia',still[0]['reason'])
+
+    def test_a_project_resolving_by_the_default_path_is_never_purged_from_a_copy(self):
+        """The dry run on a copy proposed purging a project whose data was there."""
+        import shutil as filesystem
+        from biomolexplorer import workspace_maintenance as maintenance
+        _,_,_,implicit=self._locations()
+        self.assertEqual([item['action'] for item in maintenance.locations(self.store)['projects']
+                          if item['project_id']==implicit],['record_row'])
+        copy=self.base/'copy';copy.mkdir()
+        with self.store.connect() as db:
+            target=sqlite3.connect(str(copy/'workspace.sqlite3'))
+            try:db.backup(target)
+            finally:target.close()
+        mirrored=WorkspaceStore(copy)
+        seen=[item for item in maintenance.locations(mirrored)['projects'] if item['project_id']==implicit]
+        self.assertEqual([item['action'] for item in seen],['report_only'],
+                         'Na cópia o caminho padrão cai dentro dela; isto não autoriza remover nada.')
+        self.assertTrue((self.store.projects_root/implicit).is_dir(),'A pasta real continua lá.')
+
+    def test_a_folder_that_came_back_is_refused_by_the_digest(self):
+        from biomolexplorer import workspace_maintenance as maintenance
+        gone,_,_,_=self._locations()
+        planned=maintenance.locations(self.store)
+        (self.base/'gone').mkdir()
+        with self.assertRaisesRegex(ValueError,'mudaram desde a simulação'):
+            maintenance.reconcile_locations(self.store,planned['digest'])
+        with self.store.connect() as db:
+            self.assertIsNotNone(db.execute('SELECT 1 FROM projects WHERE id=?',(gone,)).fetchone())
+
+    def test_the_reconciliation_rechecks_under_the_lock(self):
+        """The digest is the first guard; this is the race it cannot cover."""
+        from biomolexplorer import workspace_maintenance as maintenance
+        gone,_,_,implicit=self._locations()
+        planned=maintenance.locations(self.store)
+        # The folder comes back after the dry run inside the call, so the
+        # digest still matches and only the re-read under the lock can see it.
+        (self.base/'gone').mkdir()
+        with patch.object(maintenance,'locations',return_value=planned):
+            applied=maintenance.reconcile_locations(self.store,planned['digest'])
+        self.assertEqual(applied['purged'],[],'A pasta voltou: o projeto não pode ser apagado.')
+        self.assertEqual(applied['recorded'],[implicit])
+        with self.store.connect() as db:
+            self.assertIsNotNone(db.execute('SELECT 1 FROM projects WHERE id=?',(gone,)).fetchone())
+
+    def test_the_script_offers_both_maintenances_in_two_steps(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('catalog_maintenance',
+            Path(__file__).resolve().parents[1]/'scripts'/'catalog_maintenance.py')
+        script=importlib.util.module_from_spec(spec);spec.loader.exec_module(script)
+        root=['--data-dir',str(self.store.root)]
+        gone,_,live,implicit=self._locations()
+        database=self.store.root/'workspace.sqlite3'
+
+        # plan-vacuum only reads, so it needs no --yes, like assess.
+        planned=self.base/'vacuum.json'
+        before=database.stat()
+        self.assertEqual(script.main(['plan-vacuum',*root,'--output',str(planned)]),0)
+        report=json.loads(planned.read_text())
+        self.assertIn('digest',report)
+        self.assertEqual((before.st_size,before.st_mtime_ns),(database.stat().st_size,database.stat().st_mtime_ns))
+        with self.assertRaisesRegex(SystemExit,'--yes'):script.main(['vacuum',*root,'--digest',report['digest']])
+        with self.assertRaisesRegex(SystemExit,'--digest'):script.main(['vacuum',*root,'--yes'])
+
+        with self.assertRaisesRegex(SystemExit,'--yes'):script.main(['plan-locations',*root])
+        listing=self.base/'locations.json'
+        self.assertEqual(script.main(['plan-locations',*root,'--yes','--output',str(listing)]),0)
+        shown=json.loads(listing.read_text())
+        self.assertEqual({item['project_id']:item['action'] for item in shown['projects']}[gone],'purge_rows')
+        with self.assertRaisesRegex(SystemExit,'--digest'):script.main(['reconcile-locations',*root,'--yes'])
+        with self.assertRaisesRegex(ValueError,'mudaram'):
+            script.main(['reconcile-locations',*root,'--yes','--digest','0'*64])
+        applied=self.base/'reconciled.json'
+        self.assertEqual(script.main(['reconcile-locations',*root,'--yes','--digest',shown['digest'],
+                                      '--output',str(applied)]),0)
+        done=json.loads(applied.read_text())
+        self.assertEqual((done['purged'],done['recorded'],done['reported']),([gone],[implicit],[live]))
+        # Neither command needs --project: both are of the workspace, and the
+        # other commands still demand one.
+        with self.assertRaisesRegex(SystemExit,'--project'):script.main(['rebuild',*root,'--yes'])

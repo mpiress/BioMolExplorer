@@ -1,0 +1,78 @@
+{
+  "dry_run": {
+    "digest": "d74189c8169d01415d0f09d24ac4894d1e799db8166347032865d31754226d2d",
+    "projects": [
+      {
+        "action": "none",
+        "deleted": true,
+        "folder_exists": true,
+        "name": "<nome>",
+        "path": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5",
+        "project_id": "44701cb596e04a4ea017b806e7f44994",
+        "reason": "A localização já está consistente.",
+        "recorded": true,
+        "resolved": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5"
+      },
+      {
+        "action": "none",
+        "deleted": true,
+        "folder_exists": true,
+        "name": "<nome>",
+        "path": "<home>/.local/share/biomolexplorer/projects/5b53ff40bf9c466eac16655c6aea5c57",
+        "project_id": "5187a2bd1e2943e0ad59715ffc0407ee",
+        "reason": "A localização já está consistente.",
+        "recorded": true,
+        "resolved": "<home>/.local/share/biomolexplorer/projects/5b53ff40bf9c466eac16655c6aea5c57"
+      },
+      {
+        "action": "none",
+        "deleted": false,
+        "folder_exists": true,
+        "name": "<nome>",
+        "path": "<home>/Downloads/Alzheimer",
+        "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+        "reason": "A localização já está consistente.",
+        "recorded": true,
+        "resolved": "<home>/Downloads/Alzheimer"
+      },
+      {
+        "action": "record_row",
+        "deleted": true,
+        "folder_exists": true,
+        "name": "<nome>",
+        "path": "",
+        "project_id": "ba933e6af6dc48ecabc566977d4a9e90",
+        "reason": "A pasta existe no caminho padrão: a localização passa a ser explícita.",
+        "recorded": false,
+        "resolved": "<home>/.local/share/biomolexplorer/projects/ba933e6af6dc48ecabc566977d4a9e90"
+      },
+      {
+        "action": "purge_rows",
+        "deleted": true,
+        "folder_exists": false,
+        "name": "<nome>",
+        "path": "<home>/Downloads/BioMol",
+        "project_id": "f55932e91c5340f8852d6471d17f48f4",
+        "reason": "O projeto está excluído e a pasta que a sua linha nomeia não existe: as linhas são removidas.",
+        "recorded": true,
+        "resolved": "<home>/Downloads/BioMol"
+      }
+    ],
+    "summary": {
+      "none": 3,
+      "purge_rows": 1,
+      "record_row": 1,
+      "report_only": 0
+    }
+  },
+  "applied": {
+    "purged": [
+      "f55932e91c5340f8852d6471d17f48f4"
+    ],
+    "recorded": [
+      "ba933e6af6dc48ecabc566977d4a9e90"
+    ],
+    "reported": []
+  },
+  "note": "executado no workspace de referência, com autorização explícita do dono e backup do banco antes"
+}
