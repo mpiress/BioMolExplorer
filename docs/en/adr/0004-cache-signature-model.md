@@ -321,6 +321,45 @@ installed one again, with 149,414 files and 5,727,882,150 B verified against
 their recorded hashes and no mismatch; before, the number was zero. See
 `docs/validation/processing_identities_phases_04_07_2026-12-08`.
 
+**Amendment of 2026-12-08 (#78): one digest can belong to several operations,
+and a map keyed by the digest alone could not say which.** The 1,587 values #42
+left unreachable were traced commit by commit: one worktree per commit between
+2026-10-15 and 2026-12-02, with `pathlib.Path.read_bytes` instrumented during
+the real `operation_digest` call, so the file list is a byproduct of the digest
+the product itself computes. Of the 64 commits, 49 are measurable; the other 15
+are from October and cannot have produced a November identity, because
+`operation_digest` did not exist yet or that commit's `stage_cache.py` does not
+compile. The result split the problem in two. **356 units have an origin
+commit** — and 214 of them sit on values that, at the origin commit itself, were
+the identity of several operations at once, because their import closures
+coincided; such a value cannot name a single canonical in the flat map, and that
+was the cause of twelve of the thirteen superseded targets #42 could not
+re-point. Hence `operation_aliases`: keyed by operation and then by digest,
+consulted before the flat map, which is not rewritten. **1,231 units match no
+commit at all**: each value falls strictly between two commits whose digests for
+that operation are both different — `similarity` stayed at `951d60b4` from 10-29
+to 11-26, and what is recorded on 11-08 is `0fa9e728`. They were produced by
+working trees that were never committed, their scope is unrecoverable, and they
+are therefore recorded as unknown origin, with no alias: no audit can say
+whether the method changed when the code that ran was never stored.
+
+Reviewing the 356 recoverable units classified **three identities as
+non-scientific** (`retrieve_pubchem`, `retrieve_structures` and `consensus`) and
+**eight as moved by science**: receptor preparation began sanitizing the
+structure before Chimera loads it, on 2026-11-13, after those results, and the
+receptor docked today is not November's. Consensus is the subtle case:
+`generate_consensus`, `consensus_model.py` and `consensus_io.py` are identical
+to today byte for byte, and sanitation entered the closure without consensus
+ever running it — it reads score tables, whose producers carry identities and
+input digests of their own. Measured on the reference workspace: **688 of the
+2,020 recorded identities reach the installed one, against 433 before**, and
+**631 of those also pass the product's byte gate** (`manifest_matches`), with
+193,262 files and 7,273,173,430 B verified against their recorded hashes. The 57
+the gate refuses expose an older defect rather than a risk of the alias: in each
+one the result's `pdb_codes.csv` was rewritten some 35 minutes after all of its
+siblings, by a downstream consumer writing inside the artifact folder of a
+finished result. See `docs/validation/november_identities_2026-12-08`.
+
 ## Deviations from the reference specification
 
 | Deviation | Reason |

@@ -1,0 +1,329 @@
+{
+ "clean": [
+  {
+   "operation": "consensus",
+   "identity": "8bd62e322da333b855dcbe7f300d754698a85f4aa2cf3dce026e5cd3555a2e14",
+   "units": 8,
+   "current": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+   "resolves_to": "8bd62e322da333b855dcbe7f300d754698a85f4aa2cf3dce026e5cd3555a2e14",
+   "adopted": false,
+   "first_seen": "2026-11-11T07:46",
+   "names": [
+    "consensus"
+   ],
+   "commits": [
+    [
+     "00a4b22",
+     "2026-11-11"
+    ],
+    [
+     "f48cf79",
+     "2026-11-11"
+    ],
+    [
+     "4b1249a",
+     "2026-11-12"
+    ]
+   ],
+   "origin": "00a4b22",
+   "origin_date": "2026-11-11",
+   "owners": [
+    "consensus"
+   ]
+  },
+  {
+   "operation": "dynamics_dock6",
+   "identity": "b91e44dac975896d5276b80b16433a2557bb575a41ce8559a79c67fc56a7a39e",
+   "units": 1,
+   "current": "537f83aac70ae828b798d29b31c7047abe82e7b8fa812452b1512b83263f7c3e",
+   "resolves_to": "b91e44dac975896d5276b80b16433a2557bb575a41ce8559a79c67fc56a7a39e",
+   "adopted": false,
+   "first_seen": "2026-11-12T21:00",
+   "names": [
+    "dynamics_dock6"
+   ],
+   "commits": [
+    [
+     "4b1249a",
+     "2026-11-12"
+    ]
+   ],
+   "origin": "4b1249a",
+   "origin_date": "2026-11-12",
+   "owners": [
+    "dynamics_dock6"
+   ]
+  },
+  {
+   "operation": "retrieve_pubchem",
+   "identity": "0fe69e915bcf2437164632fd317b1db30ddece1604bb632a52167c8675d33e57",
+   "units": 133,
+   "current": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+   "resolves_to": "0fe69e915bcf2437164632fd317b1db30ddece1604bb632a52167c8675d33e57",
+   "adopted": false,
+   "first_seen": "2026-11-08T17:55",
+   "names": [
+    "retrieve_pubchem"
+   ],
+   "commits": [
+    [
+     "95f1b10",
+     "2026-11-07"
+    ]
+   ],
+   "origin": "95f1b10",
+   "origin_date": "2026-11-07",
+   "owners": [
+    "retrieve_pubchem"
+   ]
+  }
+ ],
+ "colliding": [
+  {
+   "operation": "consensus",
+   "identity": "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81",
+   "units": 1,
+   "current": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+   "resolves_to": "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81",
+   "adopted": false,
+   "first_seen": "2026-11-10T11:10",
+   "names": [
+    "docking_dock6",
+    "docking_vina"
+   ],
+   "commits": [
+    [
+     "00a4b22",
+     "2026-11-11"
+    ],
+    [
+     "f48cf79",
+     "2026-11-11"
+    ],
+    [
+     "4b1249a",
+     "2026-11-12"
+    ]
+   ],
+   "origin": "00a4b22",
+   "origin_date": "2026-11-11",
+   "owners": [
+    "docking_dock6",
+    "docking_vina"
+   ]
+  },
+  {
+   "operation": "docking_dock6",
+   "identity": "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81",
+   "units": 37,
+   "current": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+   "resolves_to": "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81",
+   "adopted": false,
+   "first_seen": "2026-11-10T11:10",
+   "names": [
+    "docking_dock6",
+    "docking_vina"
+   ],
+   "commits": [
+    [
+     "00a4b22",
+     "2026-11-11"
+    ],
+    [
+     "f48cf79",
+     "2026-11-11"
+    ],
+    [
+     "4b1249a",
+     "2026-11-12"
+    ]
+   ],
+   "origin": "00a4b22",
+   "origin_date": "2026-11-11",
+   "owners": [
+    "docking_dock6",
+    "docking_vina"
+   ]
+  },
+  {
+   "operation": "docking_vina",
+   "identity": "2fc0f49d02d35fd2e3b08f6f648c681ee61df00db9844e0ef49d6a1c61f844cd",
+   "units": 26,
+   "current": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+   "resolves_to": "2fc0f49d02d35fd2e3b08f6f648c681ee61df00db9844e0ef49d6a1c61f844cd",
+   "adopted": false,
+   "first_seen": "2026-11-09T20:14",
+   "names": [
+    "consensus",
+    "docking_dock6",
+    "docking_vina"
+   ],
+   "commits": [
+    [
+     "c3a3c0d",
+     "2026-11-10"
+    ],
+    [
+     "ecffc28",
+     "2026-11-10"
+    ]
+   ],
+   "origin": "c3a3c0d",
+   "origin_date": "2026-11-10",
+   "owners": [
+    "consensus",
+    "docking_dock6",
+    "docking_vina"
+   ]
+  },
+  {
+   "operation": "docking_vina",
+   "identity": "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81",
+   "units": 10,
+   "current": "cd7d74f290ae9cbda1551ca8faf18f5185c99e9498faecabf7f7641edf066e4e",
+   "resolves_to": "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81",
+   "adopted": false,
+   "first_seen": "2026-11-10T11:10",
+   "names": [
+    "docking_dock6",
+    "docking_vina"
+   ],
+   "commits": [
+    [
+     "00a4b22",
+     "2026-11-11"
+    ],
+    [
+     "f48cf79",
+     "2026-11-11"
+    ],
+    [
+     "4b1249a",
+     "2026-11-12"
+    ]
+   ],
+   "origin": "00a4b22",
+   "origin_date": "2026-11-11",
+   "owners": [
+    "docking_dock6",
+    "docking_vina"
+   ]
+  },
+  {
+   "operation": "redocking",
+   "identity": "bc65d1bf30d64f6e89d5111f56b91a4cd66658bf547e534823cf8a2ab767b64a",
+   "units": 20,
+   "current": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+   "resolves_to": "bc65d1bf30d64f6e89d5111f56b91a4cd66658bf547e534823cf8a2ab767b64a",
+   "adopted": false,
+   "first_seen": "2026-11-10T11:10",
+   "names": [
+    "prepare_structures",
+    "redocking"
+   ],
+   "commits": [
+    [
+     "00a4b22",
+     "2026-11-11"
+    ],
+    [
+     "f48cf79",
+     "2026-11-11"
+    ],
+    [
+     "4b1249a",
+     "2026-11-12"
+    ]
+   ],
+   "origin": "00a4b22",
+   "origin_date": "2026-11-11",
+   "owners": [
+    "prepare_structures",
+    "redocking"
+   ]
+  },
+  {
+   "operation": "redocking",
+   "identity": "d5daf571669e86f2dd7db5d8e030edd04eb8f823ee300b5a510b0cf17d38fe0a",
+   "units": 4,
+   "current": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+   "resolves_to": "d5daf571669e86f2dd7db5d8e030edd04eb8f823ee300b5a510b0cf17d38fe0a",
+   "adopted": false,
+   "first_seen": "2026-11-09T20:14",
+   "names": [
+    "prepare_structures",
+    "redocking"
+   ],
+   "commits": [
+    [
+     "c3a3c0d",
+     "2026-11-10"
+    ],
+    [
+     "ecffc28",
+     "2026-11-10"
+    ]
+   ],
+   "origin": "c3a3c0d",
+   "origin_date": "2026-11-10",
+   "owners": [
+    "prepare_structures",
+    "redocking"
+   ]
+  },
+  {
+   "operation": "redocking",
+   "identity": "f073a0db30fe5fdc2d64e2048fe2b7c3e621386c0d7569dc464bf83fcb246555",
+   "units": 2,
+   "current": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb",
+   "resolves_to": "f073a0db30fe5fdc2d64e2048fe2b7c3e621386c0d7569dc464bf83fcb246555",
+   "adopted": false,
+   "first_seen": "2026-11-08T23:15",
+   "names": [
+    "prepare_structures",
+    "redocking"
+   ],
+   "commits": [
+    [
+     "722b61f",
+     "2026-11-07"
+    ]
+   ],
+   "origin": "722b61f",
+   "origin_date": "2026-11-07",
+   "owners": [
+    "prepare_structures",
+    "redocking"
+   ]
+  },
+  {
+   "operation": "retrieve_structures",
+   "identity": "0caadc70eaad23ad894f1c98ac3e795eb6cd1bd4e82694e37edeebd79225f5f0",
+   "units": 114,
+   "current": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+   "resolves_to": "0caadc70eaad23ad894f1c98ac3e795eb6cd1bd4e82694e37edeebd79225f5f0",
+   "adopted": false,
+   "first_seen": "2026-11-08T17:55",
+   "names": [
+    "expand_similar_compounds",
+    "retrieve_compounds",
+    "retrieve_structures",
+    "retrieve_zinc"
+   ],
+   "commits": [
+    [
+     "95f1b10",
+     "2026-11-07"
+    ]
+   ],
+   "origin": "95f1b10",
+   "origin_date": "2026-11-07",
+   "owners": [
+    "expand_similar_compounds",
+    "retrieve_compounds",
+    "retrieve_structures",
+    "retrieve_zinc"
+   ]
+  }
+ ]
+}

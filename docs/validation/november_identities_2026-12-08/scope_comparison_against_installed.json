@@ -1,0 +1,401 @@
+{
+ "consensus@00a4b22": {
+  "units": 1,
+  "identity": "4e672e3c3d6b1fd2",
+  "added": [
+   "src/biomolexplorer/admet_config.py",
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/content_store.py",
+   "src/biomolexplorer/docking_reuse.py",
+   "src/biomolexplorer/provenance.py",
+   "src/biomolexplorer/published_results.py",
+   "src/biomolexplorer/receptor_compatibility.py",
+   "src/biomolexplorer/redocking_reuse.py",
+   "src/biomolexplorer/result_catalog.py",
+   "src/biomolexplorer/result_state.py",
+   "src/biomolexplorer/result_visibility.py",
+   "src/biomolexplorer/reuse_decisions.py",
+   "src/biomolexplorer/structure_sanitation.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/chimera_charge_repair.py",
+   "src/biomolexplorer/chimera_preparation.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/preparation_cache.py",
+   "src/biomolexplorer/redocking_cache.py",
+   "src/biomolexplorer/redocking_dock6.py",
+   "src/biomolexplorer/structure_cache.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/caad/docking.py",
+   "src/wrappers/docking.py",
+   "src/wrappers/redocking.py"
+  ],
+  "counts": [
+   50,
+   64
+  ]
+ },
+ "dynamics_dock6@4b1249a": {
+  "units": 1,
+  "identity": "b91e44dac975896d",
+  "added": [
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/content_store.py",
+   "src/biomolexplorer/md_cofactor_support.py",
+   "src/biomolexplorer/md_residue_support.py",
+   "src/biomolexplorer/md_torsion_support.py",
+   "src/biomolexplorer/provenance.py",
+   "src/biomolexplorer/reuse_decisions.py",
+   "src/biomolexplorer/structure_sanitation.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/md_analysis.py",
+   "src/biomolexplorer/md_cache.py",
+   "src/biomolexplorer/md_config.py",
+   "src/biomolexplorer/md_engine.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/published_results.py",
+   "src/biomolexplorer/result_catalog.py",
+   "src/biomolexplorer/result_state.py",
+   "src/biomolexplorer/result_visibility.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/wrappers/dynamics.py"
+  ],
+  "counts": [
+   43,
+   52
+  ]
+ },
+ "retrieve_pubchem@95f1b10": {
+  "units": 133,
+  "identity": "0fe69e915bcf2437",
+  "added": [
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/content_store.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/redocking_config.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/crawlers/pubchem.py"
+  ],
+  "counts": [
+   25,
+   28
+  ]
+ },
+ "docking_dock6@00a4b22": {
+  "units": 37,
+  "identity": "4e672e3c3d6b1fd2",
+  "added": [
+   "src/biomolexplorer/admet_config.py",
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/content_store.py",
+   "src/biomolexplorer/docking_reuse.py",
+   "src/biomolexplorer/provenance.py",
+   "src/biomolexplorer/published_results.py",
+   "src/biomolexplorer/receptor_compatibility.py",
+   "src/biomolexplorer/redocking_reuse.py",
+   "src/biomolexplorer/result_catalog.py",
+   "src/biomolexplorer/result_state.py",
+   "src/biomolexplorer/result_visibility.py",
+   "src/biomolexplorer/reuse_decisions.py",
+   "src/biomolexplorer/structure_sanitation.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/chimera_charge_repair.py",
+   "src/biomolexplorer/chimera_preparation.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/preparation_cache.py",
+   "src/biomolexplorer/redocking_cache.py",
+   "src/biomolexplorer/redocking_dock6.py",
+   "src/biomolexplorer/structure_cache.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/caad/docking.py",
+   "src/wrappers/docking.py",
+   "src/wrappers/redocking.py"
+  ],
+  "counts": [
+   50,
+   64
+  ]
+ },
+ "docking_vina@c3a3c0d": {
+  "units": 26,
+  "identity": "2fc0f49d02d35fd2",
+  "added": [
+   "src/biomolexplorer/admet_config.py",
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/consensus_io.py",
+   "src/biomolexplorer/consensus_model.py",
+   "src/biomolexplorer/content_store.py",
+   "src/biomolexplorer/dock6_protocol.py",
+   "src/biomolexplorer/docking_accounting.py",
+   "src/biomolexplorer/docking_reuse.py",
+   "src/biomolexplorer/provenance.py",
+   "src/biomolexplorer/published_results.py",
+   "src/biomolexplorer/receptor_compatibility.py",
+   "src/biomolexplorer/redocking_reuse.py",
+   "src/biomolexplorer/result_catalog.py",
+   "src/biomolexplorer/result_state.py",
+   "src/biomolexplorer/result_visibility.py",
+   "src/biomolexplorer/reuse_decisions.py",
+   "src/biomolexplorer/structure_sanitation.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/chimera_charge_repair.py",
+   "src/biomolexplorer/chimera_preparation.py",
+   "src/biomolexplorer/dock6_cache.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/preparation_cache.py",
+   "src/biomolexplorer/redocking_cache.py",
+   "src/biomolexplorer/redocking_config.py",
+   "src/biomolexplorer/redocking_dock6.py",
+   "src/biomolexplorer/structure_cache.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/caad/docking.py",
+   "src/wrappers/docking.py",
+   "src/wrappers/redocking.py"
+  ],
+  "counts": [
+   46,
+   64
+  ]
+ },
+ "docking_vina@00a4b22": {
+  "units": 10,
+  "identity": "4e672e3c3d6b1fd2",
+  "added": [
+   "src/biomolexplorer/admet_config.py",
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/content_store.py",
+   "src/biomolexplorer/docking_reuse.py",
+   "src/biomolexplorer/provenance.py",
+   "src/biomolexplorer/published_results.py",
+   "src/biomolexplorer/receptor_compatibility.py",
+   "src/biomolexplorer/redocking_reuse.py",
+   "src/biomolexplorer/result_catalog.py",
+   "src/biomolexplorer/result_state.py",
+   "src/biomolexplorer/result_visibility.py",
+   "src/biomolexplorer/reuse_decisions.py",
+   "src/biomolexplorer/structure_sanitation.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/chimera_charge_repair.py",
+   "src/biomolexplorer/chimera_preparation.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/preparation_cache.py",
+   "src/biomolexplorer/redocking_cache.py",
+   "src/biomolexplorer/redocking_dock6.py",
+   "src/biomolexplorer/structure_cache.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/caad/docking.py",
+   "src/wrappers/docking.py",
+   "src/wrappers/redocking.py"
+  ],
+  "counts": [
+   50,
+   64
+  ]
+ },
+ "redocking@00a4b22": {
+  "units": 20,
+  "identity": "bc65d1bf30d64f6e",
+  "added": [
+   "src/biomolexplorer/admet_config.py",
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/content_store.py",
+   "src/biomolexplorer/docking_reuse.py",
+   "src/biomolexplorer/provenance.py",
+   "src/biomolexplorer/published_results.py",
+   "src/biomolexplorer/receptor_compatibility.py",
+   "src/biomolexplorer/redocking_reuse.py",
+   "src/biomolexplorer/result_catalog.py",
+   "src/biomolexplorer/result_state.py",
+   "src/biomolexplorer/result_visibility.py",
+   "src/biomolexplorer/reuse_decisions.py",
+   "src/biomolexplorer/structure_sanitation.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/chimera_charge_repair.py",
+   "src/biomolexplorer/chimera_preparation.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/preparation_cache.py",
+   "src/biomolexplorer/redocking_cache.py",
+   "src/biomolexplorer/redocking_dock6.py",
+   "src/biomolexplorer/structure_cache.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/caad/docking.py",
+   "src/wrappers/redocking.py"
+  ],
+  "counts": [
+   46,
+   60
+  ]
+ },
+ "redocking@c3a3c0d": {
+  "units": 4,
+  "identity": "d5daf571669e86f2",
+  "added": [
+   "src/biomolexplorer/admet_config.py",
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/content_store.py",
+   "src/biomolexplorer/dock6_protocol.py",
+   "src/biomolexplorer/docking_reuse.py",
+   "src/biomolexplorer/provenance.py",
+   "src/biomolexplorer/published_results.py",
+   "src/biomolexplorer/receptor_compatibility.py",
+   "src/biomolexplorer/redocking_reuse.py",
+   "src/biomolexplorer/result_catalog.py",
+   "src/biomolexplorer/result_state.py",
+   "src/biomolexplorer/result_visibility.py",
+   "src/biomolexplorer/reuse_decisions.py",
+   "src/biomolexplorer/structure_sanitation.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/chimera_charge_repair.py",
+   "src/biomolexplorer/chimera_preparation.py",
+   "src/biomolexplorer/dock6_cache.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/preparation_cache.py",
+   "src/biomolexplorer/redocking_cache.py",
+   "src/biomolexplorer/redocking_config.py",
+   "src/biomolexplorer/redocking_dock6.py",
+   "src/biomolexplorer/structure_cache.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/caad/docking.py",
+   "src/wrappers/redocking.py"
+  ],
+  "counts": [
+   45,
+   60
+  ]
+ },
+ "redocking@722b61f": {
+  "units": 2,
+  "identity": "f073a0db30fe5fdc",
+  "added": [
+   "src/biomolexplorer/admet_config.py",
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/content_store.py",
+   "src/biomolexplorer/dock6_protocol.py",
+   "src/biomolexplorer/docking_reuse.py",
+   "src/biomolexplorer/provenance.py",
+   "src/biomolexplorer/published_results.py",
+   "src/biomolexplorer/receptor_compatibility.py",
+   "src/biomolexplorer/redocking_reuse.py",
+   "src/biomolexplorer/result_catalog.py",
+   "src/biomolexplorer/result_state.py",
+   "src/biomolexplorer/result_visibility.py",
+   "src/biomolexplorer/reuse_decisions.py",
+   "src/biomolexplorer/structure_sanitation.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/chimera_charge_repair.py",
+   "src/biomolexplorer/chimera_preparation.py",
+   "src/biomolexplorer/dock6_cache.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/preparation_cache.py",
+   "src/biomolexplorer/redocking_cache.py",
+   "src/biomolexplorer/redocking_config.py",
+   "src/biomolexplorer/redocking_dock6.py",
+   "src/biomolexplorer/redocking_preparation.py",
+   "src/biomolexplorer/structure_cache.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/caad/docking.py",
+   "src/wrappers/redocking.py"
+  ],
+  "counts": [
+   45,
+   60
+  ]
+ },
+ "retrieve_structures@95f1b10": {
+  "units": 114,
+  "identity": "0caadc70eaad23ad",
+  "added": [
+   "src/biomolexplorer/cache_signature.py",
+   "src/biomolexplorer/checkpoint_ledger.py",
+   "src/biomolexplorer/content_store.py"
+  ],
+  "removed": [],
+  "changed": [
+   "src/biomolexplorer/calculation_cache.py",
+   "src/biomolexplorer/docking_data.py",
+   "src/biomolexplorer/docking_preparation.py",
+   "src/biomolexplorer/input_validation.py",
+   "src/biomolexplorer/ligand_cache.py",
+   "src/biomolexplorer/molecule_quality.py",
+   "src/biomolexplorer/redocking_config.py",
+   "src/biomolexplorer/structure_selection.py",
+   "src/crawlers/pubchem.py"
+  ],
+  "counts": [
+   36,
+   39
+  ]
+ }
+}
