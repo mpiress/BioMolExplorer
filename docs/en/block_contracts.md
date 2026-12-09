@@ -204,6 +204,17 @@ the code that produced it: `audited_identity` is what reconciles that literal
 with the installed one, which is why the audited entry has to exist for every
 historical value meant to stay reusable, not only for the most recent.
 
+A third rule, from #78: one digest can be the identity of **several operations
+at once**, because their import closures are the same files — on 2026-11-07 a
+single value was what `retrieve_structures`, `retrieve_compounds`,
+`retrieve_zinc` and `expand_similar_compounds` all computed. Such a value
+cannot be aliased in the flat map, which would have to name four canonicals.
+`operation_aliases` is the map for those: indexed by operation and then by
+digest, consulted before the flat one, so the entry says which operation the
+audit is about and applies to no other. The flat map keeps meaning what it
+always meant — this value, for any operation that computed it — and is not
+rewritten, because its order is the history of the file.
+
 Some files have their digest go **raw** into a checkpoint key, with no alias
 possible: the list is `RAW_KEYED`, in `tests/test_processing_identity.py`.
 Editing them invalidates results already computed. If the new block needs

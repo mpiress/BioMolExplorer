@@ -1921,5 +1921,338 @@
         "previous": "09bc2d53dffabfc18e4f58bdd0b5f53091f7d3158ab5c971bf48d9ce2874cadb"
       }
     ]
+  },
+  "operation_aliases": {
+    "retrieve_pubchem": {
+      "0fe69e915bcf2437164632fd317b1db30ddece1604bb632a52167c8675d33e57": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+      "2a0e1e17348f155a8827e09e03840319457fa2a91280ed21e4851c969cc178ad": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+      "d27d5006f936dc078c8f37e0590ff9965c8d8cfbcd8dca7cb522c814a7fa95df": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+      "0bb603fc9fb075681ef31eb323a0b1b3deb8764d4a2649422b7732d4dbf18279": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838"
+    },
+    "retrieve_structures": {
+      "0caadc70eaad23ad894f1c98ac3e795eb6cd1bd4e82694e37edeebd79225f5f0": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "1be64a50628a2c113843e36cb971a17bf9693a97536498c842bba1b85ad45be0": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "4e8c97cd1d226aa3271289b4c4fa2dd0dd63179bc3d6ac8af7ece69a54f7824d": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+      "59fd29808a305bcebfd2ac556375be7b35c06e7ce2c0f7b990e8959afd676efa": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880"
+    },
+    "consensus": {
+      "8bd62e322da333b855dcbe7f300d754698a85f4aa2cf3dce026e5cd3555a2e14": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+      "9bf5baad8cacee4fae34ffe28af0b9aa04f14a946a390cb48a0293d4472fcb88": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+      "6ffc1db3643b6498ae788e06af342694efcc1fdab2df338d64772775f43bfc0c": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+      "262ec9b5dd9a4ed2ac974a082671b3b1b93ebad04a2198861337382ee481a034": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+      "04740904bfba1208a05c9b4814d74be77aa83cf1e778c37c2ac275648488f4b3": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+      "ffc573d7895ee3f64514c2160247c9c9f869798a9030eb5b78bf8dbe9de8ef74": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+      "ca458f2b7795ca1c32cfa68f0b3c735d8b148f4fac3ff672be82b5d4d8b246df": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb"
+    },
+    "graphs": {
+      "46c0d7f5055b6e633966e304f0d15faa029f3405233d3ea075ff8346424d0505": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
+      "3899182bbaef16486278c733955d142f89a982cddb235067a8718fa2886249ea": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
+      "eafe242f7fb6f94767f620557f78ad0914cda87cc6592d26f0a92a80ae9c884a": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e"
+    },
+    "admet": {
+      "8851c9e0d0bf0610b6f8685ed5dbaf73ba76dc4b22a720676fc38403d5e9d829": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+      "bdef4c0d1e74497946ced114cb1c66a58c9532b1243efce21f08696f236265dc": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+      "81e710e36394d4f6ea6748af50db74b08b593fe2f2ad09114241dac1da237818": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752"
+    }
+  },
+  "audit_2026_12_08_issue_78_november_identities": {
+    "reason": "Os digests crus de builds de novembro de 2026 e os destinos de alias que nenhuma entrada de audit nomeava (#78, desdobramento da #42). O mapa passa a ter uma se\u00e7\u00e3o indexada por opera\u00e7\u00e3o e digest, porque 214 das 356 unidades recuper\u00e1veis e 12 dos 13 destinos superados est\u00e3o em valores que v\u00e1rias opera\u00e7\u00f5es computaram ao mesmo tempo, e um valor assim n\u00e3o pode nomear um can\u00f4nico s\u00f3 no mapa plano.",
+    "checked_by": "mpiress",
+    "checked_on": "2026-12-08",
+    "method": "Varredura de todos os commits de 15/10 a 02/12/2026: um worktree por commit, com pathlib.Path.read_bytes instrumentado durante a chamada real de operation_digest, de modo que a lista de arquivos \u00e9 subproduto do digest que o pr\u00f3prio produto calcula. 49 commits medidos; os 15 restantes s\u00e3o de outubro e n\u00e3o podem ter produzido identidade de novembro, porque operation_digest ainda n\u00e3o existia ou o stage_cache.py daquele commit n\u00e3o compila. Censo das identidades gravadas lido do workspace real em mode=ro, sem construir WorkspaceStore.",
+    "commits_swept": [
+      "00a4b22",
+      "0b3e0af",
+      "0c365dd",
+      "1f0d949",
+      "2010fd2",
+      "26f74b5",
+      "2787150",
+      "281abe4",
+      "2b3d910",
+      "2b43b05",
+      "32bf86b",
+      "3359478",
+      "3951afd",
+      "431e137",
+      "4b1249a",
+      "5088bc5",
+      "5220ebe",
+      "5e02d6b",
+      "611fb2f",
+      "71921da",
+      "722b61f",
+      "78b3b84",
+      "79160e1",
+      "7b3f79b",
+      "7f0b5ee",
+      "85564de",
+      "86bee26",
+      "887161a",
+      "942ac85",
+      "95f1b10",
+      "96020b9",
+      "969bb10",
+      "98bf646",
+      "9bdb316",
+      "HEAD",
+      "a87b39f",
+      "c3a3c0d",
+      "c55dd8f",
+      "ca4cefe",
+      "cf174f3",
+      "d9e488e",
+      "d9e53fe",
+      "dbcd04c",
+      "e40d510",
+      "e88f751",
+      "ece7363",
+      "ecffc28",
+      "eda4b80",
+      "f48cf79",
+      "f8e32a8"
+    ],
+    "entries": [
+      {
+        "scope": "operation",
+        "operation": "retrieve_pubchem",
+        "current": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+        "previous": "0fe69e915bcf2437164632fd317b1db30ddece1604bb632a52167c8675d33e57",
+        "origin": [
+          "95f1b10 (2026-11-07)"
+        ],
+        "reason": "O escopo mudou por infraestrutura: a loja de conte\u00fado e o ledger de checkpoints entraram no fechamento, o cache de c\u00e1lculo passou a verificar bytes por stamp de sistema de arquivos, e as c\u00f3pias passaram pelo helper de storage. Nenhuma mudan\u00e7a altera o que esta opera\u00e7\u00e3o calcula."
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_pubchem",
+        "current": "1fe29bccc55de4d6b1e3f6825c82135394135b0323300b9188e35ef82ab04838",
+        "previous": "2a0e1e17348f155a8827e09e03840319457fa2a91280ed21e4851c969cc178ad",
+        "origin": [
+          "00a4b22 (2026-11-11)",
+          "f48cf79 (2026-11-11)",
+          "4b1249a (2026-11-12)",
+          "dbcd04c (2026-11-13)",
+          "32bf86b (2026-11-13)",
+          "78b3b84 (2026-11-13)",
+          "0b3e0af (2026-11-14)",
+          "887161a (2026-11-14)",
+          "611fb2f (2026-11-14)",
+          "2787150 (2026-11-15)",
+          "5e02d6b (2026-11-15)",
+          "ca4cefe (2026-11-24)"
+        ],
+        "reason": "O escopo mudou por infraestrutura: a loja de conte\u00fado e o ledger de checkpoints entraram no fechamento, o cache de c\u00e1lculo passou a verificar bytes por stamp de sistema de arquivos, e as c\u00f3pias passaram pelo helper de storage. Nenhuma mudan\u00e7a altera o que esta opera\u00e7\u00e3o calcula."
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_structures",
+        "current": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "previous": "0caadc70eaad23ad894f1c98ac3e795eb6cd1bd4e82694e37edeebd79225f5f0",
+        "origin": [
+          "95f1b10 (2026-11-07)"
+        ],
+        "reason": "O escopo mudou por infraestrutura: a loja de conte\u00fado e o ledger de checkpoints entraram no fechamento, o cache de c\u00e1lculo passou a verificar bytes por stamp de sistema de arquivos, e as c\u00f3pias passaram pelo helper de storage. Nenhuma mudan\u00e7a altera o que esta opera\u00e7\u00e3o calcula."
+      },
+      {
+        "scope": "operation",
+        "operation": "retrieve_structures",
+        "current": "67655a01df1ddaeeedb11d57dfb729af0841150e6ca501d2d903611e3d741880",
+        "previous": "1be64a50628a2c113843e36cb971a17bf9693a97536498c842bba1b85ad45be0",
+        "origin": [
+          "00a4b22 (2026-11-11)",
+          "f48cf79 (2026-11-11)",
+          "4b1249a (2026-11-12)",
+          "dbcd04c (2026-11-13)",
+          "32bf86b (2026-11-13)",
+          "78b3b84 (2026-11-13)",
+          "0b3e0af (2026-11-14)",
+          "887161a (2026-11-14)",
+          "611fb2f (2026-11-14)",
+          "2787150 (2026-11-15)",
+          "5e02d6b (2026-11-15)",
+          "ca4cefe (2026-11-24)"
+        ],
+        "reason": "O escopo mudou por infraestrutura: a loja de conte\u00fado e o ledger de checkpoints entraram no fechamento, o cache de c\u00e1lculo passou a verificar bytes por stamp de sistema de arquivos, e as c\u00f3pias passaram pelo helper de storage. Nenhuma mudan\u00e7a altera o que esta opera\u00e7\u00e3o calcula."
+      },
+      {
+        "scope": "operation",
+        "operation": "consensus",
+        "current": "f425c2d310c36311e74a635b0d6a69b4b390354d6786c610a06a8c50d3cf10bb",
+        "previous": "8bd62e322da333b855dcbe7f300d754698a85f4aa2cf3dce026e5cd3555a2e14",
+        "origin": [
+          "f48cf79 (2026-11-11)",
+          "00a4b22 (2026-11-11)",
+          "4b1249a (2026-11-12)"
+        ],
+        "reason": "generate_consensus, consensus_model.py e consensus_io.py s\u00e3o id\u00eanticos a hoje, byte por byte. O fechamento ganhou a prepara\u00e7\u00e3o de receptor saneada (structure_sanitation, 13/11), que o consenso n\u00e3o executa: ele l\u00ea tabelas de score, e os resultados que as produzem t\u00eam identidade pr\u00f3pria e digest de entrada pr\u00f3prio. O escopo mudou por infraestrutura: a loja de conte\u00fado e o ledger de checkpoints entraram no fechamento, o cache de c\u00e1lculo passou a verificar bytes por stamp de sistema de arquivos, e as c\u00f3pias passaram pelo helper de storage. Nenhuma mudan\u00e7a altera o que esta opera\u00e7\u00e3o calcula."
+      },
+      {
+        "scope": "operation",
+        "operation": "graphs",
+        "current": "6afcf64d6e7c311446a2e411676938ad7d106b728b1493fd8341adffa573005e",
+        "previous": "46c0d7f5055b6e633966e304f0d15faa029f3405233d3ea075ff8346424d0505",
+        "origin": [
+          "00a4b22 (2026-11-11)",
+          "f48cf79 (2026-11-11)",
+          "4b1249a (2026-11-12)",
+          "dbcd04c (2026-11-13)",
+          "32bf86b (2026-11-13)",
+          "78b3b84 (2026-11-13)",
+          "0b3e0af (2026-11-14)",
+          "887161a (2026-11-14)",
+          "611fb2f (2026-11-14)",
+          "2787150 (2026-11-15)",
+          "5e02d6b (2026-11-15)",
+          "ca4cefe (2026-11-24)"
+        ],
+        "reason": "caad/graph_results.py fixou a ordem de desenho de n\u00f3s sobrepostos, que variava com a semente de hash, e declara render identicamente; molecular_cache.py passou a chavear a impress\u00e3o digital pelo modelo de assinatura, com o mesmo protocolo (tipo, raio, bits). O escopo mudou por infraestrutura: a loja de conte\u00fado e o ledger de checkpoints entraram no fechamento, o cache de c\u00e1lculo passou a verificar bytes por stamp de sistema de arquivos, e as c\u00f3pias passaram pelo helper de storage. Nenhuma mudan\u00e7a altera o que esta opera\u00e7\u00e3o calcula."
+      },
+      {
+        "scope": "operation",
+        "operation": "admet",
+        "current": "e4c079acc10905a0df5eeb37d5b23900dfe66c86e19c73b7f100913b9972c752",
+        "previous": "8851c9e0d0bf0610b6f8685ed5dbaf73ba76dc4b22a720676fc38403d5e9d829",
+        "origin": [
+          "00a4b22 (2026-11-11)",
+          "f48cf79 (2026-11-11)",
+          "4b1249a (2026-11-12)",
+          "dbcd04c (2026-11-13)",
+          "32bf86b (2026-11-13)",
+          "78b3b84 (2026-11-13)",
+          "0b3e0af (2026-11-14)",
+          "887161a (2026-11-14)",
+          "611fb2f (2026-11-14)",
+          "2787150 (2026-11-15)",
+          "5e02d6b (2026-11-15)",
+          "ca4cefe (2026-11-24)"
+        ],
+        "reason": "Os descritores sa\u00edram de wrappers/admet.py para admet_descriptors.py com as mesmas chamadas, os mesmos argumentos e o mesmo condicionamento ao perfil legado. Diferen\u00e7a registrada: sem cat\u00e1logo de alertas selecionado, a tabela de revis\u00e3o *_alerts.csv deixou de ser escrita, porque duplicaria a tabela avaliada; os valores dos descritores n\u00e3o mudaram. O escopo mudou por infraestrutura: a loja de conte\u00fado e o ledger de checkpoints entraram no fechamento, o cache de c\u00e1lculo passou a verificar bytes por stamp de sistema de arquivos, e as c\u00f3pias passaram pelo helper de storage. Nenhuma mudan\u00e7a altera o que esta opera\u00e7\u00e3o calcula."
+      }
+    ],
+    "not_aliased": {
+      "b91e44dac975896d5276b80b16433a2557bb575a41ce8559a79c67fc56a7a39e": {
+        "operation": "dynamics_dock6",
+        "units": 1,
+        "origin": "4b1249a (2026-11-12)",
+        "reason": "A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      },
+      "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81": {
+        "operation": "docking_vina",
+        "units": 10,
+        "origin": "00a4b22 (2026-11-11)",
+        "reason": "A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      },
+      "2fc0f49d02d35fd2e3b08f6f648c681ee61df00db9844e0ef49d6a1c61f844cd": {
+        "operation": "docking_vina",
+        "units": 26,
+        "origin": "c3a3c0d (2026-11-10)",
+        "reason": "A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      },
+      "bc65d1bf30d64f6e89d5111f56b91a4cd66658bf547e534823cf8a2ab767b64a": {
+        "operation": "redocking",
+        "units": 20,
+        "origin": "00a4b22 (2026-11-11)",
+        "reason": "A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      },
+      "d5daf571669e86f2dd7db5d8e030edd04eb8f823ee300b5a510b0cf17d38fe0a": {
+        "operation": "redocking",
+        "units": 4,
+        "origin": "c3a3c0d (2026-11-10)",
+        "reason": "A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      },
+      "f073a0db30fe5fdc2d64e2048fe2b7c3e621386c0d7569dc464bf83fcb246555": {
+        "operation": "redocking",
+        "units": 2,
+        "origin": "722b61f (2026-11-07)",
+        "reason": "A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      },
+      "0dc18ff9d42dc73d8088783dd393bee4c128eac1362f6b22fffd632cf2ed6d8c": {
+        "reason": "destino superado, auditado como consensus/docking_dock6/docking_vina; A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      },
+      "7305453dc23752cb51b2f410d66e2301805b8efd50c5f8e88517695499cea9e2": {
+        "reason": "destino superado, identidade de consensus/docking_dock6/docking_vina em 29/10; A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      },
+      "f4295fbe300eb121a6e9b2708a1860c2802d945f00229870ba05e9078664a0d4": {
+        "reason": "destino superado, identidade de prepare_structures/redocking em 29/10; A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      },
+      "00ef81c19291b5fdc907413fe9611c9eb757210180202af52dea568c737eca1f": {
+        "reason": "destino superado, identidade de dynamics_dock6 em 11/11; md_engine passou a chamar structure_sanitation.sanitize. A prepara\u00e7\u00e3o do receptor passou a sanear a estrutura antes de o Chimera carreg\u00e1-la (structure_sanitation, em dbcd04c de 13/11/2026, depois destes resultados), a prepara\u00e7\u00e3o de ligante mudou a pol\u00edtica de carga e de serializa\u00e7\u00e3o PDBQT, e docking_preparation for\u00e7a minimize=False nos modos novos do DOCK6. O receptor docado hoje n\u00e3o \u00e9 o de novembro: a identidade mudou por ci\u00eancia."
+      }
+    },
+    "unknown_origin": {
+      "1163de9ec3506f56d2494889364da9efa9a1e658b740b1d7de248286c956c89d": {
+        "operation": "admet",
+        "units": 100,
+        "first_seen": "2026-11-07T17:40",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "2b104fce6082163c1e81c8b3ae77ec1d03cdb43adc1ec4b27828755026c5a1f4": {
+        "operation": "admet",
+        "units": 171,
+        "first_seen": "2026-11-08T17:55",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "af03d7ef15c9667376c88a68275e864e2836b2c064d71b68102b36cc39a6abf1": {
+        "operation": "docking_vina",
+        "units": 12,
+        "first_seen": "2026-11-09T20:14",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "f636cbcdb5f7e35fe711701185e173bfbc082aaff6aee06117710267cd4e9343": {
+        "operation": "docking_vina",
+        "units": 1,
+        "first_seen": "2026-11-10T09:25",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "cb5817a2923696c5bfc05dadce1deb2a2e56ebb17ef92a7eaca951b82c8a9f5c": {
+        "operation": "dynamics_dock6",
+        "units": 2,
+        "first_seen": "2026-11-13T09:25",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "ce3a488244b8b490604f7b3c0c934d43bf390ac98d748b51957ebbaaab79263a": {
+        "operation": "graphs",
+        "units": 247,
+        "first_seen": "2026-11-08T17:55",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "c43416991b851a174cee5327195c21a5fcdbe85c0c3d481dfd1d0ba0deb1d91d": {
+        "operation": "pose_validation",
+        "units": 2,
+        "first_seen": "2026-11-26T06:21",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "18a63b8e474e1d06d04929a7ba1f53751a80f506ea37e9a783fa1dfadaa40d8f": {
+        "operation": "redocking",
+        "units": 2,
+        "first_seen": "2026-11-09T00:13",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "7c9348cb389468495f261953a03cb248e530a7383ffd339cf4d0f3fd7d014ddf": {
+        "operation": "redocking",
+        "units": 2,
+        "first_seen": "2026-11-10T09:25",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "c0b9acc15a6562ccf0d3f6d6b92f7a5168eec1bee11293f9112fef414aebfa63": {
+        "operation": "redocking",
+        "units": 445,
+        "first_seen": "2026-11-08T17:55",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "0fa9e7289b5889d20862962ba280277312e2701e6f9a10c6d20faf41e9588b30": {
+        "operation": "similarity",
+        "units": 247,
+        "first_seen": "2026-11-08T17:55",
+        "reason": "Nenhum dos 49 commits mensur\u00e1veis entre 15/10 e 02/12/2026 computa este valor para esta opera\u00e7\u00e3o, e a primeira apari\u00e7\u00e3o cai estritamente entre dois commits cujos digests s\u00e3o ambos diferentes: o c\u00f3digo que a produziu nunca foi gravado. O escopo \u00e9 irrecuper\u00e1vel, ent\u00e3o nenhum audit pode dizer se o m\u00e9todo mudou, e nada \u00e9 aliasado com base nisso."
+      },
+      "484e65c4bdf2e8f9": {
+        "reason": "Destino superado que a varredura dos 49 commits n\u00e3o reproduz em nenhuma opera\u00e7\u00e3o: origem desconhecida, n\u00e3o religado."
+      },
+      "49c413164b6c2b43": {
+        "reason": "Destino superado que a varredura dos 49 commits n\u00e3o reproduz em nenhuma opera\u00e7\u00e3o: origem desconhecida, n\u00e3o religado."
+      }
+    }
   }
 }

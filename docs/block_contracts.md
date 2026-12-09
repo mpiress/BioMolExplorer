@@ -205,6 +205,18 @@ produziu: é `audited_identity` que reconcilia esse literal com o instalado, e �
 por isso que a entrada auditada precisa existir para cada valor histórico que se
 queira reusar, não só para o mais recente.
 
+Uma terceira regra, da #78: um digest pode ser a identidade de **várias
+operações ao mesmo tempo**, porque os fechamentos de import delas são os mesmos
+arquivos — em 07/11/2026 um único valor era o que `retrieve_structures`,
+`retrieve_compounds`, `retrieve_zinc` e `expand_similar_compounds` calculavam.
+Um valor assim não pode ser aliasado no mapa plano, que teria de nomear quatro
+canônicos. Para esses existe `operation_aliases`, indexado por operação e depois
+por digest, consultado antes do mapa plano: a entrada diz de qual operação o
+audit está falando, e não vale para nenhuma outra. O mapa plano continua
+significando o que sempre significou — este valor, para qualquer operação que o
+tenha calculado — e não é reescrito, porque a ordem dele é a história do
+arquivo.
+
 Há arquivos cujo digest entra **cru** na chave de um checkpoint, sem alias
 possível: a lista está em `RAW_KEYED`, em `tests/test_processing_identity.py`.
 Editá-los invalida resultados já calculados. Se o bloco novo precisa de algo

@@ -1,0 +1,491 @@
+{
+ "unit": "um estágio ou um de seus batches, como a medição da #42",
+ "units": 2020,
+ "runs_with_identities": 21,
+ "runs": 45,
+ "adopted_before": 688,
+ "commits_measured": 49,
+ "commits_measured_list": [
+  "00a4b22",
+  "0b3e0af",
+  "0c365dd",
+  "1f0d949",
+  "2010fd2",
+  "26f74b5",
+  "2787150",
+  "281abe4",
+  "2b3d910",
+  "2b43b05",
+  "32bf86b",
+  "3359478",
+  "3951afd",
+  "431e137",
+  "4b1249a",
+  "5088bc5",
+  "5220ebe",
+  "5e02d6b",
+  "611fb2f",
+  "71921da",
+  "722b61f",
+  "78b3b84",
+  "79160e1",
+  "7b3f79b",
+  "7f0b5ee",
+  "85564de",
+  "86bee26",
+  "887161a",
+  "942ac85",
+  "95f1b10",
+  "96020b9",
+  "969bb10",
+  "98bf646",
+  "9bdb316",
+  "a87b39f",
+  "c3a3c0d",
+  "c55dd8f",
+  "ca4cefe",
+  "cf174f3",
+  "d9e488e",
+  "d9e53fe",
+  "dbcd04c",
+  "e40d510",
+  "e88f751",
+  "ece7363",
+  "ecffc28",
+  "eda4b80",
+  "f48cf79",
+  "f8e32a8"
+ ],
+ "values": [
+  {
+   "operation": "admet",
+   "recorded": "1163de9ec3506f56d2494889364da9efa9a1e658b740b1d7de248286c956c89d",
+   "units": 100,
+   "first_seen": "2026-11-07T17:40",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "admet",
+   "recorded": "2b104fce6082163c1e81c8b3ae77ec1d03cdb43adc1ec4b27828755026c5a1f4",
+   "units": 171,
+   "first_seen": "2026-11-08T17:55",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "admet",
+   "recorded": "8e6e4e52db0f33d809eb546d64612528e32a4ab57361917b3dea05def953c5af",
+   "units": 14,
+   "first_seen": "2026-11-07T11:21",
+   "adopted_before_78": true,
+   "origin": [
+    "3951afd (2026-10-31)",
+    "96020b9 (2026-10-31)",
+    "e40d510 (2026-10-31)",
+    "2010fd2 (2026-10-31)",
+    "ece7363 (2026-10-31)",
+    "5220ebe (2026-10-31)",
+    "26f74b5 (2026-11-03)",
+    "f8e32a8 (2026-11-03)",
+    "79160e1 (2026-11-03)"
+   ],
+   "owners_at_origin": [
+    "admet"
+   ]
+  },
+  {
+   "operation": "consensus",
+   "recorded": "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81",
+   "units": 1,
+   "first_seen": "2026-11-10T11:10",
+   "adopted_before_78": false,
+   "origin": [
+    "00a4b22 (2026-11-11)",
+    "f48cf79 (2026-11-11)",
+    "4b1249a (2026-11-12)"
+   ],
+   "owners_at_origin": [
+    "docking_dock6",
+    "docking_vina"
+   ]
+  },
+  {
+   "operation": "consensus",
+   "recorded": "8bd62e322da333b855dcbe7f300d754698a85f4aa2cf3dce026e5cd3555a2e14",
+   "units": 8,
+   "first_seen": "2026-11-11T07:46",
+   "adopted_before_78": false,
+   "origin": [
+    "00a4b22 (2026-11-11)",
+    "f48cf79 (2026-11-11)",
+    "4b1249a (2026-11-12)"
+   ],
+   "owners_at_origin": [
+    "consensus"
+   ]
+  },
+  {
+   "operation": "docking_dock6",
+   "recorded": "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81",
+   "units": 37,
+   "first_seen": "2026-11-10T11:10",
+   "adopted_before_78": false,
+   "origin": [
+    "00a4b22 (2026-11-11)",
+    "f48cf79 (2026-11-11)",
+    "4b1249a (2026-11-12)"
+   ],
+   "owners_at_origin": [
+    "docking_dock6",
+    "docking_vina"
+   ]
+  },
+  {
+   "operation": "docking_vina",
+   "recorded": "2fc0f49d02d35fd2e3b08f6f648c681ee61df00db9844e0ef49d6a1c61f844cd",
+   "units": 26,
+   "first_seen": "2026-11-09T20:14",
+   "adopted_before_78": false,
+   "origin": [
+    "c3a3c0d (2026-11-10)",
+    "ecffc28 (2026-11-10)"
+   ],
+   "owners_at_origin": [
+    "consensus",
+    "docking_dock6",
+    "docking_vina"
+   ]
+  },
+  {
+   "operation": "docking_vina",
+   "recorded": "4e672e3c3d6b1fd2e70498571856baf331735a87e54ec32ed85997cb6186ba81",
+   "units": 10,
+   "first_seen": "2026-11-10T11:10",
+   "adopted_before_78": false,
+   "origin": [
+    "00a4b22 (2026-11-11)",
+    "f48cf79 (2026-11-11)",
+    "4b1249a (2026-11-12)"
+   ],
+   "owners_at_origin": [
+    "docking_dock6",
+    "docking_vina"
+   ]
+  },
+  {
+   "operation": "docking_vina",
+   "recorded": "af03d7ef15c9667376c88a68275e864e2836b2c064d71b68102b36cc39a6abf1",
+   "units": 12,
+   "first_seen": "2026-11-09T20:14",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "docking_vina",
+   "recorded": "f636cbcdb5f7e35fe711701185e173bfbc082aaff6aee06117710267cd4e9343",
+   "units": 1,
+   "first_seen": "2026-11-10T09:25",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "dynamics_dock6",
+   "recorded": "b91e44dac975896d5276b80b16433a2557bb575a41ce8559a79c67fc56a7a39e",
+   "units": 1,
+   "first_seen": "2026-11-12T21:00",
+   "adopted_before_78": false,
+   "origin": [
+    "4b1249a (2026-11-12)"
+   ],
+   "owners_at_origin": [
+    "dynamics_dock6"
+   ]
+  },
+  {
+   "operation": "dynamics_dock6",
+   "recorded": "cb5817a2923696c5bfc05dadce1deb2a2e56ebb17ef92a7eaca951b82c8a9f5c",
+   "units": 2,
+   "first_seen": "2026-11-13T09:25",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "fingerprints",
+   "recorded": "8abf2f9efce9cb969d5210770245b283790968379322b591db30b86b7b1ad72e",
+   "units": 260,
+   "first_seen": "2026-11-07T11:21",
+   "adopted_before_78": true,
+   "origin": [
+    "9bdb316 (2026-10-29)",
+    "0c365dd (2026-10-29)",
+    "2010fd2 (2026-10-31)",
+    "96020b9 (2026-10-31)",
+    "ece7363 (2026-10-31)",
+    "3951afd (2026-10-31)",
+    "e40d510 (2026-10-31)",
+    "5220ebe (2026-10-31)",
+    "f8e32a8 (2026-11-03)",
+    "26f74b5 (2026-11-03)",
+    "79160e1 (2026-11-03)",
+    "722b61f (2026-11-07)",
+    "95f1b10 (2026-11-07)",
+    "c3a3c0d (2026-11-10)",
+    "ecffc28 (2026-11-10)",
+    "00a4b22 (2026-11-11)",
+    "f48cf79 (2026-11-11)",
+    "4b1249a (2026-11-12)",
+    "dbcd04c (2026-11-13)",
+    "32bf86b (2026-11-13)",
+    "78b3b84 (2026-11-13)",
+    "0b3e0af (2026-11-14)",
+    "887161a (2026-11-14)",
+    "611fb2f (2026-11-14)",
+    "2787150 (2026-11-15)",
+    "5e02d6b (2026-11-15)",
+    "ca4cefe (2026-11-24)"
+   ],
+   "owners_at_origin": [
+    "fingerprints"
+   ]
+  },
+  {
+   "operation": "graphs",
+   "recorded": "5b0dec85d0a0f78cfca2d17aed6d632dd60f300145a8017b4929576933bda1fb",
+   "units": 13,
+   "first_seen": "2026-11-07T11:21",
+   "adopted_before_78": true,
+   "origin": [
+    "3951afd (2026-10-31)",
+    "96020b9 (2026-10-31)",
+    "e40d510 (2026-10-31)",
+    "2010fd2 (2026-10-31)",
+    "ece7363 (2026-10-31)",
+    "5220ebe (2026-10-31)",
+    "26f74b5 (2026-11-03)",
+    "f8e32a8 (2026-11-03)",
+    "79160e1 (2026-11-03)"
+   ],
+   "owners_at_origin": [
+    "graphs"
+   ]
+  },
+  {
+   "operation": "graphs",
+   "recorded": "ce3a488244b8b490604f7b3c0c934d43bf390ac98d748b51957ebbaaab79263a",
+   "units": 247,
+   "first_seen": "2026-11-08T17:55",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "pose_validation",
+   "recorded": "c43416991b851a174cee5327195c21a5fcdbe85c0c3d481dfd1d0ba0deb1d91d",
+   "units": 2,
+   "first_seen": "2026-11-26T06:21",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "redocking",
+   "recorded": "18a63b8e474e1d06d04929a7ba1f53751a80f506ea37e9a783fa1dfadaa40d8f",
+   "units": 2,
+   "first_seen": "2026-11-09T00:13",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "redocking",
+   "recorded": "7c9348cb389468495f261953a03cb248e530a7383ffd339cf4d0f3fd7d014ddf",
+   "units": 2,
+   "first_seen": "2026-11-10T09:25",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "redocking",
+   "recorded": "bc65d1bf30d64f6e89d5111f56b91a4cd66658bf547e534823cf8a2ab767b64a",
+   "units": 20,
+   "first_seen": "2026-11-10T11:10",
+   "adopted_before_78": false,
+   "origin": [
+    "00a4b22 (2026-11-11)",
+    "f48cf79 (2026-11-11)",
+    "4b1249a (2026-11-12)"
+   ],
+   "owners_at_origin": [
+    "prepare_structures",
+    "redocking"
+   ]
+  },
+  {
+   "operation": "redocking",
+   "recorded": "c0b9acc15a6562ccf0d3f6d6b92f7a5168eec1bee11293f9112fef414aebfa63",
+   "units": 445,
+   "first_seen": "2026-11-08T17:55",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "redocking",
+   "recorded": "d5daf571669e86f2dd7db5d8e030edd04eb8f823ee300b5a510b0cf17d38fe0a",
+   "units": 4,
+   "first_seen": "2026-11-09T20:14",
+   "adopted_before_78": false,
+   "origin": [
+    "c3a3c0d (2026-11-10)",
+    "ecffc28 (2026-11-10)"
+   ],
+   "owners_at_origin": [
+    "prepare_structures",
+    "redocking"
+   ]
+  },
+  {
+   "operation": "redocking",
+   "recorded": "f073a0db30fe5fdc2d64e2048fe2b7c3e621386c0d7569dc464bf83fcb246555",
+   "units": 2,
+   "first_seen": "2026-11-08T23:15",
+   "adopted_before_78": false,
+   "origin": [
+    "722b61f (2026-11-07)"
+   ],
+   "owners_at_origin": [
+    "prepare_structures",
+    "redocking"
+   ]
+  },
+  {
+   "operation": "retrieve_compounds",
+   "recorded": "4d4c2284bc15b6680ea222dc6960d447b88649286ba76bf3631c84c03b0f0754",
+   "units": 126,
+   "first_seen": "2026-11-07T11:21",
+   "adopted_before_78": true,
+   "origin": [
+    "3951afd (2026-10-31)",
+    "96020b9 (2026-10-31)",
+    "e40d510 (2026-10-31)",
+    "2010fd2 (2026-10-31)",
+    "ece7363 (2026-10-31)",
+    "5220ebe (2026-10-31)",
+    "26f74b5 (2026-11-03)",
+    "f8e32a8 (2026-11-03)",
+    "79160e1 (2026-11-03)"
+   ],
+   "owners_at_origin": [
+    "expand_similar_compounds",
+    "retrieve_compounds",
+    "retrieve_structures",
+    "retrieve_zinc"
+   ]
+  },
+  {
+   "operation": "retrieve_pubchem",
+   "recorded": "0fe69e915bcf2437164632fd317b1db30ddece1604bb632a52167c8675d33e57",
+   "units": 133,
+   "first_seen": "2026-11-08T17:55",
+   "adopted_before_78": false,
+   "origin": [
+    "95f1b10 (2026-11-07)"
+   ],
+   "owners_at_origin": [
+    "retrieve_pubchem"
+   ]
+  },
+  {
+   "operation": "retrieve_pubchem",
+   "recorded": "6a0b21d2e38f03209f468a886f9379fdf66be76f63b7470bb28076d38bd3575c",
+   "units": 7,
+   "first_seen": "2026-11-07T11:21",
+   "adopted_before_78": true,
+   "origin": [
+    "3951afd (2026-10-31)",
+    "96020b9 (2026-10-31)",
+    "e40d510 (2026-10-31)",
+    "2010fd2 (2026-10-31)",
+    "ece7363 (2026-10-31)",
+    "5220ebe (2026-10-31)",
+    "26f74b5 (2026-11-03)",
+    "f8e32a8 (2026-11-03)",
+    "79160e1 (2026-11-03)"
+   ],
+   "owners_at_origin": [
+    "retrieve_pubchem"
+   ]
+  },
+  {
+   "operation": "retrieve_structures",
+   "recorded": "0caadc70eaad23ad894f1c98ac3e795eb6cd1bd4e82694e37edeebd79225f5f0",
+   "units": 114,
+   "first_seen": "2026-11-08T17:55",
+   "adopted_before_78": false,
+   "origin": [
+    "95f1b10 (2026-11-07)"
+   ],
+   "owners_at_origin": [
+    "expand_similar_compounds",
+    "retrieve_compounds",
+    "retrieve_structures",
+    "retrieve_zinc"
+   ]
+  },
+  {
+   "operation": "similarity",
+   "recorded": "0fa9e7289b5889d20862962ba280277312e2701e6f9a10c6d20faf41e9588b30",
+   "units": 247,
+   "first_seen": "2026-11-08T17:55",
+   "adopted_before_78": false,
+   "origin": [],
+   "owners_at_origin": []
+  },
+  {
+   "operation": "similarity",
+   "recorded": "951d60b41620038b8a2d9cf8a229740937492b41ab49be7c7cfc68cb38df7e0d",
+   "units": 13,
+   "first_seen": "2026-11-07T11:21",
+   "adopted_before_78": true,
+   "origin": [
+    "9bdb316 (2026-10-29)",
+    "0c365dd (2026-10-29)",
+    "2010fd2 (2026-10-31)",
+    "96020b9 (2026-10-31)",
+    "ece7363 (2026-10-31)",
+    "3951afd (2026-10-31)",
+    "e40d510 (2026-10-31)",
+    "5220ebe (2026-10-31)",
+    "f8e32a8 (2026-11-03)",
+    "26f74b5 (2026-11-03)",
+    "79160e1 (2026-11-03)",
+    "722b61f (2026-11-07)",
+    "95f1b10 (2026-11-07)",
+    "c3a3c0d (2026-11-10)",
+    "ecffc28 (2026-11-10)",
+    "00a4b22 (2026-11-11)",
+    "f48cf79 (2026-11-11)",
+    "4b1249a (2026-11-12)",
+    "dbcd04c (2026-11-13)",
+    "32bf86b (2026-11-13)",
+    "78b3b84 (2026-11-13)",
+    "0b3e0af (2026-11-14)",
+    "887161a (2026-11-14)",
+    "611fb2f (2026-11-14)",
+    "2787150 (2026-11-15)",
+    "5e02d6b (2026-11-15)",
+    "ca4cefe (2026-11-24)"
+   ],
+   "owners_at_origin": [
+    "similarity"
+   ]
+  }
+ ]
+}

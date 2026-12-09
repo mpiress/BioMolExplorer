@@ -25,6 +25,13 @@ The three invariants below are what makes an alias mean what it says:
 flat; both sides of every audit entry must resolve to the same identity; and a
 result of an audited earlier identity must reproduce its own key and be
 adopted.
+
+One digest can be the identity of several operations at once, because their
+import closures are the same files, and such a value cannot be aliased in a map
+indexed by the digest alone -- it would have to name several canonicals.  That
+is why ``operation_aliases`` exists (#78): the same invariants hold inside it,
+per operation, and an entry there must apply to its own operation and to no
+other.
 """
 import copy
 import json
@@ -91,15 +98,49 @@ class ProcessingIdentityTests(unittest.TestCase):
         document=json.loads(COMPATIBILITY.read_text())
         pairs=list(audited_pairs(document))
         self.assertGreater(len(pairs),200,'As entradas de audit desapareceram do arquivo.')
+        # The operation is part of the question since #78: a value several
+        # operations shared is resolved by the qualified section, which knows
+        # which of them the audit is about.
         unreachable=[f'{section}.{operation}:{previous[:12]}' for section,operation,now,previous in pairs
-                     if compatible_processing_digest(now)!=compatible_processing_digest(previous)]
+                     if compatible_processing_digest(now,operation)!=compatible_processing_digest(previous,operation)]
         self.assertEqual(unreachable,[],'Um audit declara compatível uma identidade que o mapa não alcança.')
+
+    def test_the_qualified_section_is_flat_and_reaches_the_installed_identity(self):
+        document=json.loads(COMPATIBILITY.read_text())
+        qualified=document['operation_aliases']
+        self.assertTrue(qualified,'A seção qualificada desapareceu do arquivo.')
+        for operation,entries in sorted(qualified.items()):
+            self.assertIn(operation,OPERATIONS,'Uma seção nomeia uma operação que não existe.')
+            canonical=operation_digest(operation)
+            # The same one-hop rule as the flat map, inside each section.
+            self.assertEqual([key[:12] for key,value in entries.items() if value in entries],[],operation)
+            self.assertEqual([key[:12] for key,value in entries.items() if key==value],[],operation)
+            self.assertEqual(sorted({value[:12] for value in entries.values()}),[canonical[:12]],
+                             'Toda entrada qualificada aponta para a identidade instalada da sua operação.')
+
+    def test_a_qualified_alias_applies_to_its_operation_and_to_no_other(self):
+        document=json.loads(COMPATIBILITY.read_text())
+        flat=document['aliases']
+        shared=[(operation,value) for operation,entries in document['operation_aliases'].items()
+                for value in entries if value not in flat]
+        self.assertTrue(shared,'Nenhuma entrada qualificada para testar.')
+        for operation,value in shared:
+            self.assertEqual(compatible_processing_digest(value,operation),operation_digest(operation))
+            # Without the operation, and for any other operation, the value is
+            # not claimed by anyone: that is the whole point of the section.
+            self.assertEqual(compatible_processing_digest(value),value)
+            for other in sorted(set(OPERATIONS)-{operation}):
+                if value in document['operation_aliases'].get(other,{}):continue
+                self.assertEqual(compatible_processing_digest(value,other),value,
+                                 f'{value[:12]} vazou de {operation} para {other}.')
+                self.assertIsNone(audited_identity(other,value),
+                                  f'{other} adotaria um resultado auditado só para {operation}.')
 
     def test_an_audited_earlier_identity_is_recognized_and_an_unaudited_one_is_not(self):
         document=json.loads(COMPATIBILITY.read_text())
         previous={operation:value for _,operation,_,value in audited_pairs(document)
                   if operation in OPERATIONS and value!=operation_digest(operation)
-                  and compatible_processing_digest(value)==operation_digest(operation)}
+                  and compatible_processing_digest(value,operation)==operation_digest(operation)}
         self.assertTrue(previous,'Nenhuma identidade anterior auditada para testar.')
         for operation,value in sorted(previous.items()):
             self.assertEqual(audited_identity(operation,value),value)
@@ -133,7 +174,7 @@ class AuditedAdoptionTests(unittest.TestCase):
         for _,name,_,previous in audited_pairs(document):
             # It has to be a *different* identity, or the test proves nothing.
             if (name==operation and previous!=operation_digest(operation)
-                    and compatible_processing_digest(previous)==operation_digest(operation)):
+                    and compatible_processing_digest(previous,operation)==operation_digest(operation)):
                 return previous
         raise unittest.SkipTest('Nenhuma identidade anterior auditada para '+operation)
 
