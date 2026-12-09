@@ -91,8 +91,11 @@ class UnboundedExecutionTests(unittest.TestCase):
                     deadline=time.monotonic()+3
                     def running():
                         stat=Path('/proc')/str(pid)/'stat'
+                        # Reaped between the read and the kernel's own check:
+                        # ProcessLookupError means the child is gone, which is
+                        # what this assertion is waiting for.
                         try:return stat.read_text().split()[2] not in ('Z','X')
-                        except FileNotFoundError:return False
+                        except (FileNotFoundError,ProcessLookupError):return False
                     while running() and time.monotonic()<deadline:time.sleep(.02)
                     self.assertFalse(running(),'Scientific child survived cancellation')
             finally:

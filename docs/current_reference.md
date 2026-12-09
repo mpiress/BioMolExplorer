@@ -394,7 +394,7 @@ As flags abaixo foram extraídas dos parsers. Scripts sem parser são utilitári
 | `scripts/benchmark_report.py` | Sem flags argparse |
 | `scripts/benchmark_result_index.py` | `--rows`, `--database`, `--run-id`, `--output` |
 | `scripts/build_docs.py` | Sem flags argparse |
-| `scripts/catalog_maintenance.py` | `assess`/`index`/`rebuild`/`plan`/`clean`/`compact-history`/`plan-adoption`/`adopt-results`, `--data-dir`, `--project`, `--content`, `--history`, `--adopt`, `--all-classes`, `--classes`, `--digest`, `--yes`, `--output`, `--verbose` |
+| `scripts/catalog_maintenance.py` | `assess`/`index`/`rebuild`/`plan`/`clean`/`compact-history`/`plan-adoption`/`adopt-results`/`plan-vacuum`/`vacuum`/`plan-locations`/`reconcile-locations`, `--data-dir`, `--project`, `--content`, `--history`, `--adopt`, `--all-classes`, `--classes`, `--digest`, `--yes`, `--output`, `--verbose` |
 | `scripts/check_chembl.py` | `--target`, `--limit`, `--output` |
 | `scripts/check_ui_installation.py` | Sem flags argparse |
 | `scripts/compare_antechamber_migration.py` | `--dock6`, `--output`, `--charge-only` |

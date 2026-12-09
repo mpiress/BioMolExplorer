@@ -409,5 +409,7 @@
   "Classe de limpeza desconhecida: {0}": "Unknown cleanup class: {0}",
   "Resultado de checkpoint desconhecido: {0}": "Unknown checkpoint outcome: {0}",
   "Aguarde ou cancele a execução antes de trazer os resultados para o armazenamento.": "Wait for the execution to finish or cancel it before bringing the results under management.",
-  "O projeto mudou desde a simulação. Revise a adoção novamente antes de confirmá-la.": "The project changed since the dry run. Review the adoption again before confirming it."
+  "O projeto mudou desde a simulação. Revise a adoção novamente antes de confirmá-la.": "The project changed since the dry run. Review the adoption again before confirming it.",
+  "Banco de dados não encontrado: {0}": "Database not found: {0}",
+  "auto_vacuum=INCREMENTAL devolveria espaço em pedaços, sem reescrever tudo, mas mudá-lo num banco existente exige ele mesmo um VACUUM completo, e passa a reservar páginas de ponteiro em todo o banco. Hoje o modo é {0}.": "auto_vacuum=INCREMENTAL would return space in pieces, without rewriting everything, but changing it on an existing database itself requires a full VACUUM, and from then on the whole database reserves pointer pages. The mode today is {0}."
 }

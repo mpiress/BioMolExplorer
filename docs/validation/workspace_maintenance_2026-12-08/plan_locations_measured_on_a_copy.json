@@ -1,0 +1,67 @@
+{
+  "projects": [
+    {
+      "project_id": "44701cb5",
+      "name": "<nome>",
+      "deleted": true,
+      "recorded": true,
+      "path": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5",
+      "resolved": "<home>/.local/share/biomolexplorer/projects/9cd0748b39e9430fbf74e9c9e77c65d5",
+      "folder_exists": true,
+      "action": "none",
+      "reason": "A localização já está consistente."
+    },
+    {
+      "project_id": "5187a2bd",
+      "name": "<nome>",
+      "deleted": true,
+      "recorded": true,
+      "path": "<home>/.local/share/biomolexplorer/projects/5b53ff40bf9c466eac16655c6aea5c57",
+      "resolved": "<home>/.local/share/biomolexplorer/projects/5b53ff40bf9c466eac16655c6aea5c57",
+      "folder_exists": true,
+      "action": "none",
+      "reason": "A localização já está consistente."
+    },
+    {
+      "project_id": "947c3e18",
+      "name": "<nome>",
+      "deleted": false,
+      "recorded": true,
+      "path": "<home>/Downloads/Alzheimer",
+      "resolved": "<home>/Downloads/Alzheimer",
+      "folder_exists": true,
+      "action": "none",
+      "reason": "A localização já está consistente."
+    },
+    {
+      "project_id": "ba933e6a",
+      "name": "<nome>",
+      "deleted": true,
+      "recorded": false,
+      "path": "",
+      "resolved": "<copy>/projects/ba933e6af6dc48ecabc566977d4a9e90",
+      "folder_exists": true,
+      "action": "record_row",
+      "reason": "A pasta existe no caminho padrão: a localização passa a ser explícita."
+    },
+    {
+      "project_id": "f55932e9",
+      "name": "<nome>",
+      "deleted": true,
+      "recorded": true,
+      "path": "<home>/Downloads/BioMol",
+      "resolved": "<home>/Downloads/BioMol",
+      "folder_exists": false,
+      "action": "purge_rows",
+      "reason": "O projeto está excluído e a pasta que a sua linha nomeia não existe: as linhas são removidas."
+    }
+  ],
+  "summary": {
+    "purge_rows": 1,
+    "record_row": 1,
+    "report_only": 0,
+    "none": 3
+  },
+  "digest": "6adad37976dd9b5549c7ff2cd6554f14159dfed992876d615b09cb57eb2de4dd",
+  "method": "banco copiado pela API de backup do SQLite a partir de mode=ro; a raiz projects da cópia aponta por symlink para as pastas reais, que são só lidas (is_dir)"
+}

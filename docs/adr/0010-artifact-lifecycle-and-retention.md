@@ -247,3 +247,39 @@ antes desta fase não têm escopo e são lidos como `results`.
   enquanto `.history/snapshots` sozinho ocupa 198 GiB. Remover uma raiz de cache
   recomputaria trabalho científico válido para devolver um décimo de milésimo do
   projeto; o que o dono precisava era poder aplicar o que a simulação já listava.
+
+  **Emenda de 08/12/2026 (#77): duas sobras que nenhuma classe alcançava.** As
+  classes desta decisão operam **dentro** da pasta de um projeto, e por isso
+  duas coisas ficavam fora de qualquer manutenção. A primeira é o banco: apagar
+  linhas não devolve espaço, porque o SQLite guarda as páginas livres até um
+  `VACUUM`, e nenhum caminho do produto executava um — quem apagava muito
+  resultado ficava com o arquivo no tamanho do pico. `plan-vacuum` e `vacuum`
+  passam a oferecê-lo pelas mesmas duas etapas, com o digest da simulação, a
+  verificação de que há espaço temporário da ordem do banco, e a contagem de
+  linhas de todas as tabelas antes e depois. Não roda sozinho, e a simulação é o
+  que mostra por quê: depois da reconciliação abaixo, o workspace de referência
+  tinha 177 páginas livres, 724.992 B — reescrever 7,6 GB para devolver isso não
+  se justifica, e agora isso é visível antes de pedir. `auto_vacuum=INCREMENTAL`
+  foi considerado e deixado de fora: mudá-lo num banco existente exige ele mesmo
+  um `VACUUM` completo e passa a reservar páginas de ponteiro em todo o banco; a
+  simulação informa o modo atual e o custo, e a troca não é feita.
+
+  A segunda é `project_locations`. `plan-locations` e `reconcile-locations`
+  classificam cada projeto e tratam cada caso pelo que ele é. Remover só a linha
+  de um projeto excluído sem pasta **não** conserta o diagnóstico: a resolução
+  cai no caminho padrão, que também não existe, e o `dangling_location` apenas
+  se move — então as linhas do projeto saem, pelo mesmo `purge_rows` do fluxo de
+  exclusão, já que um projeto logicamente excluído e sem nada em disco não tem o
+  que preservar. Um projeto cuja pasta existe mas que não tem linha ganha uma,
+  para que a resolução deixe de depender do padrão. Um projeto **vivo** cuja
+  pasta desapareceu é só relatado: isso é decisão do dono.
+
+  E uma regra que a medição impôs: sem linha e sem pasta no caminho padrão,
+  **nada é removido**. Essa leitura é indistinguível da que uma cópia do banco
+  produz, onde o padrão cai dentro da cópia, que não tem arquivo nenhum — a
+  primeira simulação desta issue, rodada numa cópia, propôs apagar um projeto
+  cujos dados estavam intactos. Só uma linha gravada que nomeia uma pasta
+  ausente é afirmação sem ambiguidade sobre o workspace à frente. Aplicado no
+  workspace de referência, com autorização e backup: a avaliação de integridade
+  passou de 1 erro a **zero**, dos 18 iniciais. Ver
+  `docs/validation/workspace_maintenance_2026-12-08`.
