@@ -164,3 +164,40 @@ phase have no scope and are read as `results`.
   the interface. The result cleanup that does exist in the interface ("Remove
   all results" and "Clear all") is the earlier `result_files` flow, and it does
   not apply this ADR's retention classes.
+
+  **Amendment of 2026-12-08 (#77): two leftovers no class reached.** The classes
+  of this decision operate **inside** a project's folder, which left two things
+  outside every maintenance. The first is the database: deleting rows does not
+  return space, because SQLite keeps the free pages until a `VACUUM`, and no
+  path of the product ran one -- whoever deleted many results kept the file at
+  its peak size. `plan-vacuum` and `vacuum` now offer it through the same two
+  steps, with the dry run's digest, a check that temporary space of the order of
+  the database is available, and the row count of every table before and after.
+  It does not run by itself, and the dry run is what shows why: after the
+  reconciliation below, the reference workspace held 177 free pages, 724,992 B
+  -- rewriting 7.6 GB to return that is not justified, and now that is visible
+  before asking. `auto_vacuum=INCREMENTAL` was considered and left out:
+  switching it on an existing database requires a full `VACUUM` of its own and
+  makes every page of the database carry pointer-map overhead; the dry run
+  reports the current mode and the cost, and the switch is not made.
+
+  The second is `project_locations`. `plan-locations` and `reconcile-locations`
+  classify each project and treat each case for what it is. Removing only the
+  row of a deleted project whose folder is gone does **not** fix the diagnosis:
+  resolution falls back to the default path, which is absent as well, and the
+  `dangling_location` simply moves -- so the project's rows go, through the same
+  `purge_rows` the deletion flow uses, since a logically deleted project with
+  nothing on disk has nothing to keep. A project whose folder exists but has no
+  row gets one, so resolution stops depending on the fallback. A project that is
+  **live** and whose folder vanished is only reported: that is the owner's
+  decision.
+
+  And a rule the measurement imposed: with no row and nothing at the default
+  path, **nothing is removed**. That reading is indistinguishable from the one a
+  copy of the database produces, where the fallback lands inside the copy, which
+  holds no files -- this issue's first dry run, against a copy, proposed purging
+  a project whose data was intact. Only a recorded row naming an absent folder
+  is an unambiguous statement about the workspace in front of us. Applied to the
+  reference workspace, with authorization and a backup: the integrity assessment
+  went from 1 error to **zero**, of the 18 it started with. See
+  `docs/validation/workspace_maintenance_2026-12-08`.

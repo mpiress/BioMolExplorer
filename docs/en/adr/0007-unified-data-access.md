@@ -105,6 +105,17 @@ and resumable, only reads the authoritative JSON and leaves active runs to the
 executor. It does not run when the workspace opens: a large run costs seconds,
 and that must not block opening.
 
+**Amendment of 2026-12-08 (#76).** Resuming was not enough. An exception on a
+single run propagated and stopped the whole backfill: the caller got nothing —
+not even the list of what had already been built, nor the id of the run that
+failed — and since the obstacle is deterministic, repeating the command stopped
+at the same run forever, so one unreadable run blocked every run after it. The
+run that fails is now recorded in a refused list, with its reason, and the
+backfill finishes the rest, as `rebuild_catalog` already does with
+`unreadable_runs`. The return carries both lists. A database error is **not**
+caught: swallowing it per run would report a backfill that did nothing as a
+backfill that found everything unreadable.
+
 ## Rationale
 
 Equivalence with the readers (REQ-API-005) is the phase's strongest
