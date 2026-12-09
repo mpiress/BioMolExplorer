@@ -122,7 +122,9 @@ def operation_digest(operation):
         helpers=['molecular_parsing.py','molecule_quality.py','input_validation.py','storage.py']
         if operation=='fingerprints':helpers+=['molecular_cache.py']
         for name in helpers:digest.update((SOURCE_ROOT/'biomolexplorer'/name).read_bytes())
-        return compatible_processing_digest(digest.hexdigest())
+        # The focused path is still this operation's identity, so it asks the
+        # map the same question the general path asks, naming the operation.
+        return compatible_processing_digest(digest.hexdigest(),operation)
     pending=[spec.module] if spec else []
     pending+=['biomolexplorer.input_validation','biomolexplorer.molecule_quality']
     infrastructure={'workspace','pipeline','jobs','stage_cache','result_sync','clear_results','preparation_resources',
@@ -155,15 +157,34 @@ def operation_digest(operation):
         # for unchanged Vina/DOCK6 science revive a previous consensus model.
         digest.update(b'compound-consensus-target-balanced-ecr-v1')
     version=digest.hexdigest()
-    return compatible_processing_digest(version)
+    return compatible_processing_digest(version,operation)
 
 
-def compatible_processing_digest(version):
-    """Only exact, audited routing-only changes retain a scientific contract."""
+def compatible_processing_digest(version,operation=None):
+    """Only exact, audited routing-only changes retain a scientific contract.
+
+    The flat ``aliases`` map is indexed by the digest alone, and one digest can
+    be the identity of several operations at once: at 2026-11-07 a single value
+    was what ``retrieve_structures``, ``retrieve_compounds``, ``retrieve_zinc``
+    and ``expand_similar_compounds`` all computed, because their closures were
+    the same files.  Such a value cannot be aliased in the flat map -- it would
+    have to name four canonicals -- so 214 of the 356 recoverable units of #78,
+    and twelve of the thirteen superseded targets #42 left unrepaired, had no
+    expressible repair at all.
+
+    ``operation_aliases`` is the map for those: indexed by operation and then
+    by digest, consulted first, and falling back to the flat map, which keeps
+    meaning what it always meant -- this value, for any operation that computed
+    it.  Nothing in the flat map is rewritten, because its order is the history
+    of the file.
+    """
     compatibility=RESOURCE_ROOT/'processing_compatibility.json'
-    if compatibility.is_file():
-        return json.loads(compatibility.read_text()).get('aliases',{}).get(version,version)
-    return version
+    if not compatibility.is_file():return version
+    document=json.loads(compatibility.read_text())
+    if operation:
+        qualified=document.get('operation_aliases',{}).get(operation,{})
+        if version in qualified:return qualified[version]
+    return document.get('aliases',{}).get(version,version)
 
 
 def audited_identity(operation,recorded):
@@ -182,7 +203,9 @@ def audited_identity(operation,recorded):
     if not recorded:return None
     current=operation_digest(operation)
     if recorded==current:return None
-    return recorded if compatible_processing_digest(recorded)==current else None
+    # The operation is passed on, so an audit can speak about a digest that
+    # several operations once shared and say which one it belongs to (#78).
+    return recorded if compatible_processing_digest(recorded,operation)==current else None
 
 
 @lru_cache(maxsize=16)

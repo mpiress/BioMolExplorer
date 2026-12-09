@@ -327,6 +327,47 @@ identidades gravadas voltam a alcançar a instalada, 149.414 arquivos e
 número era zero. Ver
 `docs/validation/processing_identities_phases_04_07_2026-12-08`.
 
+**Emenda de 08/12/2026 (#78): um digest pode pertencer a várias operações, e o
+mapa indexado só pelo digest não sabia dizer a qual.** Os 1.587 valores que a
+#42 deixou sem alcance foram rastreados commit a commit: um worktree para cada
+um dos commits de 15/10 a 02/12/2026, com `pathlib.Path.read_bytes`
+instrumentado durante a chamada real de `operation_digest`, de modo que a lista
+de arquivos é subproduto do digest que o próprio produto calcula. Dos 64
+commits, 49 são mensuráveis; os 15 restantes são de outubro e não podem ter
+produzido identidade de novembro, porque `operation_digest` ainda não existia ou
+o `stage_cache.py` daquele commit não compila. O resultado dividiu o problema em
+dois. **356 unidades têm commit de origem** — e 214 delas estão em valores que,
+no próprio commit de origem, eram a identidade de várias operações ao mesmo
+tempo, porque os fechamentos de import coincidiam; um valor assim não pode
+nomear um canônico só no mapa plano, e era essa a causa de doze dos treze
+destinos superados que a #42 não conseguiu religar. Daí `operation_aliases`:
+indexado por operação e depois por digest, consultado antes do mapa plano, que
+não é reescrito. **1.231 unidades não correspondem a commit nenhum**: cada valor
+cai estritamente entre dois commits cujos digests para aquela operação são ambos
+diferentes — `similarity` ficou em `951d60b4` de 29/10 a 26/11, e o que está
+gravado em 08/11 é `0fa9e728`. Foram produzidas por árvores de trabalho que
+nunca foram commitadas, o escopo é irrecuperável, e por isso ficam registradas
+como origem desconhecida, sem alias: nenhum audit pode dizer se o método mudou
+quando o código que rodou não foi gravado.
+
+A revisão dos 356 recuperáveis classificou **três identidades como não
+científicas** (`retrieve_pubchem`, `retrieve_structures` e `consensus`) e **oito
+como movidas por ciência**: a preparação do receptor passou a sanear a estrutura
+antes de o Chimera carregá-la, em 13/11/2026, depois desses resultados, e o
+receptor docado hoje não é o de novembro. O caso do consenso é o sutil:
+`generate_consensus`, `consensus_model.py` e `consensus_io.py` são idênticos a
+hoje byte por byte, e o saneamento entrou no fechamento sem que o consenso o
+execute — ele lê tabelas de score, cujos produtores têm identidade e digest de
+entrada próprios. Medido no workspace de referência: **688 das 2.020 identidades
+gravadas alcançam a instalada, contra 433 antes**, e **631 dessas passam também
+o portão de bytes** do produto (`manifest_matches`), com 193.262 arquivos e
+7.273.173.430 B conferidos contra o hash gravado. As 57 que o portão recusa
+expõem um defeito mais antigo, não um risco do alias: em cada uma, o
+`pdb_codes.csv` do resultado foi reescrito cerca de 35 minutos depois de todos
+os seus irmãos, por um consumidor a jusante que escreve dentro da pasta de
+artefatos de um resultado concluído. Ver
+`docs/validation/november_identities_2026-12-08`.
+
 ## Desvios da especificação de referência
 
 | Desvio | Razão |
