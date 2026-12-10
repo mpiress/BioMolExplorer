@@ -31,6 +31,7 @@ CONTAINED = {
     'chimera_charge_repair': 'ligand_preparation',
     'ligand_mol2': 'ligand_preparation',
     'jobs': 'the roots it passes to a job as environment',
+    'worker': 'the roots jobs passes it as environment, which it only marks as owned (#89)',
     'lifecycle': 'project_store',
     'recovery': 'project_store',
     'integrity': 'project_store',

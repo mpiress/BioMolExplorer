@@ -1,12 +1,23 @@
-"""Atomic artifact writes and directory synchronization."""
+"""Atomic artifact writes and directory synchronization.
+
+This is the product's write seam: ``kernel.fileHandling`` publishes through it,
+and so did the write that rewrote a producer's index in #85.  Every function
+here that publishes bytes asks :mod:`biomolexplorer.artifact_barrier` first,
+which refuses an overwrite inside a folder the running operation does not own
+(#89).  Unarmed -- the UI process, the owner's curation, the maintenance -- the
+question costs one attribute read and changes nothing.
+"""
 import os
 import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from .artifact_barrier import guard
+
 
 def write_dataframe(frame, path):
     path = Path(path)
+    guard(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
@@ -34,6 +45,7 @@ def sync_directory(path):
 
 def write_json(value, path):
     path = Path(path)
+    guard(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
@@ -49,6 +61,7 @@ def write_json(value, path):
 def write_dataframe_chunks(frames, path):
     """Publish a sequence of frames only after every chunk has succeeded."""
     path = Path(path)
+    guard(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
@@ -67,6 +80,7 @@ def write_dataframe_chunks(frames, path):
 def write_text(value, path):
     """Publish a downloaded textual artifact after the write completes."""
     path = Path(path)
+    guard(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
@@ -97,6 +111,9 @@ def copy_out(source, destination, *, follow_symlinks=True):
     the tree.
     """
     import shutil
+    # ``copy2`` accepts a folder and keeps the source's name inside it.
+    written = Path(destination)
+    guard(written / Path(source).name if written.is_dir() else written, action='sobrescrever com uma cópia')
     target = shutil.copy2(source, destination, follow_symlinks=follow_symlinks)
     os.chmod(target, (os.stat(target).st_mode & 0o7777) | 0o200)
     return target

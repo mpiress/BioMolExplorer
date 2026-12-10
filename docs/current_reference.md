@@ -360,7 +360,7 @@ O inventário inclui valores internos propagados pelos workers. A presença de u
 
 ## Formatos e persistência
  
-As entradas dependem das portas semânticas: CSV/SMILES e estruturas compatíveis de compostos, receptor PDB e conjuntos preparados PDBQT/MOL2, binários de fingerprints, CSVs de similaridade/grafos e manifests de resultados autorizados. Amber Score exige target PDB e pose com coordenadas correspondente ao alvo, não apenas SMILES. Arquivos nativos, CSVs de compatibilidade e imagens/relatórios permanecem persistidos; índices SQLite atendem consulta, linhagem, paginação e caches científicos e não substituem todos os artefatos estruturais.
+As entradas dependem das portas semânticas: CSV/SMILES e estruturas compatíveis de compostos, receptor PDB e conjuntos preparados PDBQT/MOL2, binários de fingerprints, CSVs de similaridade/grafos e manifests de resultados autorizados. Amber Score exige target PDB e pose com coordenadas correspondente ao alvo, não apenas SMILES. Arquivos nativos, CSVs de compatibilidade e imagens/relatórios permanecem persistidos; índices SQLite atendem consulta, linhagem, paginação e caches científicos e não substituem todos os artefatos estruturais. Enquanto uma operação executa, uma barreira no processo do worker (`artifact_barrier`) recusa sobrescrever ou remover um arquivo pré-existente de uma pasta que a operação não é dona, e nomeia, antes de o resultado ser gravado, qualquer alteração que tenha contornado o ponto de escrita do produto; criar arquivo novo e escrever na saída própria seguem livres, e fora de uma operação — interface, curadoria do dono, manutenção — nada é bloqueado.
 
 ## Compatibilidade e comportamentos descontinuados
  
