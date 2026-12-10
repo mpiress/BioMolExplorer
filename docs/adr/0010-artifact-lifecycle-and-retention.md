@@ -317,3 +317,52 @@ antes desta fase não têm escopo e são lidos como `results`.
   conteúdo é subconjunto da reconstrução é restaurado. A simulação no workspace
   de referência: 38 das 57 unidades voltam a ser reusáveis com 76 entradas
   re-registradas, e 19 ficam relatadas para o dono decidir.
+
+- **Emenda de 10/12/2026 (#89): a entrega "read-only" passou a ser read-only.**
+  O critério 4 da #85 pedia um teste provando que um consumidor **não consegue**
+  alterar a pasta de artefatos de um resultado concluído, *ou* que a alteração é
+  detectada e nomeada. A emenda acima entregou o segundo ramo: corrigiu um
+  escritor e construiu a manutenção que nomeia o dano. Esta trata a classe.
+
+  `Pipeline._materialize_inputs` entrega a entrada de um consumidor de três
+  formas. `redocking` e `prepare_structures` recebem uma **cópia**, justamente
+  porque a rotina legada filtra e apaga arquivos na pasta de entrada; estruturas
+  são **materializadas** em `.input-cache`; e uma tabela única idêntica ao
+  artefato do produtor é entregue **por referência** — o `base_input_path` do
+  consumidor *é* a pasta de artefatos do produtor. O comentário ali dizia
+  `A read-only handoff references the original artifact` e nada tornava isso
+  verdade. É a entrega de `admet`, `fingerprints`, `similarity`, `graphs`,
+  `retrieve_pubchem` e `expand_similar_compounds` sempre que um bloco lê um
+  arquivo só, que é a forma comum de um pipeline linear.
+
+  **Por que não é permissão de arquivo.** Medido, não suposto: o próprio
+  caminho de publicação do produto — temporário na mesma pasta e `os.replace` —
+  sobrescreve um artefato `0444` sem erro nenhum, e o arquivo ainda sai com o
+  modo do temporário. `os.replace` precisa de permissão de escrita no
+  *diretório* e não sabe nada do modo do arquivo que substitui; é por isso que o
+  `pdb_codes.csv` da #85, que estava `0444`, foi reescrito de qualquer maneira.
+  Tornar a *pasta* read-only recusaria a escrita e quebraria o pipeline, porque
+  um consumidor legitimamente **cria** arquivos dentro da pasta de onde lê os
+  complexos (`Prepared/`). A linha que importa é entre criar e sobrescrever, e
+  essa distinção o sistema de arquivos não sabe fazer.
+
+  **A regra.** `artifact_barrier` é armada somente enquanto uma operação
+  científica executa, no processo do worker: numa pasta que a operação não é
+  dona, um arquivo que já estava lá não pode ser sobrescrito nem removido;
+  criar arquivo novo continua permitido; e dentro da saída da própria operação
+  não há restrição. O dono **não é consumidor** e nunca é armado — a curadoria
+  de ligantes (`result_files.set_pdb_ligands`) reescreve `pdb_codes.csv` de
+  propósito e re-registra o manifesto na mesma transação, a manutenção acima
+  restaura bytes contra uma prova, e a republicação de nomes roda no processo da
+  interface.
+
+  **Duas linhas, porque uma não basta.** A recusa vale no ponto de escrita do
+  produto (`storage.py`, por onde o `kernel.fileHandling` publica e por onde
+  passou a escrita da #85). Uma escrita que chega aos bytes por outra rota — um
+  `open` cru, um motor externo, `shutil` — não pode ser recusada ali, então a
+  barreira também faz um censo de `stat` das pastas que observa ao ser armada e
+  o compara quando a operação retorna: o estágio falha nomeando o arquivo
+  **antes** de o resultado ser gravado no catálogo, em vez de deixar uma
+  divergência para uma auditoria futura encontrar. O limite declarado:
+  `content_store.clone_or_copy` ficou sem a pergunta de propósito, porque
+  editá-lo moveria a identidade de quatorze operações, e o censo cobre o caso.

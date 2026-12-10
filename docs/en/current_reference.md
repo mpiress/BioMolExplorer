@@ -360,7 +360,7 @@ Variables in this inventory include internal worker-propagated values. Their pre
 
 ## Supported formats and persistence
  
-Inputs depend on semantic ports: compound CSV/SMILES and compatible molecular structures, receptor PDB and prepared PDBQT/MOL2 bundles, fingerprint binaries, similarity/graph CSV and authorized result manifests. Native Amber Score requires target PDB and a target-matched coordinate pose, not bare SMILES. Engine-native files, compatibility CSVs and images/reports remain durable; SQLite indexes support lookup, lineage, table pagination and scientific caches and are not a replacement for all structural artifacts.
+Inputs depend on semantic ports: compound CSV/SMILES and compatible molecular structures, receptor PDB and prepared PDBQT/MOL2 bundles, fingerprint binaries, similarity/graph CSV and authorized result manifests. Native Amber Score requires target PDB and a target-matched coordinate pose, not bare SMILES. Engine-native files, compatibility CSVs and images/reports remain durable; SQLite indexes support lookup, lineage, table pagination and scientific caches and are not a replacement for all structural artifacts. While an operation executes, a barrier in the worker process (`artifact_barrier`) refuses to overwrite or remove a pre-existing file of a folder the operation does not own, and names, before the result is recorded, any change that bypassed the product's write seam; creating a new file and writing in its own output stay free, and outside an operation -- interface, owner's curation, maintenance -- nothing is blocked.
 
 ## Compatibility and removed behaviors
  
