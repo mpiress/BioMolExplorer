@@ -3233,5 +3233,10 @@
   "Os artefatos mudaram desde a simulação. Revise o reparo novamente.": "The artifacts changed since the dry run. Review the repair again.",
   "Não há artefato a restaurar.": "There is no artifact to restore.",
   "<ilegível>": "<unreadable>",
-  "Os arquivos ao lado do índice não puderam ser lidos como a reconstrução exige. O arquivo é relatado, e a simulação dos demais segue.": "The files beside the index could not be read as the reconstruction requires. The file is reported, and the dry run of the others goes on."
+  "Os arquivos ao lado do índice não puderam ser lidos como a reconstrução exige. O arquivo é relatado, e a simulação dos demais segue.": "The files beside the index could not be read as the reconstruction requires. The file is reported, and the dry run of the others goes on.",
+  "A barreira de escrita já está armada.": "The write barrier is already armed.",
+  "em execução": "running",
+  "a saída da operação": "the operation's output",
+  "sobrescrever": "overwrite",
+  "sobrescrever com uma cópia": "overwrite with a copy"
 }

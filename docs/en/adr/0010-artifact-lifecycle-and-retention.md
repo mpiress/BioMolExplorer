@@ -235,3 +235,53 @@ phase have no scope and are read as `results`.
   a file whose content is a subset of the reconstruction is restored. The dry run
   on the reference workspace: 38 of the 57 units become reusable again with 76
   entries re-recorded, and 19 stay reported for the owner to decide.
+
+- **Amendment of 2026-12-10 (#89): the "read-only" handoff became read-only.**
+  Criterion 4 of #85 asked for a test proving that a consumer **cannot** change
+  the artifact folder of a finished result, *or* that the change is detected and
+  named. The amendment above delivered the second branch: it fixed one writer
+  and built the maintenance that names the damage. This one addresses the class.
+
+  `Pipeline._materialize_inputs` hands a consumer its input in one of three
+  ways. `redocking` and `prepare_structures` get a **copy**, precisely because
+  the legacy routine filters and deletes files in its input directory;
+  structures are **materialized** under `.input-cache`; and a single table
+  identical to the producer's artifact is handed over **by reference** -- the
+  consumer's `base_input_path` *is* the producer's artifact folder. The comment
+  there read `A read-only handoff references the original artifact` and nothing
+  made that true. It is the handoff of `admet`, `fingerprints`, `similarity`,
+  `graphs`, `retrieve_pubchem` and `expand_similar_compounds` whenever a block
+  reads one file, which is the common shape of a linear pipeline.
+
+  **Why it is not a file permission.** Measured, not assumed: the product's own
+  publication path -- a temporary file in the same folder and `os.replace` --
+  overwrites a `0444` artifact without any error, and the file even comes out
+  with the temporary's mode. `os.replace` needs write permission on the
+  *directory* and knows nothing about the mode of the file it replaces; that is
+  why the `pdb_codes.csv` of #85, which was `0444`, was rewritten all the same.
+  Making the *folder* read-only would refuse the write and break the pipeline,
+  because a consumer legitimately **creates** files inside the folder it reads
+  the complexes from (`Prepared/`). The line that matters is between creating
+  and overwriting, and that distinction the file system cannot make.
+
+  **The rule.** `artifact_barrier` is armed only while a scientific operation
+  executes, in the worker process: inside a folder the operation does not own, a
+  file that was already there may not be overwritten or removed; creating a new
+  file stays allowed; and inside the operation's own output there is no
+  restriction. The owner **is not a consumer** and is never armed -- the ligand
+  curation (`result_files.set_pdb_ligands`) rewrites `pdb_codes.csv` on purpose
+  and re-records the manifest in the same transaction, the maintenance above
+  restores bytes against a proof, and the publication renames run in the
+  interface process.
+
+  **Two lines, because one is not enough.** The refusal holds at the product's
+  write seam (`storage.py`, where `kernel.fileHandling` publishes and where the
+  write of #85 went). A write that reaches the bytes by another route -- a raw
+  `open`, an external engine, `shutil` -- cannot be refused there, so the
+  barrier also takes a `stat` census of the folders it watches when it is armed
+  and compares it when the operation returns: the stage fails naming the file
+  **before** the result is recorded in the catalog, instead of leaving a
+  divergence for a later audit to find. The declared limit:
+  `content_store.clone_or_copy` was left without the question on purpose,
+  because editing it would move the identity of fourteen operations, and the
+  census covers that case.

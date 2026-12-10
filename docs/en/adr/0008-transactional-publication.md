@@ -137,3 +137,15 @@ None. #9 asks that the content write, the catalog rows and the run-state commit
 recover consistently on either side of the commit, and that is what the
 invariant plus the journal deliver. Sweeping orphans at scale stays where #6
 itself places it, in PHASE-07.
+
+- **Amendment of 2026-12-10 (#89): the write seam gained a question.** This
+  decision's byte guarantee -- a temporary file with `fsync` and `rename` --
+  says *how* a write is published, and nothing about *whether* it should
+  happen. That was the gap: `os.replace` needs permission on the directory and
+  ignores the mode of the file it replaces, so this ADR's own path overwrites a
+  `0444` artifact without an error. Every function of `storage.py` that
+  publishes bytes now asks `artifact_barrier` before the temporary file, and the
+  barrier refuses to overwrite a pre-existing file of a folder the running
+  operation does not own. Outside an operation -- the interface, the owner's
+  curation, the maintenance -- the question changes nothing. The rule and its
+  limits are in [ADR-010](0010-artifact-lifecycle-and-retention.md).

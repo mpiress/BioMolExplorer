@@ -136,3 +136,15 @@ Nenhum. A #9 pede que a escrita do conteúdo, as linhas do catálogo e o commit
 do estado da execução se recuperem de forma consistente nos dois lados do
 commit, e é isso que a invariante mais o journal entregam. A varredura de
 órfãos em escala permanece onde a própria #6 a coloca, na PHASE-07.
+
+- **Emenda de 10/12/2026 (#89): o ponto de escrita ganhou uma pergunta.** A
+  garantia de bytes desta decisão — temporário com `fsync` e `rename` — diz
+  *como* a escrita é publicada, e nada sobre *se* ela deveria acontecer. Essa
+  era a lacuna: `os.replace` precisa de permissão no diretório e ignora o modo
+  do arquivo que substitui, então o caminho desta ADR sobrescreve um artefato
+  `0444` sem erro. Cada função de `storage.py` que publica bytes agora consulta
+  `artifact_barrier` antes do temporário, e a barreira recusa sobrescrever um
+  arquivo pré-existente de uma pasta que a operação em execução não é dona. Fora
+  de uma operação — a interface, a curadoria do dono, a manutenção — a pergunta
+  não muda nada. A regra e os seus limites estão na
+  [ADR-010](0010-artifact-lifecycle-and-retention.md).
