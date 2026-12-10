@@ -201,3 +201,37 @@ phase have no scope and are read as `results`.
   reference workspace, with authorization and a backup: the integrity assessment
   went from 1 error to **zero**, of the 18 it started with. See
   `docs/validation/workspace_maintenance_2026-12-08`.
+
+  **Amendment of 2026-12-09 (#85): an artifact another step rewrote in its
+  producer's folder.** ``perform_redocking`` used to write ``pdb_codes.csv`` into
+  the folder it read the complexes from, and that folder is the artifact folder
+  of whoever retrieved the structures. It wrote the index down to the pairs that
+  survived preparation, so **a single failed preparation truncated the
+  producer's own table**, and the producer's manifest was never re-recorded.
+  Since a unit whose manifest does not match is never reused again, 57 units of
+  the reference workspace became unreusable over three files. The wrapper no
+  longer writes there: it gives the index back exactly as it found it, on
+  failure too. That stops new damage and does not undo what is already recorded.
+
+  ``plan-artifact-repair`` and ``repair-artifacts`` are the undo, through the
+  same two steps. The decision that matters is to **restore rather than bless**:
+  re-recording the manifest against whatever is on disk would make the units
+  reusable while writing the damage into the record as if it were the producer's
+  output. Instead the table is rebuilt from the two intact files beside it --
+  ``ligand_candidates.csv`` and ``retrieval_report.json``, which the same
+  execution wrote and nothing ever rewrote -- through the producer's own
+  selection rule and its own writer, and it is accepted **only** when its sha256
+  equals the digest the damaged units recorded. A restoration is proved, not
+  argued. The units that recorded the *damaged* bytes are the other half of the
+  same defect -- a stage re-records its manifest on every reuse, so the stages
+  are what carried the truncated file -- and their entries move to the restored
+  digest in the same step.
+
+  And a second rule the measurement imposed, as in #77: matching the digest is
+  not enough. Of the three files of the reference workspace, one held two rows on
+  disk that the reconstruction cannot account for, one of them the structure
+  published in that very folder; the digest matched all the same. Restoring there
+  would discard data, so **a repair that would lose rows is not a repair**: only
+  a file whose content is a subset of the reconstruction is restored. The dry run
+  on the reference workspace: 38 of the 57 units become reusable again with 76
+  entries re-recorded, and 19 stay reported for the owner to decide.

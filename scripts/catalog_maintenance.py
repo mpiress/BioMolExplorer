@@ -40,6 +40,15 @@ and therefore writes to it; those require ``--yes``:
   A project whose folder exists but has no row gets one, so that resolution
   stops depending on the fallback.  A project that is **not** deleted and whose
   folder vanished is only reported: that one is the owner's decision.
+* ``plan-artifact-repair`` reports every manifest entry whose bytes no longer
+  match, and ``repair-artifacts`` applies it, given the digest the dry run
+  printed (#85).  ``perform_redocking`` used to write ``pdb_codes.csv`` into the
+  producer's own artifact folder, truncated to the pairs that survived
+  preparation, and nobody re-recorded that producer: 57 units of the reference
+  workspace stopped being reusable over three files.  The repair **restores**
+  rather than re-records -- the producer's table is rebuilt from the intact
+  files beside it and accepted only when its sha256 equals the digest the
+  damaged units recorded, so nothing is written on bytes that cannot be proved.
 * ``plan-adoption`` is the dry run of the result adoption of a project, and
   ``adopt-results`` applies it (ADR-013, #59): the published results of an
   earlier release become second names of their own content objects.  Nothing is
@@ -61,6 +70,8 @@ Examples::
     python scripts/catalog_maintenance.py vacuum --digest <digest> --yes
     python scripts/catalog_maintenance.py plan-locations --yes
     python scripts/catalog_maintenance.py reconcile-locations --digest <digest> --yes
+    python scripts/catalog_maintenance.py plan-artifact-repair --yes
+    python scripts/catalog_maintenance.py repair-artifacts --digest <digest> --yes
 """
 import argparse
 import json
@@ -107,6 +118,14 @@ def writing(arguments):
             raise SystemExit('Informe com --digest o digest da simulação:\n  plan-vacuum')
         return reclaim_free_pages(arguments.data_dir,arguments.digest,
                                   progress=progress if arguments.verbose else None)
+    if arguments.command in ('plan-artifact-repair','repair-artifacts'):
+        from biomolexplorer import artifact_repair
+        store=WorkspaceStore(arguments.data_dir)
+        if arguments.command=='plan-artifact-repair':return artifact_repair.plan(store)
+        if not arguments.digest:
+            raise SystemExit('Informe com --digest o digest da simulação:\n  plan-artifact-repair --yes')
+        return artifact_repair.apply(store,arguments.digest,
+                                     progress=progress if arguments.verbose else None)
     if arguments.command in ('plan-locations','reconcile-locations'):
         from biomolexplorer import workspace_maintenance
         store=WorkspaceStore(arguments.data_dir)
@@ -164,7 +183,8 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('command',choices=('assess','index','rebuild','plan','clean','compact-history',
                                           'plan-adoption','adopt-results','plan-vacuum','vacuum',
-                                          'plan-locations','reconcile-locations'))
+                                          'plan-locations','reconcile-locations',
+                                          'plan-artifact-repair','repair-artifacts'))
     parser.add_argument('--data-dir',type=Path,default=DEFAULT)
     parser.add_argument('--project')
     parser.add_argument('--content',action='store_true',help='assess: hash every file (reads every byte)')
@@ -174,7 +194,7 @@ def main(argv=None):
     parser.add_argument('--all-classes',action='store_true',help='plan, clean: include the opt-in classes')
     parser.add_argument('--classes',help='plan, clean: only these cleanup classes, comma separated')
     parser.add_argument('--digest',help='clean, compact-history, adopt-results, vacuum, '
-                        'reconcile-locations: the digest the dry run printed')
+                        'reconcile-locations, repair-artifacts: the digest the dry run printed')
     parser.add_argument('--yes',action='store_true',help='confirm a command that writes to the workspace')
     parser.add_argument('--output',type=Path)
     parser.add_argument('--verbose',action='store_true')

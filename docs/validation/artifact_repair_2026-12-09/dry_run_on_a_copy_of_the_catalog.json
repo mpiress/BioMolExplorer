@@ -1,0 +1,101 @@
+{
+  "digest": "f1be724a28745a341e098ee5dc52fbf21908c94bb8fa0faec641f93bf673d2d6",
+  "files": [
+    {
+      "action": "restore",
+      "current": "dc20f1729eb434a7a8fb9ba47fb13d1bac72f1c206dd936a3342b80eda20ee7d",
+      "current_bytes": 397,
+      "operations": [
+        "retrieve_structures"
+      ],
+      "path": "<home>/Downloads/Alzheimer/runs/19aaf0c26a9a49efa3bf83226486f55c/3d1ecb496e03464495da3dc3aada60ce/individual/001_BACE1_PDBs/.biomolexplorer/jobs/bf6212b042be4f42bc299fc5e18955ad/artifacts/PDB/Estruturas/pdb_codes.csv",
+      "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+      "re_record": {
+        "entries": 38,
+        "fields": [
+          "artifact_manifest",
+          "content_sha256"
+        ]
+      },
+      "reason": "Os bytes do produtor são reconstruídos e conferem com o digest registrado.",
+      "recorded": [
+        "b5fd6723475d7e52f4694a7daf2807657513b7f918067975c79953cfd72b74bd"
+      ],
+      "restored_bytes": 674,
+      "rows": 34,
+      "target": "b5fd6723475d7e52f4694a7daf2807657513b7f918067975c79953cfd72b74bd",
+      "units": 19
+    },
+    {
+      "action": "report_only",
+      "current": "0a36d5c75cdf2e349b0ebe145d3f31537fce22cfe747ed70a0bd72c54a387b87",
+      "current_bytes": 164,
+      "operations": [
+        "retrieve_structures"
+      ],
+      "path": "<home>/Downloads/Alzheimer/runs/19aaf0c26a9a49efa3bf83226486f55c/ab5386c5475146a88d1de473340d09a8/individual/001_BChE_PDBs/.biomolexplorer/jobs/4eca1a84f6a946039bad58ec7e3d7414/artifacts/PDB/Estruturas/pdb_codes.csv",
+      "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+      "re_record": {
+        "entries": 0,
+        "fields": []
+      },
+      "reason": "O arquivo em disco tem linhas que a reconstrução não tem, então o que está lá não é o índice do produtor truncado: restaurá-lo descartaria essas linhas. O caso é reportado.",
+      "recorded": [
+        "0f2656bed3729786071bbfb564c391818f8907b4187eda85c57a8d8265e3c8a5"
+      ],
+      "restored_bytes": null,
+      "rows": null,
+      "target": null,
+      "units": 19,
+      "would_lose": [
+        [
+          "1P0I",
+          "BUA",
+          "606",
+          "A",
+          "2.0"
+        ],
+        [
+          "2WSL",
+          "EFS",
+          "1544",
+          "A",
+          "2.0"
+        ]
+      ]
+    },
+    {
+      "action": "restore",
+      "current": "382cc9ff8c3d4f1af998246597aaf9f8478c6035d2da58f2ce50752fcd966268",
+      "current_bytes": 61,
+      "operations": [
+        "retrieve_structures"
+      ],
+      "path": "<home>/Downloads/Alzheimer/runs/19aaf0c26a9a49efa3bf83226486f55c/f6fce81bddb04d6b881d7d11dc453a57/individual/001_AChE_PDBs/.biomolexplorer/jobs/fb8438809f9743b68e3560bdba1a5d15/artifacts/PDB/Estruturas/pdb_codes.csv",
+      "project_id": "947c3e18ceb34ceabcae4961e70914e4",
+      "re_record": {
+        "entries": 38,
+        "fields": [
+          "artifact_manifest",
+          "content_sha256"
+        ]
+      },
+      "reason": "Os bytes do produtor são reconstruídos e conferem com o digest registrado.",
+      "recorded": [
+        "a13bdd53a1cc62a257498ec6e8a7f39b95937d81121c49bf7275ff050715e4e2"
+      ],
+      "restored_bytes": 78,
+      "rows": 2,
+      "target": "a13bdd53a1cc62a257498ec6e8a7f39b95937d81121c49bf7275ff050715e4e2",
+      "units": 19
+    }
+  ],
+  "summary": {
+    "entries_re_recorded": 76,
+    "files": 3,
+    "report_only": 1,
+    "restore": 2,
+    "units_reusable_after": 38,
+    "units_unreusable": 57
+  }
+}
