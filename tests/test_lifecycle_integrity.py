@@ -818,3 +818,182 @@ class WorkspaceMaintenanceTests(WorkspaceCase):
         # Neither command needs --project: both are of the workspace, and the
         # other commands still demand one.
         with self.assertRaisesRegex(SystemExit,'--project'):script.main(['rebuild',*root,'--yes'])
+
+
+class ArtifactRepairTests(WorkspaceCase):
+    """#85: an index a consumer truncated in its producer's own folder."""
+
+    HEADER='PDB_CODE,LIGAND,RESNUM,CHAIN,RESOLUTION\n'
+    CANDIDATES=('PDB_CODE,LIGAND,LIGAND_NAME,RESNUM,CHAIN,RESOLUTION,RECOMMENDED,REASON\n'
+                '4M0E,1YL,DIHYDROTANSHINONE I,604,A,2.0,True,recommended\n'
+                '4M0E,1YL,DIHYDROTANSHINONE I,605,B,2.0,True,recommended\n'
+                '4M0E,EDO,"1,2-ETHANEDIOL",605,A,2.0,False,additive\n')
+    WHOLE=HEADER+'4M0E,1YL,604,A,2.0\n4M0E,1YL,605,B,2.0\n'
+    #: What ``perform_redocking`` left behind: only the pair that prepared.
+    TRUNCATED=HEADER+'4M0E,1YL,604,A,2.0\n'
+
+    def producer(self,*,name='pdb_codes.csv',operation='retrieve_structures',neighbours=True,
+                 whole=None,truncated=None,report=None):
+        """A succeeded producer stage with a batch, and its folder on disk."""
+        from biomolexplorer.stage_cache import artifact_manifest
+        stage=new_stage(operation)
+        rid=uuid4().hex
+        folder=self.root/'runs'/rid/stage['id']/'artifacts'/'PDB'/'Estruturas'
+        folder.mkdir(parents=True)
+        index=folder/name
+        index.write_text(whole or self.WHOLE)
+        if neighbours:
+            (folder/'ligand_candidates.csv').write_text(self.CANDIDATES)
+            (folder/'retrieval_report.json').write_text(report if report is not None else json.dumps(
+                {'filters':{'ligand_selection':'recommended'},'matched':['4M0E'],
+                 'ligand_triage':{'selection':'recommended','candidates':3,'recommended':2,'selected':2}}))
+        artifacts=[str(p.resolve()) for p in sorted(folder.iterdir())]
+        # The manifest is taken while the file is still the producer's own, which
+        # is what makes the later rewrite a divergence rather than a new record.
+        batch=dict(label='AChE PDBs',artifacts=artifacts,artifact_manifest=artifact_manifest(artifacts),
+                   status='succeeded',processing_version='identidade-de-novembro')
+        # And the consumer truncates it before the stage closes, so the stage
+        # level recorded the damage: that is the half this repair re-records.
+        index.write_text(truncated or self.TRUNCATED)
+        stages=[dict(stage,status='succeeded',configuration=copy.deepcopy(stage),artifacts=artifacts,
+                     artifact_manifest=artifact_manifest(artifacts),batches=[batch],
+                     artifact_records=[dict(path=str(index.resolve()),name=name,
+                                            content_sha256=hashlib.sha256(index.read_bytes()).hexdigest())])]
+        with self.store.connect() as db:
+            uid=self.store.user(self.owner)['id']
+            db.execute('INSERT INTO runs VALUES(?,?,?,?,?,?,?,?)',
+                       (rid,self.pid,uid,'succeeded',json.dumps(stages),time.time(),time.time(),None))
+        return rid,stage['id'],index
+
+    def test_the_producers_index_is_restored_and_both_halves_are_made_truthful(self):
+        from biomolexplorer import artifact_repair
+        from biomolexplorer.stage_cache import manifest_matches
+        rid,sid,index=self.producer()
+        original=hashlib.sha256(self.WHOLE.encode()).hexdigest()
+        damaged=hashlib.sha256(self.TRUNCATED.encode()).hexdigest()
+
+        def units():
+            with self.store.connect() as db:
+                stages=json.loads(db.execute('SELECT stages FROM runs WHERE id=?',(rid,)).fetchone()['stages'])
+            return stages[0],stages[0]['batches'][0]
+
+        stage,batch=units()
+        self.assertFalse(manifest_matches(batch['artifact_manifest']),'O batch tem de estar irreusável.')
+        self.assertTrue(manifest_matches(stage['artifact_manifest']),'E o stage, carregando o dano.')
+
+        planned=artifact_repair.plan(self.store)
+        self.assertEqual(planned['summary']['files'],1)
+        self.assertEqual(planned['summary']['restore'],1)
+        item=planned['files'][0]
+        self.assertEqual((item['current'],item['target']),(damaged,original))
+        self.assertEqual(item['rows'],2)
+        self.assertEqual(sorted({ref['field'] for ref in item['re_record']}),
+                         ['artifact_manifest','content_sha256'])
+        # A dry run changes nothing, including the file it proposes to rewrite.
+        self.assertEqual(index.read_text(),self.TRUNCATED)
+        self.assertEqual(artifact_repair.plan(self.store)['digest'],planned['digest'])
+
+        with self.assertRaisesRegex(ValueError,'mudaram'):artifact_repair.apply(self.store,'0'*64)
+        applied=artifact_repair.apply(self.store,planned['digest'])
+        self.assertEqual([entry['digest'] for entry in applied['restored']],[original])
+        self.assertEqual(applied['entries_re_recorded'],len(item['re_record']))
+
+        # The bytes are the producer's own again, byte for byte...
+        self.assertEqual(index.read_text(),self.WHOLE)
+        # ...and both halves of the record now say so, so both are reusable.
+        stage,batch=units()
+        self.assertTrue(manifest_matches(batch['artifact_manifest']))
+        self.assertTrue(manifest_matches(stage['artifact_manifest']))
+        self.assertEqual(stage['artifact_records'][0]['content_sha256'],original)
+        # The restoration is not a re-record: nothing of the batch's identity moved.
+        self.assertEqual(batch['processing_version'],'identidade-de-novembro')
+        with self.store.connect() as db:
+            self.assertTrue(db.execute(
+                "SELECT 1 FROM lifecycle_actions WHERE action='repair_artifacts' AND project_id IS NULL").fetchone())
+        # Nothing left to do, and the second application says so instead of
+        # rewriting a file that is already right.
+        again=artifact_repair.plan(self.store)
+        self.assertEqual(again['summary'],dict(files=0,restore=0,report_only=0,units_unreusable=0,
+                                               units_reusable_after=0,entries_re_recorded=0))
+        self.assertIn('skipped',artifact_repair.apply(self.store,again['digest']))
+
+    def test_nothing_is_written_on_bytes_that_cannot_be_proved(self):
+        """Each refusal is its own situation, and none of them guesses."""
+        from biomolexplorer import artifact_repair
+        cases={}
+        # A table of the same name under another operation: another writer.
+        cases['not_repairable']=self.producer(operation='docking_vina')[2]
+        # The intact files that make the reconstruction possible are not there.
+        cases['neighbours_missing']=self.producer(neighbours=False)[2]
+        # On disk is not the producer's table truncated, but something else.
+        # What a reconstruction has to reproduce is the digest the damaged
+        # units recorded, so here the producer's own table is one the candidates
+        # beside it cannot explain.
+        cases['rebuild_differs']=self.producer(whole=self.HEADER+'9XYZ,ZZZ,1,A,1.0\n')[2]
+        # The shape found on the reference workspace: the digest matches the
+        # reconstruction, and the file still holds a row the reconstruction
+        # cannot account for -- in that case the published structure of the very
+        # same folder.  Restoring would discard it.
+        cases['rows_would_be_lost']=self.producer(truncated=self.WHOLE+'1P0I,BUA,606,A,2.0\n')[2]
+        # And one folder whose neighbour cannot be read as the reconstruction
+        # needs: one odd folder is a file to report, not the end of the dry run.
+        # Malformed from the start, so the manifest recorded it as it is and the
+        # only divergence in that folder is the index itself.
+        cases['rebuild_failed']=self.producer(report='não é json')[2]
+        before={path:path.read_bytes() for path in cases.values()}
+
+        planned=artifact_repair.plan(self.store)
+        self.assertEqual(planned['summary'],dict(files=5,restore=0,report_only=5,units_unreusable=5,
+                                                 units_reusable_after=0,entries_re_recorded=0))
+        kept=[item for item in planned['files'] if item.get('would_lose')]
+        self.assertEqual([item['would_lose'] for item in kept],[[['1P0I','BUA','606','A','2.0']]])
+        reasons={item['path']:item['reason'] for item in planned['files']}
+        for detail,path in cases.items():
+            self.assertEqual(reasons[str(path.resolve())],artifact_repair.REPORTS[detail],detail)
+        applied=artifact_repair.apply(self.store,planned['digest'])
+        self.assertIn('skipped',applied)
+        self.assertEqual(sorted(applied['reported']),sorted(str(p.resolve()) for p in cases.values()))
+        for path,data in before.items():
+            self.assertEqual(path.read_bytes(),data,'Um caso reportado não é um caso escrito.')
+
+    def test_a_second_name_for_the_file_stops_the_repair(self):
+        """A published result is a link to an object of the store (ADR-013), and
+        writing through one name would alter what the other one points at.
+        """
+        from biomolexplorer import artifact_repair
+        rid,sid,index=self.producer()
+        link=index.parent/'published.csv'
+        os.link(index,link)
+        planned=artifact_repair.plan(self.store)
+        self.assertEqual(planned['summary']['report_only'],1)
+        self.assertEqual(planned['files'][0]['reason'],artifact_repair.REPORTS['shared_inode'])
+        artifact_repair.apply(self.store,planned['digest'])
+        self.assertEqual(index.read_text(),self.TRUNCATED)
+        # Unlinked, the same file is repairable, and the repair does not depend
+        # on the dry run that refused it.
+        link.unlink()
+        fresh=artifact_repair.plan(self.store)
+        self.assertNotEqual(fresh['digest'],planned['digest'])
+        artifact_repair.apply(self.store,fresh['digest'])
+        self.assertEqual(index.read_text(),self.WHOLE)
+
+    def test_the_script_runs_both_steps_and_refuses_a_stale_digest(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('catalog_maintenance',
+            Path(__file__).resolve().parents[1]/'scripts'/'catalog_maintenance.py')
+        script=importlib.util.module_from_spec(spec);spec.loader.exec_module(script)
+        rid,sid,index=self.producer()
+        root=['--data-dir',str(self.store.root)]
+        with self.assertRaisesRegex(SystemExit,'--yes'):script.main(['plan-artifact-repair',*root])
+        listing=self.base/'repair.json'
+        self.assertEqual(script.main(['plan-artifact-repair',*root,'--yes','--output',str(listing)]),0)
+        shown=json.loads(listing.read_text())
+        self.assertEqual(index.read_text(),self.TRUNCATED)
+        with self.assertRaisesRegex(SystemExit,'--digest'):script.main(['repair-artifacts',*root,'--yes'])
+        with self.assertRaisesRegex(SystemExit,'--yes'):
+            script.main(['repair-artifacts',*root,'--digest',shown['digest']])
+        with self.assertRaisesRegex(ValueError,'mudaram'):
+            script.main(['repair-artifacts',*root,'--yes','--digest','0'*64])
+        self.assertEqual(script.main(['repair-artifacts',*root,'--yes','--digest',shown['digest'],
+                                      '--output',str(self.base/'repaired.json')]),0)
+        self.assertEqual(index.read_text(),self.WHOLE)
