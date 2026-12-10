@@ -236,6 +236,18 @@ phase have no scope and are read as `results`.
   on the reference workspace: 38 of the 57 units become reusable again with 76
   entries re-recorded, and 19 stay reported for the owner to decide.
 
+  **Applied on the reference workspace on 2026-12-10, with authorization and a
+  backup:** the dry run against the real database reproduced exactly the
+  digest of the one reviewed on a copy, which is the best assurance that
+  nothing changed along the way. Two files were restored (674 B with 34 rows
+  and 78 B with 2 rows) and 76 recorded entries moved to the restored digest.
+  Measured by an independent census, not by the tool's own report: reusable
+  units went from 1,981 to **2,019**, and divergent ones from 57 to **19**.
+  The 19 that remain are the file that would lose rows, untouched and byte
+  for byte identical to the backup, as the rule above requires. The action is
+  in `lifecycle_actions` with its plan digest. See
+  `docs/validation/artifact_repair_2026-12-09`.
+
 - **Amendment of 2026-12-10 (#89): the "read-only" handoff became read-only.**
   Criterion 4 of #85 asked for a test proving that a consumer **cannot** change
   the artifact folder of a finished result, *or* that the change is detected and

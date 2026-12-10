@@ -318,6 +318,18 @@ antes desta fase não têm escopo e são lidos como `results`.
   de referência: 38 das 57 unidades voltam a ser reusáveis com 76 entradas
   re-registradas, e 19 ficam relatadas para o dono decidir.
 
+  **Aplicado no workspace de referência em 10/12/2026, com autorização e
+  backup:** a simulação sobre o banco real reproduziu exatamente o digest da
+  que havia sido revisada numa cópia, o que é a melhor garantia de que nada
+  mudou no caminho. Dois arquivos foram restaurados (674 B com 34 linhas e
+  78 B com 2 linhas) e 76 entradas de registro passaram para o digest
+  restaurado. Medido por um censo independente, não pelo relatório da
+  ferramenta: as unidades reusáveis passaram de 1.981 a **2.019**, e as
+  divergentes de 57 a **19**. As 19 que ficam são o arquivo que perderia
+  linhas, intacto e byte a byte igual ao backup, como a regra acima exige. A
+  ação está em `lifecycle_actions` com o digest da simulação. Ver
+  `docs/validation/artifact_repair_2026-12-09`.
+
 - **Emenda de 10/12/2026 (#89): a entrega "read-only" passou a ser read-only.**
   O critério 4 da #85 pedia um teste provando que um consumidor **não consegue**
   alterar a pasta de artefatos de um resultado concluído, *ou* que a alteração é
