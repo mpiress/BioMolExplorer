@@ -283,3 +283,37 @@ antes desta fase não têm escopo e são lidos como `results`.
   workspace de referência, com autorização e backup: a avaliação de integridade
   passou de 1 erro a **zero**, dos 18 iniciais. Ver
   `docs/validation/workspace_maintenance_2026-12-08`.
+
+  **Emenda de 09/12/2026 (#85): um artefato que outra etapa reescreveu na pasta
+  do produtor.** `perform_redocking` gravava `pdb_codes.csv` na pasta de onde lia
+  os complexos, e essa pasta é a pasta de artefatos de quem buscou as estruturas.
+  Gravava o índice reduzido aos pares que sobreviveram à preparação, de modo que
+  **uma única preparação com falha truncava a tabela do próprio produtor**, e o
+  manifesto do produtor nunca era re-registrado. Como uma unidade cujo manifesto
+  não confere nunca mais é reusada, 57 unidades do workspace de referência
+  ficaram irreusáveis sobre três arquivos. O wrapper não grava mais ali: devolve
+  o índice exatamente como o encontrou, na falha também. Isso impede dano novo e
+  não desfaz o que já está registrado.
+
+  `plan-artifact-repair` e `repair-artifacts` são o desfazer, pelas mesmas duas
+  etapas. A decisão que importa é **restaurar, não abençoar**: re-registrar o
+  manifesto contra o que estiver em disco tornaria as unidades reusáveis
+  gravando o dano no registro como se fosse a saída do produtor. Em vez disso a
+  tabela é reconstruída dos dois arquivos intactos ao lado dela —
+  `ligand_candidates.csv` e `retrieval_report.json`, que a mesma execução
+  escreveu e nada reescreveu — pela regra de seleção e pelo escritor do próprio
+  produtor, e é aceita **somente** quando o seu sha256 é igual ao digest que as
+  unidades danificadas registraram. Uma restauração é provada, não argumentada.
+  As unidades que registraram os bytes *danificados* são a outra metade do mesmo
+  defeito — um stage re-registra o manifesto a cada reuso, então foram os stages
+  que carregaram o arquivo truncado —, e por isso as suas entradas passam para o
+  digest restaurado no mesmo passo.
+
+  E uma segunda regra que a medição impôs, como em #77: conferir o digest não
+  basta. Dos três arquivos do workspace de referência, um tinha em disco duas
+  linhas que a reconstrução não explica, uma delas a estrutura publicada naquela
+  mesma pasta; o digest conferia de todo modo. Restaurar ali descartaria dados,
+  então **um reparo que perderia linhas não é um reparo**: só um arquivo cujo
+  conteúdo é subconjunto da reconstrução é restaurado. A simulação no workspace
+  de referência: 38 das 57 unidades voltam a ser reusáveis com 76 entradas
+  re-registradas, e 19 ficam relatadas para o dono decidir.

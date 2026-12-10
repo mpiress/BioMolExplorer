@@ -26,11 +26,14 @@ BAD='HETATM    3  C   BAD A   3       2.000   0.000   0.000  1.00 20.00         
 
 
 class PartialPreparationTests(unittest.TestCase):
-    def run_redocking(self,records,tool_error=False):
+    def run_redocking(self,records,tool_error=False,producer_index=None):
         from caad.docking import Docking
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         root=Path(self.temp.name);source=root/'input'/'Target';source.mkdir(parents=True)
         for code in {r[0] for r in records}:(source/(code+'.pdb')).write_text(ATOM+LIG+BAD)
+        if producer_index is not None:
+            (source/'pdb_codes.csv').write_text(producer_index)
+            (source/'pdb_codes.csv').chmod(0o444)
         self.scripts=[]
         def chimera(dock,filename):
             self.scripts.append(filename)
@@ -61,19 +64,24 @@ class PartialPreparationTests(unittest.TestCase):
             result=perform_redocking(str(root/'input'),'Target',str(root/'output'),records,
                                     preparation_pairs={'|'.join(map(str,r[:4])):{'preparation_backend':'legacy_chimera'} for r in records})
             self.vina_called=vina.called
-        self.source=source;self.output=root/'output'
+        self.source=source;self.output=root/'output';self.table=root/'output/Target/pdb_codes.csv'
         return result
 
     def test_bad_ligand_and_bad_receptor_do_not_stop_remaining_pairs(self):
         records=[['1ABC','LIG',1,'A',1.7],['1ABC','BAD',3,'A',1.7],['2ABC','LIG',1,'A',2.0],['3ABC','LIG',1,'A',2.1]]
         result=self.run_redocking(records)
-        rows=list(csv.DictReader(io.StringIO((self.source/'pdb_codes.csv').read_text())))
+        # The table of this redocking is published in this redocking's output,
+        # and the folder it read the complexes from is given back as it was
+        # found: that folder belongs to the producer, whose manifest nobody
+        # re-records (#85).
+        rows=list(csv.DictReader(io.StringIO(self.table.read_text())))
         self.assertEqual([r['STATUS'] for r in rows],['succeeded','preparation_failed','preparation_failed','succeeded'])
         self.assertEqual([r['RMSD'] for r in rows],['0.2','','','0.2'])
         self.assertIn('invalid ligand',rows[1]['ERROR'])
         self.assertEqual(result,{'redocking_failures':2,'redocking_succeeded':2})
         self.assertEqual(self.scripts.count('prepare_receptor_1ABC_A.com'),1)
         self.assertFalse((self.source/'Prepared/1ABC_BAD_3A.lig.mol2').exists())
+        self.assertFalse((self.source/'pdb_codes.csv').exists())
         failures=self.output/'Target/redocking_failures.csv'
         self.assertEqual(len(list(csv.DictReader(io.StringIO(failures.read_text())))),2)
 
@@ -81,9 +89,36 @@ class PartialPreparationTests(unittest.TestCase):
         result=self.run_redocking([['1ABC','BAD',3,'A',1.7]])
         self.assertFalse(self.vina_called)
         self.assertEqual(result['redocking_succeeded'],0)
-        rows=pd.read_csv(self.source/'pdb_codes.csv')
+        rows=pd.read_csv(self.table)
         self.assertEqual(rows.iloc[0]['STATUS'],'preparation_failed')
         self.assertTrue(pd.isna(rows.iloc[0]['RMSD']))
+
+    def test_the_producers_index_is_given_back_exactly_as_it_was_found(self):
+        """The engine of the caad layer writes its RMSD table into the folder it
+        reads the complexes from, and that folder is often the artifact folder of
+        whoever produced the structures.  Its digest goes raw into checkpoint
+        keys, so a single byte changed there costs the producer its reuse for
+        good -- which is what left 57 units of the reference workspace
+        permanently unreusable (#85).  This redocking therefore hands that index
+        back byte for byte, with its mode, whether the run finishes or fails.
+        """
+        original=('PDB_CODE,LIGAND,RESNUM,CHAIN,RESOLUTION\n'
+                  '1ABC,LIG,1,A,1.7\n1ABC,BAD,3,A,1.7\n2ABC,LIG,1,A,2.0\n')
+        # The pairs matter: this redocking writes the index down to the pairs it
+        # kept, so a run where one preparation fails is exactly the run that
+        # truncated the producer's table on the reference workspace.
+        cases=[('tudo prepara',[['1ABC','LIG',1,'A',1.7]],False),
+               ('uma preparação falha',[['1ABC','LIG',1,'A',1.7],['1ABC','BAD',3,'A',1.7]],False),
+               ('ferramenta ausente',[['1ABC','LIG',1,'A',1.7]],True)]
+        for name,records,tool_error in cases:
+            with self.subTest(name):
+                try:
+                    self.run_redocking(records,tool_error=tool_error,producer_index=original)
+                except FileNotFoundError:
+                    self.assertTrue(tool_error)
+                index=self.source/'pdb_codes.csv'
+                self.assertEqual(index.read_text(),original)
+                self.assertEqual(stat.S_IMODE(index.stat().st_mode),0o444)
 
     def test_missing_installation_is_not_silently_classified_as_a_bad_complex(self):
         with self.assertRaises(FileNotFoundError):self.run_redocking([['1ABC','LIG',1,'A',1.7]],tool_error=True)
@@ -153,6 +188,49 @@ class FailedResultDeletionTests(unittest.TestCase):
         stages=self.store.get_run(self.token,self.rid)['stages']
         self.assertTrue(all(s['outputs_removed'] for s in stages))
         self.assertNotIn(str(self.original),stages[0]['artifacts'])
+
+    def test_a_curated_rewrite_re_records_the_batch_that_held_the_file(self):
+        """A curated rewrite must not leave a batch manifest naming stale bytes.
+
+        The curation rewrites the producer's ``pdb_codes.csv`` on purpose: the
+        owner asked for the complex to leave the redocking *and its origin*.
+        What it owes that rewrite is to re-record it everywhere the result is
+        kept.  Until #85 only the stage was re-recorded, while a batch kept its
+        own ``artifact_manifest``, so the bytes changed under a manifest nobody
+        updated and the batch became permanently unreusable -- the 57 units of
+        the reference workspace in that state were all batches.
+
+        The second batch is the control: the curation touched nothing of its
+        own, so it must come out byte for byte as it went in.
+        """
+        from biomolexplorer.stage_cache import manifest_matches
+        run=self.store.get_run(self.token,self.rid);stages=run['stages']
+        held=[self.original,self.good,self.original_meta];untouched=[self.good]
+        stages[0]['batches']=[
+            dict(label='001_Target',job_id='job-1',configuration=copy.deepcopy(self.producer),
+                 artifacts=[str(p) for p in held],artifact_manifest=artifact_manifest(held),
+                 input_files={},status='succeeded',processing_version='identidade-de-novembro'),
+            dict(label='002_Outro',job_id='job-2',configuration=copy.deepcopy(self.producer),
+                 artifacts=[str(p) for p in untouched],artifact_manifest=artifact_manifest(untouched),
+                 input_files={},status='succeeded')]
+        control=copy.deepcopy(stages[0]['batches'][1])
+        with self.store.connect() as db:
+            db.execute('UPDATE runs SET stages=? WHERE id=?',(json.dumps(stages),self.rid))
+        self.service.remove_failure(*self.args,self.failure()['id'])
+        held_batch,control_batch=self.store.get_run(self.token,self.rid)['stages'][0]['batches']
+        self.assertNotIn(str(self.original),held_batch['artifacts'])
+        # The rewritten file is still an artifact of the batch, and the hash
+        # recorded for it is the hash of what is on disk now.
+        self.assertIn(str(self.original_meta),held_batch['artifacts'])
+        self.assertTrue(manifest_matches(held_batch['artifact_manifest']),
+                        'O manifesto do batch nomeia bytes que a curadoria reescreveu.')
+        self.assertEqual(set(held_batch['artifact_manifest']),
+                         {str(Path(p).resolve()) for p in held_batch['artifacts']})
+        self.assertTrue(held_batch['outputs_removed']);self.assertTrue(held_batch['curated_at'])
+        # The identity the batch recorded is untouched: the curation removed a
+        # row, it did not re-run the operation.
+        self.assertEqual(held_batch['processing_version'],'identidade-de-novembro')
+        self.assertEqual(control_batch,control,'Um batch que a curadoria não tocou não é remarcado.')
 
     def adopt(self,*paths):
         """Publication by link (ADR-013): each file becomes a name of its object."""

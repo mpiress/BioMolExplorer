@@ -5733,5 +5733,16 @@
   "No row and no folder at the default path. This is indistinguishable from measuring a copy of the database, where the default path falls inside the copy, which holds no file at all -- which is what already turned a published measurement into zeros (#74). Nothing is removed on that basis.": "Sem linha e sem pasta no caminho padrão. Isto é indistinguível de estar medindo uma cópia do banco, onde o caminho padrão cai dentro da cópia, que não tem arquivo nenhum -- foi o que já transformou uma medição publicada em zeros (#74). Nada é removido com base nisso.",
   "Only the owner decides this case.": "Só o dono decide este caso.",
   "Row of a project that no longer exists.": "Linha de um projeto que não existe mais.",
-  "The locations changed since the dry run. Review the reconciliation again.": "As localizações mudaram desde a simulação. Revise a reconciliação novamente."
+  "The locations changed since the dry run. Review the reconciliation again.": "As localizações mudaram desde a simulação. Revise a reconciliação novamente.",
+  "The producer's bytes are rebuilt and match the recorded digest.": "Os bytes do produtor são reconstruídos e conferem com o digest registrado.",
+  "Not a producer index this maintenance knows how to rebuild. Nothing is written on bytes that cannot be proved.": "Não é um índice de produtor que esta manutenção saiba reconstruir. Nada é escrito com base em bytes que não se possa provar.",
+  "The intact files beside the index are not there, and they are what makes rebuilding it possible.": "Os arquivos intactos ao lado do índice não estão lá, e são eles que permitem reconstruí-lo.",
+  "The reconstruction matches no digest recorded for this file: what is on disk is not just the truncated index, and restoring it would be a guess.": "A reconstrução não confere com nenhum digest registrado para este arquivo: o que está em disco não é só o índice truncado, e restaurá-lo seria um palpite.",
+  "More than one recorded digest matches the reconstruction, which should not be possible; the case is reported instead of settled on its own.": "Mais de um digest registrado confere com a reconstrução, o que não deveria ser possível; o caso é reportado em vez de resolvido por conta própria.",
+  "The file has more than one name in the file system: writing through it would also alter the object the other name points at (ADR-013).": "O arquivo tem mais de um nome no sistema de arquivos: escrever por ele alteraria também o objeto que o outro nome aponta (ADR-013).",
+  "The file on disk holds rows the reconstruction does not, so what is there is not the producer's index truncated: restoring it would discard those rows. The case is reported.": "O arquivo em disco tem linhas que a reconstrução não tem, então o que está lá não é o índice do produtor truncado: restaurá-lo descartaria essas linhas. O caso é reportado.",
+  "The artifacts changed since the dry run. Review the repair again.": "Os artefatos mudaram desde a simulação. Revise o reparo novamente.",
+  "There is no artifact to restore.": "Não há artefato a restaurar.",
+  "<unreadable>": "<ilegível>",
+  "The files beside the index could not be read as the reconstruction requires. The file is reported, and the dry run of the others goes on.": "Os arquivos ao lado do índice não puderam ser lidos como a reconstrução exige. O arquivo é relatado, e a simulação dos demais segue."
 }

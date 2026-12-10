@@ -360,6 +360,38 @@ one the result's `pdb_codes.csv` was rewritten some 35 minutes after all of its
 siblings, by a downstream consumer writing inside the artifact folder of a
 finished result. See `docs/validation/november_identities_2026-12-08`.
 
+**Amendment of 2026-12-09 (#85): the consumer identified, and the alias the fix
+required.** The downstream consumer of the amendment above is
+``perform_redocking``, in the write that reduced the producer folder's
+``pdb_codes.csv`` to the pairs that survived preparation. The trace that
+identified it: for the same file, in the same execution, the *stage* and the
+*batch* record different digests, because a stage re-records its manifest on
+every reuse and so picked the truncated file up. It was not the RMSD table of
+the ``caad`` layer's engine -- the file on disk has no ``RMSD`` column.
+
+Fixing it touched ``wrappers/redocking.py``, which is in the import closure of
+five operations, and moved the identities of ``redocking``,
+``prepare_structures``, ``docking_vina``, ``docking_dock6`` and ``consensus``.
+The classification is **routing**: the poses, the RMSD values and the pairs that
+prepare well or badly are the same; what changed is where the redocking's table
+is published and that the producer's folder is no longer rewritten. The earlier
+identities keep their scientific contract, through
+``audit_2026_12_09_issue_85_producer_index`` -- in the qualified section, because
+``09bc2d53`` and ``cd7d74f2`` are each shared by two operations.
+
+What the measurement forced to be fixed alongside: 55 alias targets (48 in the
+flat map, 7 under ``consensus``) were the installed identity of a moved
+operation and would have been left pointing at a superseded target -- #42's
+defect, now a mandatory step of every identity change. None of the 2,020 units
+of the reference workspace records the moved identities directly, but 55 entries
+reached them.
+
+The caveat recorded in the audit: an old result adopted through these aliases
+has no ``Target/pdb_codes.csv`` in its own output, because that table used to be
+written into the producer's folder. No consumer reads it -- the only RMSD reader
+outside the wrapper is ``get_better_complex``, in a branch that raises
+immediately.
+
 ## Deviations from the reference specification
 
 | Deviation | Reason |

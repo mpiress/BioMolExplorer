@@ -368,6 +368,37 @@ os seus irmãos, por um consumidor a jusante que escreve dentro da pasta de
 artefatos de um resultado concluído. Ver
 `docs/validation/november_identities_2026-12-08`.
 
+**Emenda de 09/12/2026 (#85): o consumidor identificado, e o alias que a
+correção exigiu.** O consumidor a jusante da emenda acima é o
+`perform_redocking`, na gravação que reduzia o `pdb_codes.csv` da pasta do
+produtor aos pares que sobreviveram à preparação. O rastro que o identificou:
+para o mesmo arquivo, na mesma execução, o *stage* e o *batch* registram digests
+diferentes, porque um stage re-registra o seu manifesto a cada reuso e passou a
+carregar o arquivo truncado. Não era a tabela de RMSD do motor da camada `caad`
+— o arquivo em disco não tem coluna `RMSD`.
+
+Corrigir isso mexeu em `wrappers/redocking.py`, que está no fecho de importação
+de cinco operações, e moveu as identidades de `redocking`, `prepare_structures`,
+`docking_vina`, `docking_dock6` e `consensus`. A classificação é de
+**roteamento**: as poses, os RMSD e os pares bem e mal preparados são os mesmos;
+o que mudou é onde a tabela do redocking é publicada e que a pasta do produtor
+deixa de ser reescrita. As identidades anteriores seguem com contrato
+científico, por `audit_2026_12_09_issue_85_producer_index` — na seção
+qualificada, porque `09bc2d53` e `cd7d74f2` são compartilhadas por duas
+operações cada.
+
+O que a medição obrigou a corrigir junto: 55 alvos de alias (48 no mapa plano, 7
+em `consensus`) eram a identidade instalada de uma operação movida e passariam a
+apontar para um alvo superado — o defeito do #42, agora um passo obrigatório de
+toda mudança de identidade. Nenhuma das 2.020 unidades do workspace de
+referência grava diretamente as identidades movidas, mas 55 entradas as
+alcançavam.
+
+A ressalva registrada no audit: um resultado antigo adotado por estes aliases
+não tem `Target/pdb_codes.csv` na sua própria saída, porque antes essa tabela era
+gravada na pasta do produtor. Nenhum consumidor a lê — o único leitor de RMSD
+fora do wrapper é `get_better_complex`, num ramo que levanta exceção de imediato.
+
 ## Desvios da especificação de referência
 
 | Desvio | Razão |

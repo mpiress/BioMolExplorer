@@ -394,7 +394,7 @@ Flags below are extracted from each script parser. Scripts with no parser are Py
 | `scripts/benchmark_report.py` | No argparse flags |
 | `scripts/benchmark_result_index.py` | `--rows`, `--database`, `--run-id`, `--output` |
 | `scripts/build_docs.py` | No argparse flags |
-| `scripts/catalog_maintenance.py` | `assess`/`index`/`rebuild`/`plan`/`clean`/`compact-history`/`plan-adoption`/`adopt-results`/`plan-vacuum`/`vacuum`/`plan-locations`/`reconcile-locations`, `--data-dir`, `--project`, `--content`, `--history`, `--adopt`, `--all-classes`, `--classes`, `--digest`, `--yes`, `--output`, `--verbose` |
+| `scripts/catalog_maintenance.py` | `assess`/`index`/`rebuild`/`plan`/`clean`/`compact-history`/`plan-adoption`/`adopt-results`/`plan-vacuum`/`vacuum`/`plan-locations`/`reconcile-locations`/`plan-artifact-repair`/`repair-artifacts`, `--data-dir`, `--project`, `--content`, `--history`, `--adopt`, `--all-classes`, `--classes`, `--digest`, `--yes`, `--output`, `--verbose` |
 | `scripts/check_chembl.py` | `--target`, `--limit`, `--output` |
 | `scripts/check_ui_installation.py` | No argparse flags |
 | `scripts/compare_antechamber_migration.py` | `--dock6`, `--output`, `--charge-only` |

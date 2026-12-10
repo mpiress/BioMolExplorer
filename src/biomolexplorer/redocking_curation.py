@@ -117,17 +117,28 @@ def remove_failure(service,token,pid,rid,sid,key):
                     params['asset_ids']=[a for a in params.get('asset_ids',[]) if a not in asset_ids]
                     params['asset_types']={a:k for a,k in params.get('asset_types',{}).items() if a not in asset_ids}
             db.execute('UPDATE projects SET pipeline=?,revision=revision+1,updated=? WHERE id=?',(json.dumps(pipeline),time.time(),pid))
+            # A batch keeps its own artifacts and its own manifest, so a stage
+            # that is re-recorded while its batches are not leaves the batch
+            # naming bytes this curation rewrote on purpose -- and a unit whose
+            # manifest does not match is never reused again (#85).  The listing
+            # of each unit is therefore reconciled against that unit's own
+            # artifacts, stage and batch alike.
+            def reconcile(unit,stage=False):
+                if not (removed|changed_files).intersection(unit.get('artifacts',[])):return False
+                unit['artifacts']=[p for p in unit['artifacts'] if p not in removed]
+                if stage or 'artifact_records' in unit:
+                    unit['artifact_records']=[r for r in unit.get('artifact_records',[]) if r['path'] not in removed]
+                if stage or 'artifact_manifest' in unit:
+                    unit['artifact_manifest']=artifact_manifest(unit['artifacts'])
+                unit['outputs_removed']=True;unit['curated_at']=time.time()
+                return True
             for run_id,stages in runs:
                 changed=False
                 for item in stages:
-                    affected=(removed|changed_files).intersection(item.get('artifacts',[]))
-                    if affected:
-                        item['artifacts']=[p for p in item['artifacts'] if p not in removed]
-                        item['artifact_records']=[r for r in item.get('artifact_records',[]) if r['path'] not in removed]
-                        item['artifact_manifest']=artifact_manifest(item['artifacts'])
-                        item['outputs_removed']=True;item['curated_at']=time.time();changed=True
+                    if reconcile(item,stage=True):
+                        changed=True
                         if item['id']==sid:item['redocking_failures']=max(0,item.get('redocking_failures',1)-1)
-                        for b in item.get('batches',[]):b['artifacts']=[p for p in b.get('artifacts',[]) if p not in removed]
+                    for b in item.get('batches',[]):changed=reconcile(b) or changed
                 if changed:db.execute('UPDATE runs SET stages=? WHERE id=?',(json.dumps(stages),run_id))
     except Exception:
         for path,saved in backups.items():

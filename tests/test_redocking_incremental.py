@@ -76,7 +76,12 @@ class IncrementalRedockingTests(unittest.TestCase):
         stage=dict(id='redock',status='succeeded',artifacts=result.artifacts,
                    artifact_manifest=artifact_manifest(result.artifacts),configuration=configuration)
         self.store.db.execute('INSERT INTO runs VALUES (?,?,?,?)',('project',status,self.index,json.dumps([stage])))
-        with (output/'structures/Target/pdb_codes.csv').open() as f:rows=list(csv.DictReader(f))
+        # The table of a redocking is published in the redocking's own output.
+        # The folder it reads the complexes from belongs to whoever produced
+        # them, and is given back as it was found -- here with no index at all,
+        # since this fixture's source has none (#85).
+        self.assertFalse((output/'structures/Target/pdb_codes.csv').exists())
+        with (output/'Target/pdb_codes.csv').open() as f:rows=list(csv.DictReader(f))
         self.last_scripts=self.scripts[:];self.scripts.clear();docked=self.docked[:];self.docked.clear()
         return output,stage,rows,docked
 
@@ -97,7 +102,8 @@ class IncrementalRedockingTests(unittest.TestCase):
         parameters=dict(configuration['parameters'],base_input_path=str(root))
         result=execute_operation('redocking',parameters,self.root/'filtered-output')
         self.assertEqual(self.docked,[])
-        with (self.root/'filtered-output/structures/Target/pdb_codes.csv').open() as stream:
+        self.assertFalse((self.root/'filtered-output/structures/Target/pdb_codes.csv').exists())
+        with (self.root/'filtered-output/Target/pdb_codes.csv').open() as stream:
             rows=list(csv.DictReader(stream))
         self.assertEqual([r['LIGAND'] for r in rows],['LIG'])
 

@@ -43,11 +43,41 @@ def perform_redocking(base_input_path:str, target:str, base_output_path:str, pdb
 
     logger = LoggerManager.get_logger('wrapper_redocking', log_file='logs/redocking.log')
 
-    try:
+    base_prepared_complexes = f'{base_input_path}/{target.replace(' ','')}/Prepared/'
+    base_input_path         = f'{base_input_path}/{target.replace(' ','')}/'
+    base_output_path        = f'{base_output_path}/{target.replace(' ','')}/'
 
-        base_prepared_complexes = f'{base_input_path}/{target.replace(' ','')}/Prepared/'
-        base_input_path         = f'{base_input_path}/{target.replace(' ','')}/'
-        base_output_path        = f'{base_output_path}/{target.replace(' ','')}/'
+    # ``pdb_codes.csv`` of the input folder is the producer's index, not this
+    # redocking's: the folder this one reads the complexes from is the artifact
+    # folder of whoever retrieved the structures, and that file's digest goes
+    # raw into checkpoint keys, with no alias possible (see RAW_KEYED in
+    # tests/test_processing_identity.py).  Two writes used to land on it and
+    # neither was ever re-recorded, which left 57 units of the reference
+    # workspace permanently unreusable (#85):
+    #
+    # * the index written down to the pairs that survived preparation, below --
+    #   the one that actually caused all 57, every time one preparation failed;
+    # * the final RMSD table, which belongs to this redocking alone.
+    #
+    # The first is the channel the preparation and the engine read back, so it
+    # stays and the producer's bytes are given back exactly as they were found,
+    # on success and on failure alike.  The second is published in this
+    # redocking's own output instead.
+    producer_index = Path(base_input_path)/'pdb_codes.csv'
+    preserved      = ((producer_index.read_bytes(),producer_index.stat().st_mode)
+                      if producer_index.is_file() else None)
+
+    def release_index():
+        if preserved is None:
+            producer_index.unlink(missing_ok=True)
+            return
+        data,mode=preserved
+        if producer_index.is_file():
+            if producer_index.read_bytes()==data:return
+            producer_index.chmod(mode|0o200)
+        producer_index.write_bytes(data);producer_index.chmod(mode)
+
+    try:
         path                    = directory(base_input_path)
 
         from biomolexplorer.redocking_config import validate_structure_pairs, validate_redocking_tools
@@ -158,7 +188,8 @@ def perform_redocking(base_input_path:str, target:str, base_output_path:str, pdb
                 for field in ('RMSD_METHOD','RMSD_REFERENCE'):
                     if field in vina_outcomes[key]:row[field]=vina_outcomes[key][field]
             rows.append(row)
-        f1.dataframe_to_csv('pdb_codes',DataFrame(rows))
+        fileHandling(input_path=base_input_path,
+                     output_path=base_output_path).dataframe_to_csv('pdb_codes',DataFrame(rows))
         from biomolexplorer.redocking_preparation import write_failures
         write_failures(failures,base_output_path)
         cache.publish(rows)
@@ -174,6 +205,9 @@ def perform_redocking(base_input_path:str, target:str, base_output_path:str, pdb
         raise
 
     finally:
+        # Also on failure: a run that stopped halfway must not leave the
+        # producer's index rewritten (#85).
+        release_index()
         if os.path.exists(directory(base_output_path)):
             [os.remove(directory(base_output_path) + file) for file in os.listdir(directory(base_output_path)) if file.endswith('.vina')]
 
