@@ -2,7 +2,8 @@
 
 Medições feitas no workspace de referência com o banco aberto em `mode=ro` e
 `PRAGMA query_only`, e a simulação da manutenção rodada sobre uma **cópia** do
-banco. Nada foi escrito no workspace do dono.
+banco. Nada foi escrito no workspace do dono *nestas medições*; a aplicação
+veio depois, com autorização e backup, e está na última seção.
 
 ## O censo
 
@@ -64,3 +65,33 @@ python scripts/catalog_maintenance.py repair-artifacts --data-dir <cópia> --yes
 
 A simulação só lê. A aplicação escreve nos artefatos e no catálogo, exige o
 digest da simulação e recusa um digest vencido.
+
+## A aplicação (10/12/2026)
+
+Autorizada pelo dono depois do merge da PR #87, e com backup antes de qualquer
+escrita: o banco pela API de backup do SQLite (7.658.061.824 B,
+`integrity_check: ok`, 45 execuções conferidas) mais cópias das três pastas de
+artefato e um `manifest.json` com os digests de antes, em
+`~/.local/share/biomolexplorer-backups/2026-12-10-issue-85/`. Antes de aplicar
+foi confirmado que nenhuma execução estava ativa e que nenhum processo mantinha
+o banco aberto.
+
+A simulação sobre o banco real deu **o mesmo digest** da que foi revisada na
+cópia (`f1be724a…`): mesmos 3 arquivos, mesmas 2 restaurações, mesmo caso
+relatado, mesmas 38 unidades e 76 entradas. Essa igualdade é a garantia de que o
+que foi aplicado é o que foi revisado.
+
+| | antes | depois |
+| --- | --- | --- |
+| unidades reusáveis | 1.981 | **2.019** |
+| com manifesto divergente | 57 | **19** |
+
+Restaurados: `b5fd6723…` (674 B, 34 linhas) e `a13bdd53…` (78 B, 2 linhas). As
+19 unidades que continuam divergentes são o terceiro arquivo — o que perderia
+`1P0I,BUA,606,A,2.0` e `2WSL,EFS,1544,A,2.0` —, que não foi tocado e está byte a
+byte igual ao backup.
+
+Conferido depois, por um censo independente do relatório da ferramenta:
+`integrity_check: ok`, nenhum arquivo ausente, e a ação `repair_artifacts`
+gravada em `lifecycle_actions` com o digest da simulação, sob
+`action_id c04250e095c44ec98c5437b11579b8f9`.
