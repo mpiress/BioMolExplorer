@@ -41,6 +41,7 @@ SYSTEM_ARGUMENTS = {
     '{0} (itens separados por vírgula)': {0},
     'Adicionar item a {0}': {0},
     '{0} - {1}': {1},
+    '{0} — {1} componentes na tabela · {2} na rede · página {3} / {4}': {0},
 }
 
 

@@ -244,6 +244,7 @@ class GraphExplorer:
         self.distributions.controls=[ft.ResponsiveRow(plots,spacing=12,run_spacing=12)]
         self.groups.controls=[] # Community details live in the paged selector and analytical chart.
         self.refresh_choices()
+        if hasattr(self,'components'):self.components.refresh()
 
     def ranking_context(self):
         """Keep ranking caches separate from the graph's appearance universe."""
@@ -296,6 +297,7 @@ class GraphExplorer:
     def switch_tab(self,e=None):
         self.tab_index=self.tabs.selected_index
         if self.tab_index==4:self.table.refresh()
+        if self.tab_index==5:self.components.refresh()
         for i,body in enumerate(self.sections):body.expanded=i==self.tab_index
         self.view.ui.page.update()
 
@@ -528,12 +530,14 @@ class GraphExplorer:
         # survive selection through the ranking and returns from analytical views.
         from .graph_table import GraphTable
         self.table=GraphTable(self)
+        from .component_table import ComponentTable
+        self.components=ComponentTable(self)
         self.sections=[ft.ExpansionTile(title=ft.Container(height=0),controls=[body],expanded=i==0,maintain_state=True,
             min_tile_height=0,tile_padding=0,controls_padding=0,dense=True,show_trailing_icon=False,
             animation_style=ft.AnimationStyle(duration=0,reverse_duration=0),expanded_cross_axis_alignment=ft.CrossAxisAlignment.STRETCH)
-            for i,body in enumerate([graph_section,indicators,self.molecular.build(),ranking,self.table.build()])]
-        self.tabs_bar=ft.TabBar(tabs=[ft.Tab(label=title) for title in ('Rede','Indicadores','Análise molecular','Ranking','Laboratório de dados')],scrollable=True)
-        self.tabs=ft.Tabs(length=5,on_change=self.switch_tab,content=ft.Column([self.tabs_bar,*self.sections],spacing=0,horizontal_alignment=ft.CrossAxisAlignment.STRETCH))
+            for i,body in enumerate([graph_section,indicators,self.molecular.build(),ranking,self.table.build(),self.components.build()])]
+        self.tabs_bar=ft.TabBar(tabs=[ft.Tab(label=title) for title in ('Rede','Indicadores','Análise molecular','Ranking','Laboratório de dados','Componentes')],scrollable=True)
+        self.tabs=ft.Tabs(length=6,on_change=self.switch_tab,content=ft.Column([self.tabs_bar,*self.sections],spacing=0,horizontal_alignment=ft.CrossAxisAlignment.STRETCH))
         self.overview=self.stats
         self.footer=ft.Row([ft.TextButton('Exportar métricas CSV',on_click=csv),ft.TextButton('Relatório JSON',on_click=report),ft.TextButton('Vista SVG',on_click=svg),*view.actions],wrap=True)
         for kind,label in [('png','Vista PNG'),('gexf','Gephi · GEXF'),('graphml','GraphML')]:

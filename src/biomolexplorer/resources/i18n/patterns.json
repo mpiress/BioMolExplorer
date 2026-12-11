@@ -1,4 +1,10 @@
 {
+  "{0} — {1} componentes na tabela · {2} na rede · página {3} / {4}": "{0} — {1} components in the table · {2} in the network · page {3} / {4}",
+  "C{0} · {1} compostos · {2} com SMILES válido": "C{0} · {1} compounds · {2} with a valid SMILES",
+  "C{0} · {1} compostos": "C{0} · {1} compounds",
+  "Critérios: anéis completos, anéis só com anéis, tempo máximo de {0} s, até {1} compostos.": "Criteria: complete rings, rings match rings only, time limit {0} s, up to {1} compounds.",
+  "{0} · predominante": "{0} · predominant",
+  "{0} · {1} empatados": "{0} · {1} tied",
   "Compostos analisados: {0} de {1}.": "Compounds analyzed: {0} of {1}.",
   "Origem: arquivo: {0}": "Source: file: {0}",
   "Origem: {0}": "Source: {0}",
