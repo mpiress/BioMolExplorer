@@ -124,7 +124,7 @@ e [multiprocessing no Flet](https://flet.dev/docs/cookbook/multiprocessing/).
 | Similaridade | `eval` executava conteúdo dos CSVs | `ast.literal_eval` |
 | Similaridade | Score 1 era descartado e somente o primeiro identificador com um fingerprint era considerado | Relações entre identificadores distintos são preservadas, incluindo score 1; sem autoarestas |
 | Similaridade | Acúmulo de todas as arestas na memória | Saída incremental em blocos; o índice de fingerprints ainda ocupa memória |
-| Métodos aproximados | Pré-seleção LSH era usada sem opção de busca exaustiva | `approximate=False` permite comparação exaustiva; modo aproximado continua padrão |
+| Métodos aproximados | Pré-seleção LSH era usada sem opção de busca exaustiva | Todos os pares são comparados por padrão; `approximate=True` mantém a pré-seleção LSH, somente para Tanimoto |
 | ADMET | Alertas estruturais legados eram contados como exclusões, mas permaneciam na saída | Exclusão legada efetiva; perfis novos anotam alertas por padrão e preservam motivos de seleção |
 | Filtros | Inicialização das subclasses pulava a classe base; contagem de fragmentos comparava uma tupla com um inteiro | Inicialização correta, contagem de fragmentos e deduplicação estável |
 | PubChem | Duplicatas entre bases e entre referências | Exclusão por CID antes de propriedades; deduplicação estrutural; relações de origem separadas |
@@ -291,11 +291,11 @@ esta pilha de ferramentas nativas. Um aplicativo empacotado deve configurar
 
 A geração de fingerprints e a escrita de arestas usam blocos. O índice LSH e o
 grafo NetworkX continuam em memória; grafos densos, comparações exaustivas e
-visualizações grandes ainda têm custo elevado. O modo LSH aproxima a seleção
-de candidatos; não garante recuperar todos os pares acima do limiar, sobretudo
-quando usado como pré-filtro para métricas diferentes de Tanimoto. Use
-`approximate=False` quando a completude dos pares for necessária e o conjunto
-couber no custo quadrático. Não foram realizados benchmarks com milhões de
+visualizações grandes ainda têm custo elevado. A similaridade compara todos os
+pares por padrão. O modo LSH (`approximate=True`) aproxima a seleção de
+candidatos e não garante recuperar todos os pares acima do limiar; vale somente
+para Tanimoto, e as demais métricas usam sempre a busca exata. O custo da busca
+exata cresce com o quadrado do número de compostos. Não foram realizados benchmarks com milhões de
 compostos.
 
 As classes BBB/HIA locais são heurísticas. O backend ADMET-AI opcional acrescenta modelos treinados, com saídas e versões registradas; esta implementação não valida sua aplicabilidade a novas séries nem transforma os resultados em evidência experimental.

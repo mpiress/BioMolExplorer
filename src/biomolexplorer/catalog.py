@@ -63,7 +63,7 @@ LABELS = {
  'excluded_pdb_ids': 'PDBs excluídos de novas recuperações',
  'mol_filename': 'Nome da tabela de compostos (sem .csv)', 'filename': 'Nome do arquivo',
  'metric': 'Métrica de similaridade', 'fingerprint': 'Tipo de fingerprint', 'radius': 'Raio',
- 'morgan_n_bits': 'Número de bits Morgan', 'approximate': 'Busca aproximada (mais rápida)',
+ 'morgan_n_bits': 'Número de bits Morgan', 'approximate': 'Busca aproximada (pode omitir relações)',
  'pH': 'pH de preparação', 'sizeof_box': 'Dimensões da caixa [x, y, z]', 'exhaustiveness': 'Esforço de busca',
  'num_modes': 'Número de poses', 'prepare_complex': 'Preparar complexos antes do redocking',
  'charge_type': 'Método de atribuição de cargas', 'pdb_codes': 'Complexos [PDB, ligante, resíduo, cadeia, resolução]',

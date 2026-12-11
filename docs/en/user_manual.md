@@ -262,7 +262,7 @@ interpretation and updates.
 
 **Generate fingerprints** chooses one type per block: Morgan, MACCS or pharmacophore. Radius and bits apply to Morgan. Duplicate the block to compare types and keep results identifiable.
 
-**Calculate similarity** reads fingerprints and identifies the type of native outputs. For your own files, check the type selector. Metric and threshold belong to this stage. Approximate mode changes the search strategy; compare it with exact analysis according to your protocol.
+**Calculate similarity** reads fingerprints and identifies the type of native outputs. For your own files, check the type selector. Metric and threshold belong to this stage. All pairs are compared by default. Approximate mode may omit relationships above the threshold; blocks saved before this change keep their stored option, so check it before running.
 
 **Filter by graphs** preserves the incoming relationships and selects the MCC, the largest connected component. Configure the MCS timeout and ring options to inspect the common fragment. SMILES come from the lineage producing the similarities; for external data, supply a corresponding molecular table when you want structures displayed.
 

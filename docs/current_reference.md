@@ -207,7 +207,7 @@ Há 16 operações científicas registradas e o bloco `import_results`, exclusiv
 | `fingerprint` | não | `"fingerprints.Morgan"` |
 | `filename` | não | `null` |
 | `threshold` | não | `null` |
-| `approximate` | não | `true` |
+| `approximate` | não | `false` |
 
 ### graphs
 

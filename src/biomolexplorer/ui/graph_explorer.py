@@ -11,6 +11,21 @@ from .localization import verbatim
 from .network_charts import card,distribution
 
 
+def network_method_texts(data):
+    """State the threshold and the search mode of the similarity behind a graph."""
+    methods=data.get('network_method')
+    if not methods:return [ft.Text('Limiar e modo de busca da similaridade não registrados.',size=12,color='#64748B')]
+    result=[]
+    for method in methods:
+        label=' · '.join(filter(None,[method['name'],method['metric'],
+            f'{method["threshold"]}%' if method['threshold'] is not None else '']))
+        if label:result.append(verbatim(ft.Text(label,size=12,color='#64748B')))
+        text={True:'Busca aproximada: relações acima do limiar podem estar ausentes. Para uma rede completa, desative a busca aproximada e execute novamente.',
+            False:'Busca exata: todos os pares de compostos foram comparados.'}.get(method['approximate'],'Modo de busca não registrado.')
+        result.append(ft.Text(text,size=12,color='#B45309' if method['approximate'] else '#64748B'))
+    return result
+
+
 class GraphExplorer:
     def __init__(self,viewer):
         self.view=viewer;self.analysis=viewer.analysis
@@ -32,6 +47,7 @@ class GraphExplorer:
         self.color_communities=ft.Switch(label='Colorir comunidades',on_change=self.change)
         self.aggregate_choice=ft.Switch(label='Rede agregada por comunidade',on_change=self.change)
         self.notice=ft.Text(size=12,color='#B45309');self.method=ft.Text(size=12,color='#64748B')
+        self.network_method=ft.Column(controls=network_method_texts(viewer.data),spacing=2)
         self.stats=ft.Column(spacing=10);self.ranking=ft.Column(spacing=4)
         self.distributions=ft.Column(spacing=8);self.groups=ft.Column(spacing=6)
         self.component_page=0
@@ -380,7 +396,7 @@ class GraphExplorer:
                 stats=await view.ui.call(self.analysis.statistics,view.mode,True)
                 aggregate,_=await view.ui.call(self.analysis.aggregate,view.mode) if self.community_enabled else (None,'')
                 data=json.dumps(dict(universe=view.mode,metric=self.metric,method='undirected unweighted topology',statistics=stats,
-                    dataset_origin=view.data.get('dataset_origin'),
+                    dataset_origin=view.data.get('dataset_origin'),network_method=view.data.get('network_method'),
                     appearance=dict(layout=view.layout_mode,color_attribute=self.appearance.attribute.value,palette=self.appearance.palette.value,
                         size=self.appearance.size.value,community_colors=bool(self.color_communities.value),aggregate=self.aggregate_mode,
                         show_edges=bool(self.appearance.edges.value),labels=view.labels,legend_title=self.appearance.title,
@@ -491,7 +507,7 @@ class GraphExplorer:
         settings=ft.ExpansionTile(title=ft.Text('Layout, centralidade e componentes'),controls=[ft.Container(padding=12,content=ft.Column([
             *style[:-1],ft.Row([ft.TextButton('Componentes anteriores',on_click=lambda e:self.page_choices('component',-1)),ft.TextButton('Mais componentes',on_click=lambda e:self.page_choices('component',1))],wrap=True),
             ft.Row([self.metric_choice]),ft.Row([self.appearance.attribute,self.appearance.size]),ft.Row([self.appearance.palette]),
-            ft.Row([self.appearance.edges,self.appearance.components],wrap=True),self.method],horizontal_alignment=ft.CrossAxisAlignment.STRETCH))])
+            ft.Row([self.appearance.edges,self.appearance.components],wrap=True),self.method,self.network_method],horizontal_alignment=ft.CrossAxisAlignment.STRETCH))])
         from .flow_canvas import icon_button
         self.expand_button=icon_button(icon=ft.Icons.OPEN_IN_FULL,tooltip='Expandir grafo',on_click=self.toggle_focus)
         controls=ft.Row([ft.TextButton('Restaurar grafo completo',on_click=self.restore_full),*tools[1:],self.expand_button,icon_button(icon=ft.Icons.VIEW_SIDEBAR,tooltip='Recolher / mostrar composto',on_click=self.toggle_sidebar),

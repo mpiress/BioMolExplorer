@@ -266,7 +266,7 @@ controles, interpretação e atualização.
 
 **Gerar fingerprints** escolhe um tipo por bloco: Morgan, MACCS ou farmacóforo. Raio e bits aplicam-se ao Morgan. Para comparar tipos, duplique o bloco e mantenha os resultados identificados.
 
-**Calcular similaridade** lê fingerprints e identifica o tipo das saídas nativas. Para arquivos próprios, confira o seletor de tipo. Métrica e limiar são definidos nessa etapa. A opção aproximada altera a estratégia de busca; compare-a com a análise exata conforme o protocolo.
+**Calcular similaridade** lê fingerprints e identifica o tipo das saídas nativas. Para arquivos próprios, confira o seletor de tipo. Métrica e limiar são definidos nessa etapa. A busca compara todos os pares por padrão. A opção aproximada pode omitir relações acima do limiar; blocos salvos antes dessa mudança conservam a opção gravada neles, então confira-a antes de executar.
 
 **Filtrar por grafos** preserva as relações recebidas e seleciona o MCC, o maior componente conectado. Configure o tempo máximo do MCS e as opções de anéis quando desejar examinar o fragmento comum. Os SMILES vêm da linhagem que produziu as similaridades; para dados externos, forneça a tabela molecular correspondente quando quiser visualizar estruturas.
 

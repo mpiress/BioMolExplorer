@@ -207,7 +207,7 @@ There are 16 registered scientific operations and the workspace-only `import_res
 | `fingerprint` | no | `"fingerprints.Morgan"` |
 | `filename` | no | `null` |
 | `threshold` | no | `null` |
-| `approximate` | no | `true` |
+| `approximate` | no | `false` |
 
 ### graphs
 

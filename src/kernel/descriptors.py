@@ -215,14 +215,13 @@ class Descriptors():
 class MolSimilarity():
 
     def __init__(self, inputpath:Optional[str]=None, outputpath:Optional[str]=None, num_perm=256, threshold=0.5, radius=2, n_bits=2048,
-                 approximate:bool=True):
+                 approximate:bool=False):
         self.num_perm = num_perm
         self.threshold = threshold
         self.approximate = approximate
         self.radius = radius
         self.n_bits = n_bits
-        self.lsh = MinHashLSH(threshold=threshold, num_perm=num_perm)
-        self.fingerprint_list = []
+        self.clear_lsh()
         self.__path = str(Path.cwd())
         self.set_inputpath(inputpath) if inputpath != None else None
         self.set_outputpath(outputpath) if outputpath != None else None
@@ -241,8 +240,16 @@ class MolSimilarity():
 
 
     def clear_lsh(self):
-        self.lsh = MinHashLSH(threshold=self.threshold, num_perm=self.num_perm)
+        self.lsh = None
         self.fingerprint_list = []
+        # One vector per distinct fingerprint, in order of first appearance.
+        self.vectors = {}
+
+
+    def uses_lsh(self, metric:similarityFunctions) -> bool:
+        """LSH estimates Jaccard, so the threshold only means the same thing for
+        Tanimoto. Under any other metric it discards pairs that qualify."""
+        return self.approximate and metric == similarityFunctions.TanimotoSimilarity
 
 
     def fingerprint_to_lsh(self, fp:str) -> MinHash:
@@ -262,13 +269,18 @@ class MolSimilarity():
 
 
 
-    def add_fingerprint(self, fp:str):
+    def add_fingerprint(self, fp:str, index:Optional[bool]=None):
 
         try:
 
             self.fingerprint_list.append(fp)
-            data = self.fingerprint_to_lsh(fp)
-            self.lsh.insert(len(self.fingerprint_list) - 1, data)
+            if fp not in self.vectors:
+                self.vectors[fp] = DataStructs.CreateFromBitString(fp)
+            if self.approximate if index is None else index:
+                if self.lsh is None:
+                    self.lsh = MinHashLSH(threshold=self.threshold, num_perm=self.num_perm)
+                data = self.fingerprint_to_lsh(fp)
+                self.lsh.insert(len(self.fingerprint_list) - 1, data)
 
         except Exception as e:
             self.logger.error(f'Error during to perform {fp} in add_fingerprint function', exc_info=True)
@@ -338,8 +350,11 @@ class MolSimilarity():
 
         try:
 
+            if not self.uses_lsh(metric):
+                return self.find_all_similar(query_fp, metric)
+
             query_lsh = self.fingerprint_to_lsh(query_fp)
-            candidates = self.lsh.query(query_lsh) if self.approximate else range(len(self.fingerprint_list))
+            candidates = self.lsh.query(query_lsh)
 
             similar_molecules = []
             seen = set()
@@ -357,6 +372,22 @@ class MolSimilarity():
         except Exception as e:
             self.logger.error(f'Error during to perform find_similar_molecules function', exc_info=True)
             raise
+
+
+
+    def find_all_similar(self, query_fp:str, metric:similarityFunctions) -> list:
+        """Score the query against every distinct fingerprint; none is discarded."""
+        signatures = list(self.vectors)
+        bulk = getattr(DataStructs, 'Bulk' + metric.value + 'Similarity')
+        scores = np.asarray(bulk(DataStructs.CreateFromBitString(query_fp), list(self.vectors.values())))
+        # The rounded score decides, as in get_similarity. The margin only keeps
+        # the pairs whose rounding could reach the threshold.
+        found = []
+        for index in np.flatnonzero(scores >= self.threshold - 0.001):
+            similarity = round(float(scores[index]), 3)
+            if similarity >= self.threshold:
+                found.append((signatures[index], similarity))
+        return found
 
 
 
@@ -379,8 +410,10 @@ class MolSimilarity():
                 df[fp] = df['fingerprint'].apply(lambda x: ''.join(map(str, ast.literal_eval(x))))
 
                 self.clear_lsh()
+                if self.approximate and not self.uses_lsh(metric):
+                    self.logger.warning(f'Approximate search supports Tanimoto only; comparing all pairs for {metric.value}')
                 for signature in df[fp].tolist():
-                    self.add_fingerprint(signature)
+                    self.add_fingerprint(signature, self.uses_lsh(metric))
 
                 targets_by_signature = df.groupby(fp)['molecule_chembl_id'].agg(list).to_dict()
                 def edge_frames():
