@@ -104,6 +104,8 @@ Também são encaminhadas diretamente às implementações RDKit `RogotGoldberg`
 
 O MCS usa `rdFMCS.FindMCS`; opções de anel e timeout vêm da configuração da operação de grafos. Redes de similaridade são não direcionadas e, para centralidade/comunidades, não ponderadas: os valores de similaridade não são tratados como distâncias. `src/biomolexplorer/network_analysis.py` oferece grau, centralidade de grau, betweenness, closeness com correção Wasserman-Faust, eigenvector em universo conectado, PageRank com `alpha=0.85`, k-core, clustering, triângulos e Louvain sem pesos com semente 42. Há orçamentos computacionais explícitos em `network_centrality.py`; aproximação ocorre apenas no betweenness grande e é informada.
 
+O perfil por componente (`src/biomolexplorer/component_profiles.py`) conta scaffolds Bemis–Murcko, obtidos com `MurckoScaffold.GetScaffoldForMol` sobre o maior fragmento de cada composto e comparados sem estereoquímica. O suporte é o número de compostos com o scaffold dividido pelo de compostos com SMILES válido, acíclicos incluídos. MCS e scaffold frequente respondem a perguntas diferentes: o MCS precisa estar em todos os compostos do grupo, e o scaffold frequente, não.
+
 ## Docking e consenso Vina + DOCK 6
 
 ### Escores brutos
