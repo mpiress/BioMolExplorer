@@ -122,7 +122,7 @@ and [multiprocessing](https://flet.dev/docs/cookbook/multiprocessing/).
 | Similarity | `eval` executed CSV content | `ast.literal_eval` |
 | Similarity | Score 1 was discarded and only the first identifier for a fingerprint was considered | Preserve relationships between distinct identifiers, including score 1; omit self-edges |
 | Similarity | All edges accumulated in memory | Incremental chunked output; the fingerprint index still uses memory |
-| Approximate methods | LSH candidate selection had no exhaustive-search option | `approximate=False` enables exhaustive comparison; approximate mode remains the default |
+| Approximate methods | LSH candidate selection had no exhaustive-search option | All pairs are compared by default; `approximate=True` keeps LSH candidate selection, for Tanimoto only |
 | ADMET | Legacy structural alerts were counted as exclusions but remained in output | Legacy exclusions are applied; new profiles annotate alerts by default and preserve selection reasons |
 | Filters | Subclass initialization skipped the base class; fragment counting compared a tuple with an integer | Correct initialization, fragment counting and stable deduplication |
 | PubChem | Duplicates across sources and references | CID exclusion before property retrieval, structural deduplication and separate provenance relationships |
@@ -288,10 +288,11 @@ this native toolchain directly. A packaged application must configure
 
 Fingerprint generation and edge writing use chunks. The LSH index and NetworkX
 graph remain in memory; dense graphs, exhaustive comparisons and large
-visualizations still have high costs. LSH approximates candidate selection and
-does not guarantee retrieving all pairs above a threshold, especially when used
-as a prefilter for metrics other than Tanimoto. Use `approximate=False` when pair
-completeness is required and the dataset fits the quadratic cost. No benchmarks
+visualizations still have high costs. Similarity compares all pairs by default.
+LSH mode (`approximate=True`) approximates candidate selection and does not
+guarantee retrieving all pairs above a threshold; it applies to Tanimoto only,
+and every other metric always uses exact search. The cost of exact search grows
+with the square of the number of compounds. No benchmarks
 with millions of compounds have been performed.
 
 Local BBB/HIA classes are heuristic. Optional ADMET-AI adds trained models with recorded outputs/versions; this implementation does not validate applicability to new series or turn results into experimental evidence.

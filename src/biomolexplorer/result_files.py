@@ -452,10 +452,36 @@ class ResultFiles:
         model['dataset_origin']=self.origins(token,pid,rid).describe(path,sid,rid)
         source=model['dataset_origin']['source_label']
         if not model['title'].startswith(source):model['title']=source+' — '+model['title']
+        model['network_method']=self.network_method(token,pid,rid,stage)
         # Opening old topology must never start an unbounded MCS search.
         import hashlib
         model['dashboard_context']={'project_id':pid,'run_id':rid,'stage_id':sid,'path':str(path),'sha256':hashlib.sha256(content).hexdigest()}
         return model
+
+    def network_method(self,token,pid,rid,stage):
+        """How the relationships of a saved graph were searched.
+
+        The artifact does not record the threshold or the search mode, so they
+        are read from the similarity blocks this execution was configured with.
+        A producer that left no usable record is reported as such.
+        """
+        from .bindings import sources
+        binding=(stage.get('configuration') or {}).get('bindings',{}).get('similarity_path') or {}
+        methods=[]
+        for reference in sources(binding):
+            if 'stage' not in reference:continue
+            try:producer=self.stage(token,pid,reference.get('run_id') or rid,reference['stage'])
+            except (ValueError,AccessDenied):continue
+            configuration=producer.get('configuration') or {}
+            if producer.get('operation')!='similarity' or configuration.get('provided_results'):continue
+            parameters=configuration.get('parameters',{})
+            threshold,approximate=parameters.get('threshold'),parameters.get('approximate')
+            # An absent option is not a known mode: its default has changed.
+            method=dict(name=producer.get('name',''),metric=str(parameters.get('metric') or ''),
+                threshold=threshold if type(threshold) is int else None,
+                approximate=approximate if type(approximate) is bool else None)
+            if method not in methods:methods.append(method)
+        return methods
 
     def graph_sources(self,token,pid,rid):
         from .artifact_sources import records

@@ -49,7 +49,7 @@ def read_filters(path:str):
 def compute_similarity(base_input_path:str, base_output_path:str,
                        metric:Optional[similarityFunctions]=similarityFunctions.TanimotoSimilarity,
                        fingerprint:Optional[fingerprints]=fingerprints.Morgan,
-                       filename:Optional[str]=None, threshold:Optional[int]=None, approximate:bool=True):
+                       filename:Optional[str]=None, threshold:Optional[int]=None, approximate:bool=False):
 
     try:
 

@@ -98,7 +98,7 @@ Russel   = c / n
 Kulczynski = c(a + b) / (2ab)
 ```
 
-Também são encaminhadas diretamente às implementações RDKit `RogotGoldberg`, `AllBit`, `McConnaughey`, `Asymmetric` e `BraunBlanquet`. `MolSimilarity.get_similarity` arredonda a três casas antes de aplicar o threshold. Com `approximate=True`, candidatos são pré-selecionados por MinHash LSH (`num_perm=256`); a métrica RDKit exata é calculada somente nos candidatos. Com `approximate=False`, todos os vetores são comparados. O threshold da operação é convertido de porcentagem para fração pelo wrapper.
+Também são encaminhadas diretamente às implementações RDKit `RogotGoldberg`, `AllBit`, `McConnaughey`, `Asymmetric` e `BraunBlanquet`. `MolSimilarity.get_similarity` arredonda a três casas antes de aplicar o threshold. Por padrão (`approximate=False`), todos os vetores são comparados. Com `approximate=True`, candidatos são pré-selecionados por MinHash LSH (`num_perm=256`) e a métrica RDKit é calculada somente neles, o que pode omitir pares acima do limiar. O LSH estima Jaccard e por isso só é usado com Tanimoto; com outras métricas a busca é sempre exata. O threshold da operação é convertido de porcentagem para fração pelo wrapper.
 
 ### MCS e redes
 
