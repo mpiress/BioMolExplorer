@@ -1,7 +1,10 @@
 """Lazy, inline stage results: compound tables, ADMET explorer and file tables."""
+import asyncio
+import threading
 from pathlib import Path
 import flet as ft
-from .processing import save_file
+from .processing import processing,save_file
+from biomolexplorer.component_profiles import ProfileCancelled
 from biomolexplorer.compound_tables import CompoundTables
 from biomolexplorer.result_files import ResultFiles,FILTERS
 from .compound_table import CompoundTableViewer
@@ -249,6 +252,26 @@ class StageResults:
         if e is None:await action()
         else:await self.ui.guard(action)
 
+    async def component_profile(self,filename,kind,current):
+        """Bytes of the profile, or None when the reader interrupted it."""
+        cancelled=threading.Event();state={}
+        def progress(completed,total):state['value']=(completed,total)
+        def cancel(e=None):cancelled.set()
+        async with processing(self.ui,'Calculando perfil dos componentes…',
+                'Identificando os scaffolds de cada grupo de compostos. Aguarde um instante.',on_cancel=cancel) as feedback:
+            # The call inherits this processing scope, and with it the cancel button.
+            task=asyncio.create_task(self.ui.call(self.service.graph_profile_export,self.token,self.project_id,self.run_id,
+                self.stage['id'],filename,kind,progress,cancelled))
+            try:
+                while not (await asyncio.wait({task},timeout=.5))[0]:
+                    if not current():cancelled.set()
+                    if feedback and 'value' in state:
+                        feedback.description='Compostos analisados: '+str(state['value'][0])+' de '+str(state['value'][1])+'.'
+                        await feedback.start()
+                return await task
+            except ProfileCancelled:return None
+            finally:cancelled.set()
+
     async def change_graph(self,e):
         async def action():
             if not self.valid():return
@@ -277,8 +300,21 @@ class StageResults:
                 await self.ui.guard(save)
             async def png(e):await download('png')
             async def csv(e):await download('csv')
+            async def profile(kind):
+                async def save():
+                    if not self.valid() or sequence!=self.sequence:return
+                    data=await self.component_profile(filename,kind,lambda:self.valid() and sequence==self.sequence)
+                    if data is None:return
+                    name=await self.ui.call(self.service.export_name,self.token,self.project_id,self.run_id,self.stage['id'],filename,
+                        result_type='Component-Profile',extension=kind)
+                    if self.valid() and sequence==self.sequence:await save_file(self.ui,file_name=name,src_bytes=data)
+                await self.ui.guard(save)
+            async def profile_csv(e):await profile('csv')
+            async def profile_json(e):await profile('json')
             buttons=[ft.Button('Baixar apresentação MCC',icon=ft.Icons.DOWNLOAD,on_click=png),
-                     ft.Button('Baixar compostos do MCC',icon=ft.Icons.DOWNLOAD,on_click=csv)]
+                     ft.Button('Baixar compostos do MCC',icon=ft.Icons.DOWNLOAD,on_click=csv),
+                     ft.Button('Baixar perfil dos componentes (CSV)',icon=ft.Icons.DOWNLOAD,on_click=profile_csv),
+                     ft.Button('Baixar perfil dos componentes (JSON)',icon=ft.Icons.DOWNLOAD,on_click=profile_json)]
             child=await self.ui.call(ResultsViewer,self.ui,self.project_id,model,popup=True,actions=buttons)
             if not self.valid() or sequence!=self.sequence:child.close();return
             self.child=child

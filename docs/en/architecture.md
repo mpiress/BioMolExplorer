@@ -381,6 +381,11 @@ in versioned visualization models. The native explorer supports degree legends,
 pan/zoom, alternate layouts and molecule popups. Its authorized services export
 the selected MCC compound table and a figure with fragment and degree panels.
 
+The chemical profile of each component (`component_profiles.py`) is derived on
+demand from the saved artifact and kept in `view_cache.ViewCache`. It changes
+neither artifacts nor the identity of `graphs`. An interrupted calculation is
+not stored.
+
 Regression coverage includes individual and merge, arbitrary similarity filenames,
 rejection of fingerprints as direct graph inputs, alias columns, identifier collisions across inputs,
 MCS timeouts, lineage, access checks, cache invalidation and inline controls.

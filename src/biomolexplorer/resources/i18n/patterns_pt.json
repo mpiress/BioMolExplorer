@@ -1,4 +1,6 @@
 {
+  "Compounds analyzed: {0} of {1}.": "Compostos analisados: {0} de {1}.",
+  "Compostos analisados: {0} de {1}.": "Compostos analisados: {0} de {1}.",
   "Source: file: {0}": "Origem: arquivo: {0}",
   "Source: {0}": "Origem: {0}",
   "Run: {0}": "Execução: {0}",

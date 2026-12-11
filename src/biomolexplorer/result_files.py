@@ -536,6 +536,37 @@ class ResultFiles:
         return self._view(token,pid,rid,'graph_report_png',1,[path],dict(stage=sid,path=str(path)),
             lambda:report_png(self.graph_model(token,pid,rid,sid,filename)))
 
+    def _graph_view(self,token,pid,rid,sid,filename,renderer,parameters,build):
+        """A cached JSON view of an authorized saved graph."""
+        from .component_profiles import VERSION,rdkit_version
+        stage=self.stage(token,pid,rid,sid);path=self.store.scoped_path(pid,filename)
+        if str(path) not in stage.get('artifacts',[]) or not path.name.endswith(SUFFIX):
+            raise AccessDenied('Grafo não autorizado para esta etapa.')
+        content=self._view(token,pid,rid,renderer,VERSION,[path],
+            dict(parameters,stage=sid,path=str(path),rdkit=rdkit_version()),
+            lambda:json.dumps(build(self.graph_model(token,pid,rid,sid,filename)),ensure_ascii=False).encode())
+        return json.loads(content)
+
+    def graph_profile(self,token,pid,rid,sid,filename,progress=None,cancelled=None):
+        """The chemical profile of every component (#96); artifacts stay as they are."""
+        from .component_profiles import profile
+        return self._graph_view(token,pid,rid,sid,filename,'graph_component_profile',{},
+            lambda model:profile(model,progress,cancelled))
+
+    def graph_profile_export(self,token,pid,rid,sid,filename,kind,progress=None,cancelled=None):
+        from .component_profiles import profile_csv
+        if kind not in ('csv','json'):raise ValueError('Formato de exportação inválido.')
+        data=self.graph_profile(token,pid,rid,sid,filename,progress,cancelled)
+        return profile_csv(data) if kind=='csv' else json.dumps(data,ensure_ascii=False,indent=2).encode()
+
+    def graph_component_mcs(self,token,pid,rid,sid,filename,component,timeout=10,limit=500,cancelled=None):
+        """The MCS of one component, on request."""
+        import threading
+        from .component_profiles import component_mcs
+        return self._graph_view(token,pid,rid,sid,filename,'graph_component_mcs',
+            dict(component=component,timeout=timeout,limit=limit),
+            lambda model:component_mcs(model,component,timeout,limit,cancelled or threading.Event()))
+
     def graph_mcc_csv(self,token,pid,rid,sid,filename):
         model=self.graph_model(token,pid,rid,sid,filename)
         allowed=set(model['mcc']);records=[dict(n['properties'],molecule_chembl_id=n['id']) for n in model['nodes'] if n['id'] in allowed]

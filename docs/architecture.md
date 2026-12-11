@@ -389,6 +389,10 @@ versionados. O visualizador nativo oferece escala de grau, zoom, organização
 alternativa e popups moleculares. Serviços autorizados exportam os compostos
 do MCC escolhido e uma figura com o fragmento e os painéis de graus.
 
+O perfil químico por componente (`component_profiles.py`) é derivado sob
+demanda do artefato salvo e fica em `view_cache.ViewCache`. Não altera
+artefatos nem a identidade de `graphs`. Um cálculo interrompido não é gravado.
+
 Os testes cobrem individual e merge, nomes arbitrários de similaridade, rejeição
 de fingerprints como entrada direta, aliases, conflitos de códigos entre entradas, timeout
 de MCS, proveniência, permissões, invalidação de cache e controles na própria
