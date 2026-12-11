@@ -385,6 +385,8 @@ The chemical profile of each component (`component_profiles.py`) is derived on
 demand from the saved artifact and kept in `view_cache.ViewCache`. It changes
 neither artifacts nor the identity of `graphs`. An interrupted calculation is
 not stored.
+The Components tab (`ui/component_table.py`) reads that profile and links each
+row to the network and to the structures.
 
 Regression coverage includes individual and merge, arbitrary similarity filenames,
 rejection of fingerprints as direct graph inputs, alias columns, identifier collisions across inputs,

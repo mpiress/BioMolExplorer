@@ -392,6 +392,8 @@ do MCC escolhido e uma figura com o fragmento e os painéis de graus.
 O perfil químico por componente (`component_profiles.py`) é derivado sob
 demanda do artefato salvo e fica em `view_cache.ViewCache`. Não altera
 artefatos nem a identidade de `graphs`. Um cálculo interrompido não é gravado.
+A aba Componentes (`ui/component_table.py`) lê esse perfil e liga cada linha
+à rede e às estruturas.
 
 Os testes cobrem individual e merge, nomes arbitrários de similaridade, rejeição
 de fingerprints como entrada direta, aliases, conflitos de códigos entre entradas, timeout

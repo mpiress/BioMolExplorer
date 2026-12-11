@@ -1,10 +1,7 @@
 """Lazy, inline stage results: compound tables, ADMET explorer and file tables."""
-import asyncio
-import threading
 from pathlib import Path
 import flet as ft
-from .processing import processing,save_file
-from biomolexplorer.component_profiles import ProfileCancelled
+from .processing import save_file
 from biomolexplorer.compound_tables import CompoundTables
 from biomolexplorer.result_files import ResultFiles,FILTERS
 from .compound_table import CompoundTableViewer
@@ -254,23 +251,10 @@ class StageResults:
 
     async def component_profile(self,filename,kind,current):
         """Bytes of the profile, or None when the reader interrupted it."""
-        cancelled=threading.Event();state={}
-        def progress(completed,total):state['value']=(completed,total)
-        def cancel(e=None):cancelled.set()
-        async with processing(self.ui,'Calculando perfil dos componentes…',
-                'Identificando os scaffolds de cada grupo de compostos. Aguarde um instante.',on_cancel=cancel) as feedback:
-            # The call inherits this processing scope, and with it the cancel button.
-            task=asyncio.create_task(self.ui.call(self.service.graph_profile_export,self.token,self.project_id,self.run_id,
-                self.stage['id'],filename,kind,progress,cancelled))
-            try:
-                while not (await asyncio.wait({task},timeout=.5))[0]:
-                    if not current():cancelled.set()
-                    if feedback and 'value' in state:
-                        feedback.description='Compostos analisados: '+str(state['value'][0])+' de '+str(state['value'][1])+'.'
-                        await feedback.start()
-                return await task
-            except ProfileCancelled:return None
-            finally:cancelled.set()
+        from .component_table import with_progress
+        return await with_progress(self.ui,'Calculando perfil dos componentes…',
+            'Identificando os scaffolds de cada grupo de compostos. Aguarde um instante.',self.service.graph_profile_export,
+            self.token,self.project_id,self.run_id,self.stage['id'],filename,kind,current=current)
 
     async def change_graph(self,e):
         async def action():
