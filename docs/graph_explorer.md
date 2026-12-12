@@ -20,9 +20,13 @@ produzir tabelas moleculares independentes na pasta `Molecules`:
 
 | Arquivo | Compostos incluídos |
 | --- | --- |
-| `<análise>__full_graph.csv` | Grafo completo, incluindo nós isolados |
-| `<análise>__component_0001_mcc.csv` | MCC / LCC: maior componente conectado, identificado como componente 1 |
-| `<análise>__component_0002.csv`, etc. | Somente os compostos do componente indicado, inclusive componentes unitários |
+| `<análise>__full_graph.csv` | Grafo completo, incluindo nós isolados, com o componente de cada composto |
+
+Essa tabela é a única fonte indexada de componentes: a coluna `graph_component`
+distingue os grupos, e a etapa **não** grava um CSV por componente. O explorador
+filtra essa tabela em memória e exporta o subconjunto que você pedir. A
+visualização salva relaciona cada componente ao seu número e tamanho em
+`component_index`.
 
 A numeração corresponde à visualização daquela análise. Cada CSV conserva
 `molecule_chembl_id`, `canonical_smiles` e as demais propriedades moleculares,
@@ -36,6 +40,23 @@ os arquivos desejados no seletor. Os rótulos distinguem **Grafo completo**,
 **MCC / LCC · Componente 1** e **Componente N**, mantendo a análise/origem e o
 caminho do arquivo. É possível escolher um ou vários subconjuntos; a seleção
 salva conserva a identidade dos arquivos ao reabrir o pipeline.
+
+### Enviar um componente a outro bloco
+
+Para usar um componente como entrada de docking ou de ADMET, escreva
+`component:N` em **Entidades científicas** na entrada do bloco de destino, com
+`N` igual ao número exibido na aba **Componentes**. O filtro lê a coluna
+`graph_component` do grafo completo, que é escolhido automaticamente quando a
+origem está em modo automático; a união dos MCCs (`molecules.csv`) não registra
+componentes e é recusada com essa explicação. Cada componente recebe sua própria
+entrada em cache, então dois blocos com componentes diferentes não compartilham
+a mesma tabela normalizada. O filtro antigo `community:N` continua válido e lê a
+mesma coluna.
+
+Quando o maior componente empata em tamanho com outro, a aba **Componentes**
+avisa: o componente 1 foi escolhido pelo menor identificador, e o escopo MCC
+segue essa escolha. Nesse caso, selecione explicitamente o componente desejado
+em vez de confiar no MCC.
 
 Tabelas de arestas (`source,target,value`) continuam disponíveis nos resultados,
 mas não são apresentadas como saídas moleculares do bloco. Um grafo calculado
@@ -80,7 +101,11 @@ composto é amostrado ou retirado. As posições não serão idênticas às do G
 Os cálculos de centralidade mantêm os limites informados no painel e na ajuda
 do ranking. Louvain é permitido até 100.000 nós / 500.000 arestas, inclusive nas
 redes do experimento Alzheimer que excediam o limite anterior. Triângulos e
-clustering por nó exigem soma dos graus ao quadrado até 10 milhões. Diâmetro e
+clustering por nó estimam antes o custo da contagem — a soma, sobre cada aresta
+orientada por grau, da menor vizinhança envolvida — e só calculam se ele ficar
+em até 20 milhões; acima disso, o painel pede um componente ou comunidade. O
+clustering médio das estatísticas globais exige até 5.000 nós e 20.000 arestas.
+Diâmetro e
 caminho médio descrevem explicitamente o LCC, até 1.500 nós / 20.000 arestas.
 Métricas indisponíveis aparecem como `—` e recebem cor cinza.
 

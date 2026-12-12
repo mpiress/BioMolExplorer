@@ -137,7 +137,19 @@ class InputEditor:
         producer=next((stage for stage in self.ui.current['pipeline'] if stage['id']==identifier),None)
         return output_port(producer['operation'],self.expected) if producer else None
 
+    def update_entity_hint(self,source):
+        """Offer the component filter only where the producer records components."""
+        entity=self.entity_fields.get(id(source))
+        if entity is None:return
+        producer=next((s for s in self.ui.current['pipeline'] if source.value=='stage:'+s['id']),None)
+        graphs=bool(producer and producer['operation']=='graphs')
+        entity.hint_text=('Ex.: component:2 para enviar um componente da rede, ou CHEMBL25, CHEMBL120'
+                          if graphs else 'Ex.: pdb:4M0E, chain:A ou CHEMBL25, CHEMBL120')
+        entity.helper=('O número do componente é o da tabela de componentes da rede. Use o resultado do grafo completo, que registra o componente de cada composto.'
+                       if graphs else None)
+
     def update_semantic_controls(self,source,selector,port_label,mode):
+        self.update_entity_hint(source)
         port=self.semantic_port(source)
         selector.visible=not bool(port)
         port_label.value=('Saída científica: '+port+' · disponível após executar o bloco produtor'
@@ -264,6 +276,7 @@ class InputEditor:
             value=selection_text(ref.get('selection')),disabled=not self.writable)
         entity.on_change=lambda e:self.changed()
         self.entity_fields[id(source)]=entity
+        self.update_entity_hint(source)
         # Pose validation selects targets and compounds in its own sections;
         # a second, free-text entity filter would compete with them.
         entity.visible=self.stage['operation']!='pose_validation'

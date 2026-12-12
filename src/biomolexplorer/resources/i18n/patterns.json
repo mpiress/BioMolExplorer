@@ -420,5 +420,8 @@
   "Banco de dados não encontrado: {0}": "Database not found: {0}",
   "auto_vacuum=INCREMENTAL devolveria espaço em pedaços, sem reescrever tudo, mas mudá-lo num banco existente exige ele mesmo um VACUUM completo, e passa a reservar páginas de ponteiro em todo o banco. Hoje o modo é {0}.": "auto_vacuum=INCREMENTAL would return space in pieces, without rewriting everything, but changing it on an existing database itself requires a full VACUUM, and from then on the whole database reserves pointer pages. The mode today is {0}.",
   "A operação {0} tentou {1} um arquivo de um resultado concluído, que ela não produziu: {2}. Escreva no próprio resultado ({3}).": "Operation {0} tried to {1} a file of a finished result that it did not produce: {2}. Write in its own result ({3}).",
-  "A operação {0} alterou arquivos de um resultado concluído, fora do ponto de escrita do produto: {1}{2}. O resultado não foi gravado.": "Operation {0} changed files of a finished result, outside the product's write seam: {1}{2}. The result was not recorded."
+  "A operação {0} alterou arquivos de um resultado concluído, fora do ponto de escrita do produto: {1}{2}. O resultado não foi gravado.": "Operation {0} changed files of a finished result, outside the product's write seam: {1}{2}. The result was not recorded.",
+  "Somente limiares iguais ou maiores que o da execução: as relações abaixo dele não foram gravadas. {0}": "Only thresholds at or above the one of the execution: the relationships below it were not recorded. {0}",
+  "Empate no maior componente: {0} componentes têm {1} compostos. O componente 1 foi escolhido pelo menor identificador, e o escopo MCC segue essa escolha. Para enviar outro, selecione-o na tabela.": "Tie in the largest component: {0} components have {1} compounds. Component 1 was chosen by the lowest identifier, and the MCC scope follows that choice. To send another, select it in the table.",
+  "{0} · execução": "{0} · execution"
 }

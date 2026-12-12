@@ -5,7 +5,7 @@ from dataclasses import dataclass,field
 from .artifact_contracts import OUTPUT_PORTS, port_types
 
 REFERENCE_KEYS={'stage','asset','output_port','selection','mode','run_id','artifact_id','selector','compound_id'}
-SELECTION_KEYS={'entity_ids','pdb_id','chain_id','assembly_id','ligand_id','receptor_id','pose_id','community_id','properties'}
+SELECTION_KEYS={'entity_ids','pdb_id','chain_id','assembly_id','ligand_id','receptor_id','pose_id','component_id','community_id','properties'}
 
 
 @dataclass(frozen=True)
@@ -51,6 +51,10 @@ def validate_selection(value):
                 raise ValueError('Selecione ao menos uma entidade válida.')
         elif not isinstance(item,(str,int)) or not str(item).strip():
             raise ValueError('Identificador de entidade inválido.')
+        elif key=='component_id' and not re.fullmatch(r'[1-9][0-9]*',str(item).strip()):
+            # Components are numbered from 1 by the graph viewer; a name that is
+            # not one of those numbers would filter every compound out instead.
+            raise ValueError('O componente é identificado pelo seu número na rede, a partir de 1.')
     return value
 
 
@@ -140,11 +144,16 @@ def parse_selection(text):
     values=[value.strip() for value in str(text or '').split(',') if value.strip()]
     if not values:return None
     aliases={'pdb':'pdb_id','chain':'chain_id','assembly':'assembly_id','ligand':'ligand_id',
-             'receptor':'receptor_id','pose':'pose_id','community':'community_id'}
+             'receptor':'receptor_id','pose':'pose_id','component':'component_id','community':'community_id',
+             'componente':'component_id','comunidade':'community_id'}
     result={};entities=[]
     for value in values:
         if ':' in value:
             key,item=value.split(':',1);field=aliases.get(key.strip().casefold())
+            if field=='component_id':
+                # The viewer labels components C1, C2 … and the table repeats that
+                # label; accept it as written there.
+                item=re.sub(r'(?i)^c\s*(?=\d)','',item.strip())
             if field:
                 if field in result and result[field]!=item.strip():
                     raise ValueError('Use apenas um valor por filtro científico nomeado.')
@@ -157,7 +166,7 @@ def parse_selection(text):
 def selection_text(selection):
     if not selection:return ''
     reverse={'pdb_id':'pdb','chain_id':'chain','assembly_id':'assembly','ligand_id':'ligand',
-             'receptor_id':'receptor','pose_id':'pose','community_id':'community'}
+             'receptor_id':'receptor','pose_id':'pose','component_id':'component','community_id':'community'}
     values=[f'{reverse[key]}:{value}' for key,value in selection.items() if key in reverse]
     values.extend(selection.get('entity_ids',[]))
     return ', '.join(values)

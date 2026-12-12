@@ -19,6 +19,11 @@ VIRIDIS = ['#440154','#3B528B','#21918C','#5EC962','#FDE725']
 GRAPH_NODE_RADIUS = 4
 
 
+def _criterion(value):
+    """Name a recorded MCS ring criterion, or say it was not recorded."""
+    return 'não registrado' if value is None else 'Sim' if value else 'Não'
+
+
 def degree_color(value,maximum):
     from .graph_appearance import continuous_color
     return continuous_color(value,maximum)
@@ -141,13 +146,24 @@ class ResultsViewer:
             'partial':'Tempo limite atingido. Este é o melhor fragmento encontrado; seu tamanho máximo não está confirmado.',
             'missing_structures':'SMILES ausentes: o fragmento não está disponível.',
             'empty':'Não há compostos no MCC.','no_common_fragment':'Não foi encontrado um fragmento sob os critérios escolhidos.'}
-        controls=[ft.Text('Fragmento comum do MCC',size=17,weight=ft.FontWeight.W_600),
-            ft.Text(notices[status],size=12,color='#B45309' if status=='partial' else '#64748B')]
+        controls=[ft.Text('MCS · subestrutura comum máxima do MCC',size=17,weight=ft.FontWeight.W_600),
+            ft.Text(notices[status],size=12,color='#B45309' if status=='partial' else '#64748B'),
+            # The criteria differ between this stored result and the interactive
+            # query, so each view states the ones behind the fragment it shows,
+            # in the same words the inspector uses.
+            ft.Text('Anéis com anéis: '+_criterion(fragment.get('ring_matches_ring_only')),size=12,color='#64748B'),
+            ft.Text('Anéis completos: '+_criterion(fragment.get('complete_rings_only')),size=12,color='#64748B'),
+            ft.Text('Tempo máximo: sem limite (resultado persistido)' if fragment.get('timeout')==0 else
+                'Tempo máximo: '+str(fragment.get('timeout','não registrado'))+' s',size=12,color='#64748B'),
+            ft.Text('Esta é a subestrutura comum máxima, não um scaffold Bemis–Murcko nem um centroide. O perfil por componente informa o scaffold mais frequente.',size=12,color='#64748B')]
         if fragment.get('image'):
             smiles = fragment.get('smiles', '')
-            if 'smiles' not in fragment and fragment.get('smarts'):
-                # Historical artifacts only stored the SMARTS query. Extract
-                # their displayed fragment from an MCC reference structure.
+            if fragment.get('smarts'):
+                # The SMARTS query is the recorded science; this SMILES is a
+                # depiction of it. Artifacts written before #94 · E5 stored a
+                # radical for a cut that frees a valence, and the oldest stored
+                # no SMILES at all, so it is extracted again on every read from
+                # an MCC reference structure, without touching the artifact.
                 from caad.graph_results import fragment_molecule
                 from rdkit import Chem
                 mcc = set(self.data['mcc'])
@@ -159,6 +175,7 @@ class ResultsViewer:
                     if molecule is not None:
                         smiles = Chem.MolToSmiles(molecule)
                         break
+                # No usable reference leaves the stored value as it was.
             controls += [ft.Image(src=base64.b64decode(fragment['image']),width=320,height=225,fit=ft.BoxFit.CONTAIN),
                 ft.Text(f"{fragment['atoms']} átomos · {fragment['bonds']} ligações · {fragment['compounds']} compostos",size=12),
                 ft.TextField(label='SMILES do fragmento',value=smiles,read_only=True,multiline=True,min_lines=2,max_lines=4),

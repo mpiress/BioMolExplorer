@@ -152,7 +152,7 @@ class StageResults:
                     async def preview(item):await self.ui.preview_artifact(self.project_id,item['path'])
                     from biomolexplorer.graph_exports import subset_label
                     descriptions={'Molecules':'Compostos do grafo','maxcomp':'Arestas do MCC','similarity':'Similaridade calculada',
-                        'centroids':'Fragmento molecular comum','plots':'Apresentação do MCC e graus'}
+                        'centroids':'MCS do MCC (pasta histórica centroids)','plots':'Apresentação do MCC e graus'}
                     self.graph_file_records=[dict(f,description=(subset_label(f['path'],getattr(self.ui,'tr',None)) or descriptions.get(Path(f['path']).parent.name,'Resultado'))+' · '+f.get('origin',''))
                         for f in files if not f['name'].endswith('.biomol-view.json')]
                     self.graph_files=FileTable(self.ui,self.project_id,[],

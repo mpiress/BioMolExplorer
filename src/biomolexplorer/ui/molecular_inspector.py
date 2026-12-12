@@ -118,7 +118,7 @@ class MolecularInspector:
                 if result.get('image'):shared.append(image_panel(base64.b64decode(result['image']),160,framed=False))
                 for key in ('smiles','smarts'):
                     if result.get(key):shared.append(ft.TextField(label=key.upper()+' · fragmento',value=result[key],read_only=True,multiline=True,min_lines=1,max_lines=3))
-                left.append(card('MCS · scaffold comum ao conjunto',ft.Column(shared,spacing=10),12))
+                left.append(card('MCS · subestrutura comum máxima do conjunto',ft.Column(shared,spacing=10),12))
             graph=self.explorer.analysis.universe(view.mode)
             component=next((i for i,g in view.components.items() if identifier in g),None)
             mapping=self.explorer.analysis.community_cache.get(view.mode,({},None,''))[0]
@@ -377,7 +377,7 @@ class MolecularInspector:
                     await self.calculate()
 
     def build(self):
-        self.mcs_tile=ft.ExpansionTile(title=ft.Text('MCS · scaffold comum ao conjunto',size=13),expanded=True,controls=[
+        self.mcs_tile=ft.ExpansionTile(title=ft.Text('MCS · subestrutura comum máxima do conjunto',size=13),expanded=True,controls=[
             ft.Container(padding=ft.Padding.only(top=16,bottom=12),content=ft.Column([self.context,ft.Text('O MCS usa todos os compostos do conjunto indicado. Clicar em um nó altera somente o scaffold individual do composto selecionado.',size=12),ft.Row([self.scope]),self.community_row,
                 ft.Row([self.timeout]),ft.Row([self.limit]),ft.Row([self.compute_button,self.cancel_button],wrap=True),self.progress,self.notice,self.result_panel],
                 spacing=16,horizontal_alignment=ft.CrossAxisAlignment.STRETCH))])

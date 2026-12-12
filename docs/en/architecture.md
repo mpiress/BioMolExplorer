@@ -387,6 +387,14 @@ neither artifacts nor the identity of `graphs`. An interrupted calculation is
 not stored.
 The Components tab (`ui/component_table.py`) reads that profile and links each
 row to the network and to the structures.
+The profile includes bridges, articulation points and scaffold diversity per
+component, and `network_thresholds.py` recounts components at higher thresholds
+from the edges already recorded — lower thresholds would need a new run.
+
+Selecting a component is an input filter, not a new file: `selection_views.py`
+reads `component_id` as a group filter over the `graph_component` column, and
+`pipeline.py` prefers the full-graph table and materializes the selection as a
+cached view before docking and ADMET.
 
 Regression coverage includes individual and merge, arbitrary similarity filenames,
 rejection of fingerprints as direct graph inputs, alias columns, identifier collisions across inputs,
