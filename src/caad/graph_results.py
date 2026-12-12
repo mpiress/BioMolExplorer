@@ -48,6 +48,31 @@ def fragment_molecule(smarts, reference_smiles):
         molecule = fragment.GetMol()
         for atom in molecule.GetAtoms():
             atom.SetAtomMapNum(0)
+        # A cut frees a valence. Carrying the reference's hydrogen count over
+        # wrote radicals such as N[CH]c1ccccc1 for a cut stereocenter; let
+        # RDKit complete those atoms with implicit hydrogens instead.
+        position_of = {index: position for position, index in enumerate(sorted(matched_atoms))}
+        for index, position in position_of.items():
+            atom = molecule.GetAtomWithIdx(position)
+            if atom.GetDegree() < source.GetAtomWithIdx(index).GetDegree():
+                atom.SetNoImplicit(False)
+                atom.SetNumExplicitHs(0)
+        # Removing atoms does not renumber the reference atoms that define a
+        # double bond's geometry, so RDKit dropped E/Z even when all four atoms
+        # survived the cut. Restore it in the fragment's own numbering.
+        for bond in source.GetBonds():
+            stereo = bond.GetStereo()
+            if stereo == Chem.BondStereo.STEREONONE:
+                continue
+            ends = (bond.GetBeginAtomIdx(), bond.GetEndAtomIdx())
+            references = list(bond.GetStereoAtoms())
+            if len(references) != 2 or not {*ends, *references} <= matched_atoms:
+                continue
+            retained = molecule.GetBondBetweenAtoms(position_of[ends[0]], position_of[ends[1]])
+            if retained is None:
+                continue
+            retained.SetStereoAtoms(position_of[references[0]], position_of[references[1]])
+            retained.SetStereo(stereo)
         return molecule
 
     molecule = extract(reference)
@@ -205,10 +230,10 @@ def report_png(model):
     fragment=model.get('fragment',{});fragment_ax.set_axis_off()
     if fragment.get('image'):
         fragment_ax.imshow(imread(io.BytesIO(base64.b64decode(fragment['image'])),format='png'))
-        qualifier='Best match · time limit reached' if fragment['status']=='partial' else 'Maximum common fragment'
+        qualifier='Best match · time limit reached' if fragment['status']=='partial' else 'MCS · maximum common substructure'
         fragment_ax.set_title(qualifier+'\n'+str(fragment['atoms'])+' atoms · '+str(fragment['bonds'])+' bonds',fontsize=10,color='#172B4D')
     else:
-        fragment_ax.text(.5,.5,'Common fragment unavailable\n'+fragment.get('status','not calculated'),ha='center',va='center',transform=fragment_ax.transAxes,color='#64748B')
+        fragment_ax.text(.5,.5,'MCS unavailable\n'+fragment.get('status','not calculated'),ha='center',va='center',transform=fragment_ax.transAxes,color='#64748B')
     sequence=sorted(values,reverse=True)
     rank_ax.plot(range(1,len(sequence)+1),sequence,color='#2552E8',lw=2);rank_ax.fill_between(range(1,len(sequence)+1),sequence,color='#2552E8',alpha=.1)
     rank_ax.set(title='MCC degree rank',xlabel='Rank',ylabel='Degree')

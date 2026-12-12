@@ -24,6 +24,11 @@ METHOD=('Scaffold Bemis–Murcko mais frequente de cada componente, comparado se
     'em componentes com 3 ou mais compostos. Empates são todos listados; acíclicos entram no denominador; '
     'sais e misturas contam pelo maior fragmento. O MCS é outra pergunta: o fragmento presente em todos os compostos.')
 DISCLAIMER='Scaffolds e MCS descrevem estrutura. Não indicam atividade biológica.'
+SEND=('Para enviar um componente ao docking ou ao ADMET, escreva component:N em "Entidades científicas" '
+      'na entrada do bloco de destino, usando o resultado do grafo completo desta análise.')
+TOPOLOGY=('Pontes: relações cuja remoção dividiria o componente. Articulações: compostos que o mantêm unido. '
+    'Diversidade: scaffolds distintos ÷ compostos com SMILES válido — perto de 1, cada composto tem o seu scaffold; '
+    'perto de 0, o componente é uma única família.')
 STATUS={'complete':'Completo','partial':'Estruturas faltando','missing_structures':'Sem estruturas','not_applicable':'Composto isolado'}
 MCS_TIMEOUT=10
 MCS_LIMIT=500
@@ -65,8 +70,14 @@ class ComponentTable:
         self.data=None;self.offset=0;self.highlighted=None
         self.sorting=TableSort('n',False)
         self.isolated=ft.Switch(label='Incluir compostos isolados',value=False,on_change=self.search)
+        self.topology=ft.Switch(label='Mostrar topologia e diversidade',value=False,on_change=self.search)
         self.query=ft.TextField(label='Buscar componente, composto ou scaffold',expand=True,on_submit=self.search)
         self.caption=ft.Text(size=12);self.body=ft.Column(spacing=4)
+        self.tie=ft.Text(size=12,color='#B45309',visible=False)
+        self.sensitivity=ft.Column(spacing=4)
+        self.sensitivity_button=ft.Button('Calcular sensibilidade ao limiar',icon=ft.Icons.TUNE,on_click=self.calculate_sensitivity)
+        self.sensitivity_tile=ft.ExpansionTile(title=ft.Text('Sensibilidade ao limiar',size=13),
+            controls=[ft.Container(ft.Column([self.sensitivity_button,self.sensitivity],spacing=8),padding=12)])
         self.load_button=ft.Button('Calcular perfil dos componentes',icon=ft.Icons.SCIENCE_OUTLINED,on_click=self.calculate)
 
     def current(self):
@@ -90,6 +101,32 @@ class ComponentTable:
             self.data=data;self.offset=0;self.refresh();self.view.ui.page.update()
         await self.view.ui.guard(action)
 
+    def compute_sensitivity(self,progress,cancelled):
+        from biomolexplorer.network_thresholds import sensitivity
+        return sensitivity(self.view.data,cancelled=cancelled)
+
+    async def calculate_sensitivity(self,e=None):
+        async def action():
+            if not self.current():return
+            data=await with_progress(self.view.ui,'Avaliando a sensibilidade ao limiar…',
+                'Recontando os componentes em limiares maiores que o da execução. Aguarde um instante.',
+                self.compute_sensitivity,current=self.current)
+            if data is None or not self.current():return
+            self.show_sensitivity(data);self.view.ui.page.update()
+        await self.view.ui.guard(action)
+
+    def show_sensitivity(self,data):
+        labels=['Limiar','Arestas','Componentes','Maior componente','Isolados']
+        table=ft.DataTable(columns=[ft.DataColumn(ft.Text(label)) for label in labels],rows=[],column_spacing=14,horizontal_margin=8)
+        for row in data['rows']:
+            value=format(row['threshold'],'.3g')
+            cells=[ft.Text(value if row['step'] else f'{value} · execução',size=12),
+                ft.Text(str(row['edges']),size=12),ft.Text(str(row['components']),size=12),
+                ft.Text(str(row['largest']),size=12),ft.Text(str(row['isolated']),size=12)]
+            table.rows.append(ft.DataRow(cells=[ft.DataCell(cell) for cell in cells]))
+        self.sensitivity.controls=[ft.Row([table],scroll=ft.ScrollMode.AUTO),
+            ft.Text(data['notice'],size=12,color='#64748B')]
+
     def rows(self):
         groups=self.data['groups']
         if self.view.mode=='mcc':groups=groups[:1]
@@ -102,16 +139,31 @@ class ComponentTable:
             groups=[g for g in groups if any(query in member.casefold() for member in g['members'])
                 or any(query in item['smiles'].casefold() for item in g['top_scaffolds'])]
         rows=[dict(id=g['id'],n=g['n'],edges=g['edges'],density=g['density'],
+            bridges=g.get('n_bridges'),articulations=g.get('n_articulations'),diversity=g.get('scaffold_diversity'),
             scaffold=' | '.join(item['smiles'] for item in g['top_scaffolds']),
             support=g['top_scaffolds'][0]['support'] if g['top_scaffolds'] else None,
             missing=g['n_invalid']+g['n_missing'],acyclic=g['n_acyclic'],mixtures=g['n_mixtures'],status=g['status'],group=g)
             for g in groups]
-        return self.sorting.order(rows,numeric={'id','n','edges','density','support','missing','acyclic','mixtures'})
+        return self.sorting.order(rows,numeric={'id','n','edges','density','bridges','articulations','diversity',
+            'support','missing','acyclic','mixtures'})
+
+    def tie_notice(self):
+        """Warn when the MCC is one of several components of the same size."""
+        sizes=[group['n'] for group in self.data['groups']] if self.data else []
+        if not sizes:return ''
+        largest=max(sizes);tied=sizes.count(largest)
+        if tied<2 or largest<2:return ''
+        return ('Empate no maior componente: '+str(tied)+' componentes têm '+str(largest)+
+                ' compostos. O componente 1 foi escolhido pelo menor identificador, e o escopo MCC segue essa escolha. '
+                'Para enviar outro, selecione-o na tabela.')
 
     def refresh(self):
         if self.data is None:
             self.caption.value='O perfil ainda não foi calculado para esta rede.'
+            self.tie.visible=False
             self.body.controls=[self.load_button];return
+        notice=self.tie_notice()
+        self.tie.value=notice;self.tie.visible=bool(notice)
         rows=self.rows();total=len(rows)
         if self.highlighted is not None:
             position=next((i for i,row in enumerate(rows) if row['id']==self.highlighted),None)
@@ -122,10 +174,17 @@ class ComponentTable:
         scope='MCC / LCC · componente 1' if self.view.mode=='mcc' else 'Full Graph'
         page=self.offset//self.PAGE_SIZE+1;components=totals['components']
         self.caption.value=f'{scope} — {total} componentes na tabela · {components} na rede · página {page} / {pages}'
-        fields=['id','n','edges','density','scaffold','support','missing','acyclic','mixtures','status',None]
-        labels=['Componente','Compostos','Arestas','Densidade','Scaffold mais frequente','Suporte','Sem estrutura','Acíclicos','Misturas','Situação','Ações']
+        # Topology and diversity are off by default: with them the row no longer
+        # fits a 1440 px window, and the actions fall past the right edge.
+        extra=self.topology.value
+        fields=['id','n','edges','density']+(['bridges','articulations'] if extra else [])+['scaffold','support']+(
+            ['diversity'] if extra else [])+['missing','acyclic','mixtures','status',None]
+        labels=['Componente','Compostos','Arestas','Densidade']+(['Pontes','Articulações'] if extra else [])+[
+            'Scaffold mais frequente','Suporte']+(['Diversidade'] if extra else [])+[
+            'Sem estrutura','Acíclicos','Misturas','Situação','Ações']
         table=ft.DataTable(columns=[ft.DataColumn(ft.Text(label)) for label in labels],rows=[],column_spacing=14,horizontal_margin=8)
-        self.sorting.bind(table,fields,self.search,{'id','n','edges','density','support','missing','acyclic','mixtures'})
+        self.sorting.bind(table,fields,self.search,{'id','n','edges','density','bridges','articulations','diversity',
+            'support','missing','acyclic','mixtures'})
         for row in rows[self.offset:self.offset+self.PAGE_SIZE]:
             group=row['group'];top=group['top_scaffolds']
             async def show(e,component=row['id']):await self.show_in_network(component)
@@ -139,9 +198,14 @@ class ComponentTable:
                 ft.TextButton('MCS',on_click=mcs,disabled=group['n']<2)],spacing=0)
             def text(value,width=None):
                 return verbatim(ft.Text(value,size=12,max_lines=2,overflow=ft.TextOverflow.ELLIPSIS,tooltip=value,width=width))
+            number=lambda value,spec='.3g':'—' if value is None else format(value,spec)
             cells=[verbatim(ft.Text('C'+str(row['id']),weight=ft.FontWeight.W_600)),text(str(row['n'])),text(str(row['edges'])),
-                text('—' if row['density'] is None else f'{row["density"]:.3g}'),text(row['scaffold'],220) if row['scaffold'] else ft.Text('acíclicos' if group['n_acyclic'] else '—',size=12),
-                ft.Text(support,size=12),text(str(row['missing'])),text(str(row['acyclic'])),text(str(row['mixtures'])),
+                text(number(row['density']))]
+            if extra:cells+=[text(number(row['bridges'],'d')),text(number(row['articulations'],'d'))]
+            cells.append(text(row['scaffold'],220) if row['scaffold'] else ft.Text('acíclicos' if group['n_acyclic'] else '—',size=12))
+            cells.append(ft.Text(support,size=12))
+            if extra:cells.append(text(number(row['diversity'],'.2f')))
+            cells+=[text(str(row['missing'])),text(str(row['acyclic'])),text(str(row['mixtures'])),
                 ft.Text(STATUS.get(row['status'],row['status']),size=12),actions]
             table.rows.append(ft.DataRow(cells=[ft.DataCell(cell) for cell in cells],
                 color='#EFF6FF' if row['id']==self.highlighted else None))
@@ -228,8 +292,11 @@ class ComponentTable:
     def build(self):
         self.refresh()
         return ft.Column([ft.Text(METHOD,size=12,color='#475569'),ft.Text(DISCLAIMER,size=12,color='#B45309'),
+            ft.Text(TOPOLOGY,size=12,color='#475569'),ft.Text(SEND,size=12,color='#475569'),
             ft.Row([self.query,ft.TextButton('Buscar',on_click=self.search)]),
-            ft.Row([self.isolated,ft.TextButton('Componente do composto selecionado',on_click=self.selected_component)],wrap=True),
-            self.caption,
+            ft.Row([self.isolated,self.topology,ft.TextButton('Componente do composto selecionado',on_click=self.selected_component)],wrap=True),
+            self.caption,self.tie,
             ft.Row([ft.TextButton('Anterior',on_click=lambda e:self.page(-1)),ft.TextButton('Próxima',on_click=lambda e:self.page(1))],wrap=True),
-            self.body],horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
+            self.body,
+            self.sensitivity_tile],
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH)

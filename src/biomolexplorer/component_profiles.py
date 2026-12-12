@@ -16,7 +16,7 @@ from .network_analysis import NetworkAnalysis
 SCHEMA=1
 # Change whenever the same network could yield a different profile: it is part
 # of the key of the cached views.
-VERSION=1
+VERSION=2
 PREDOMINANT_SUPPORT=.5
 PREDOMINANT_COMPOUNDS=3
 PARAMETERS=dict(stereochemistry=False,mixtures='largest_fragment',ties='all',
@@ -76,7 +76,22 @@ def structures(nodes,progress=None,cancelled=None):
     return result
 
 
-def group_profile(identifier,members,edges,compounds):
+def topology(graph,members):
+    """Bridges and articulation points of one component (#94 · E6).
+
+    A bridge is a relationship whose removal splits the component; an
+    articulation point is a compound that holds it together. Both are linear in
+    the size of the component, and neither is calculated for an isolated node.
+    """
+    import networkx as nx
+    if len(members)<2:return dict(n_bridges=None,n_articulations=None,bridge_fraction=None)
+    component=graph.subgraph(members)
+    bridges=sum(1 for _ in nx.bridges(component));total=component.number_of_edges()
+    return dict(n_bridges=bridges,n_articulations=sum(1 for _ in nx.articulation_points(component)),
+        bridge_fraction=bridges/total if total else None)
+
+
+def group_profile(identifier,members,edges,compounds,shape=None):
     """Scaffold frequency and basic statistics of one component."""
     found=[compounds[member] for member in members]
     n=len(found);valid=[item for item in found if item[0]=='valid']
@@ -92,7 +107,10 @@ def group_profile(identifier,members,edges,compounds):
         n_acyclic=sum(not scaffold for _,scaffold,_ in valid),n_mixtures=sum(mixture for *_,mixture in valid),
         n_scaffolds=len(counts),edges=len(edges),density=2*len(edges)/(n*(n-1)) if n>1 else None,
         score=dict(min=min(scores),mean=sum(scores)/len(scores),max=max(scores)) if scores else None,
-        top_scaffolds=top)
+        # Distinct scaffolds per compound with a valid structure: 1 means every
+        # compound has its own scaffold, and a low value means one family.
+        scaffold_diversity=len(counts)/len(valid) if valid else None,
+        top_scaffolds=top,**(shape or dict(n_bridges=None,n_articulations=None,bridge_fraction=None)))
 
 
 def profile(model,progress=None,cancelled=None):
@@ -107,7 +125,7 @@ def profile(model,progress=None,cancelled=None):
         edges[component[source]].append(attributes.get('value'))
     for index,members in enumerate(analysis.components,1):
         if index%PROGRESS_STEP==0 and cancelled is not None and cancelled.is_set():raise ProfileCancelled
-        groups.append(group_profile(index,sorted(members),edges[index],compounds))
+        groups.append(group_profile(index,sorted(members),edges[index],compounds,topology(analysis.graph,members)))
     return dict(schema=SCHEMA,analysis_id=model.get('analysis_id',''),title=model.get('title',''),
         source_sha256=model.get('dashboard_context',{}).get('sha256',''),
         origin=model.get('origin',{}),network_method=model.get('network_method',[]),
@@ -119,7 +137,8 @@ def profile(model,progress=None,cancelled=None):
 
 
 FIELDS=('analysis_id','component','status','compounds','valid','invalid','missing','acyclic','mixtures','edges','density',
-    'score_min','score_mean','score_max','distinct_scaffolds','top_scaffolds','top_scaffold_count','support','support_text',
+    'score_min','score_mean','score_max','distinct_scaffolds','scaffold_diversity','bridges','articulations','bridge_fraction',
+    'top_scaffolds','top_scaffold_count','support','support_text',
     'predominant','method','method_parameters','rdkit','network_method','source_file','source_sha256')
 
 
@@ -135,7 +154,9 @@ def profile_csv(data):
         writer.writerow(dict(constant,component=group['id'],status=group['status'],compounds=group['n'],valid=group['n_valid'],
             invalid=group['n_invalid'],missing=group['n_missing'],acyclic=group['n_acyclic'],mixtures=group['n_mixtures'],
             edges=group['edges'],density=group['density'],score_min=score.get('min'),score_mean=score.get('mean'),score_max=score.get('max'),
-            distinct_scaffolds=group['n_scaffolds'],top_scaffolds=' | '.join(item['smiles'] for item in top),
+            distinct_scaffolds=group['n_scaffolds'],scaffold_diversity=group['scaffold_diversity'],
+            bridges=group['n_bridges'],articulations=group['n_articulations'],bridge_fraction=group['bridge_fraction'],
+            top_scaffolds=' | '.join(item['smiles'] for item in top),
             top_scaffold_count=first['count'] if first else '',support=first['support'] if first else '',
             support_text=f'{first["count"]}/{group["n_valid"]} ({first["support"]:.0%})' if first else '',
             predominant=bool(first and first['predominant'])))

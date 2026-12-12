@@ -45,9 +45,20 @@ class ComponentTableTests(unittest.TestCase):
         first=self.table.rows()[0]
         self.assertEqual((first['n'],first['edges'],first['scaffold'],first['support']),(4,4,QUINOLINE,.75))
         table=self.table.body.controls[0].controls[0]
-        support=table.rows[0].cells[5].content.value
-        self.assertEqual(support,'3/4 (75%) · predominante')
-        self.assertEqual(table.rows[1].cells[4].content.value,'acíclicos')
+        def cell(row,label):
+            # Columns are read by their heading: the table gained topology and
+            # diversity columns in #94 · E6.
+            position=next(i for i,column in enumerate(table.columns) if column.label.value==label)
+            return table.rows[row].cells[position].content.value
+        self.assertEqual(cell(0,'Suporte'),'3/4 (75%) · predominante')
+        self.assertEqual(cell(1,'Scaffold mais frequente'),'acíclicos')
+        # Actions stay on screen by default; topology is shown on request.
+        self.assertEqual([column.label.value for column in table.columns][-1],'Ações')
+        self.assertNotIn('Pontes',[column.label.value for column in table.columns])
+        self.table.topology.value=True;self.table.refresh()
+        table=self.table.body.controls[0].controls[0]
+        self.assertEqual((cell(0,'Pontes'),cell(0,'Articulações'),cell(0,'Diversidade')),('1','1','0.50'))
+        self.assertEqual([column.label.value for column in table.columns][-1],'Ações')
 
     def test_isolates_search_and_sorting(self):
         asyncio.run(self.table.calculate())
@@ -75,6 +86,18 @@ class ComponentTableTests(unittest.TestCase):
         asyncio.run(self.view.explorer.reset_filters());asyncio.run(self.view.select('Z1'))
         asyncio.run(self.table.selected_component())
         self.assertEqual(self.table.highlighted,3);self.assertTrue(self.table.isolated.value)
+
+    def test_threshold_sensitivity_is_calculated_on_request(self):
+        self.assertEqual(self.table.sensitivity.controls,[])
+        asyncio.run(self.table.calculate_sensitivity())
+        table=self.table.sensitivity.controls[0].controls[0]
+        self.assertEqual([column.label.value for column in table.columns],
+            ['Limiar','Arestas','Componentes','Maior componente','Isolados'])
+        # The reference network records no threshold, so the first row states
+        # the lowest score present and says the value was inferred.
+        self.assertIn('execução',table.rows[0].cells[0].content.value)
+        self.assertEqual(len(table.rows),5)
+        self.assertIn('não foram gravadas',self.table.sensitivity.controls[1].value)
 
     def test_structures_and_mcs_open_on_request(self):
         asyncio.run(self.table.calculate())

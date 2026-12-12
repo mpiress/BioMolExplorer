@@ -394,6 +394,14 @@ demanda do artefato salvo e fica em `view_cache.ViewCache`. Não altera
 artefatos nem a identidade de `graphs`. Um cálculo interrompido não é gravado.
 A aba Componentes (`ui/component_table.py`) lê esse perfil e liga cada linha
 à rede e às estruturas.
+O perfil inclui pontes, articulações e diversidade de scaffolds por componente,
+e `network_thresholds.py` recalcula componentes em limiares maiores a partir das
+arestas já gravadas — limiares menores exigiriam nova execução.
+
+A seleção por componente é um filtro de entrada, não um arquivo novo:
+`selection_views.py` reconhece `component_id` como um filtro de grupo, lido da
+coluna `graph_component`, e `pipeline.py` prefere a tabela do grafo completo e
+materializa a seleção como visão em cache antes do docking e do ADMET.
 
 Os testes cobrem individual e merge, nomes arbitrários de similaridade, rejeição
 de fingerprints como entrada direta, aliases, conflitos de códigos entre entradas, timeout

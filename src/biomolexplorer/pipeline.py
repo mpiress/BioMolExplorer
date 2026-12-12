@@ -700,6 +700,13 @@ class PipelineService:
                 matches=[p for p in files if p.suffix=='.csv' and
                          ({'molecule_chembl_id','score'} if engine else {'molecule_chembl_id','canonical_smiles'})<=columns(p)]
                 if matches:
+                    from .selection_views import carries_group,group_filter
+                    if group_filter(ref.get('selection')):
+                        # Only the full-graph table records each compound's
+                        # component; the convenience union of MCCs does not.
+                        grouped=[p for p in matches if carries_group(p,ref['selection'])]
+                        if not grouped:raise ValueError('Este resultado não registra o componente de cada composto. Selecione a tabela do grafo completo.')
+                        matches=grouped
                     matches.sort(key=lambda p:(p.name not in ('docking_results.csv','compounds.csv','molecules.csv'),len(p.parts),p.name))
                     summaries=[p for p in matches if p.name=='docking_results.csv']
                     canonical=[p for p in matches if p.name=='compounds.csv']
@@ -731,10 +738,24 @@ class PipelineService:
             [stage['operation'],field,stage.get('bindings',{}).get(field)],sort_keys=True).encode()).hexdigest()
         return (directory or self.store.project_dir(project_id)/'.input-cache'/key)/field
 
+    @staticmethod
+    def _filtered_sources(files, selection, view_root):
+        """Reduce authorized sources to a selection, as a cached read-only view."""
+        if not selection:return files
+        from .selection_views import csv_view,path_matches
+        chosen=[csv_view(Path(p),selection,view_root) if Path(p).suffix.lower()=='.csv' else Path(p)
+                for p in files if Path(p).suffix.lower()=='.csv' or path_matches(p,selection)]
+        if not chosen:raise ValueError('A seleção não corresponde a nenhuma entidade disponível na origem.')
+        return chosen
+
     def _materialize_docking_compounds(self, project_id, stage, field, refs, results, directory):
         selected=[];available=[];selections=[]
+        view_root=(directory or self.store.project_dir(project_id)/'.input-cache')/'selections'
         for ref in refs:
             files,companions=self._docking_sources(project_id,[ref],results)
+            # A scientific selection — a graph component, for instance — used to
+            # be dropped here, so docking received the whole upstream table.
+            files=self._filtered_sources(files,ref.get('selection'),view_root)
             selections.append((ref,files,companions))
             selected.extend(files);available.extend(companions)
         # Receptor-independent normalized tables are shared by all combinations.
@@ -749,6 +770,8 @@ class PipelineService:
             root=self.store.project_dir(project_id)/'.input-cache'
             cache=CalculationCache('docking-compound-tables',root)
             def source_state():
+                # A selection already shows up here as the path of its own cached
+                # view, so the key separates two components of one table.
                 return [(str(p),file_digest(p),ref.get('compound_id')) for ref,files,_ in selections for p in files]
             contents=source_state()
             key=identity(['normalized-compounds-v1',implementation_digest(),rdBase.rdkitVersion,contents])
@@ -893,6 +916,13 @@ class PipelineService:
                 selected.append(next(Path(p) for p in upstream if Path(p).parent==folder and Path(p).name==Path(selector).name))
             elif kind in required:
                 matching=[Path(p) for p in upstream if Path(p).suffix.lower()=='.csv' and required[kind].issubset(columns(p))]
+                from .selection_views import carries_group,group_filter
+                if group_filter(ref.get('selection')):
+                    # The convenience union of MCCs has no component column, and
+                    # it sorts first; a component selection needs the full graph.
+                    grouped=[p for p in matching if carries_group(p,ref['selection'])]
+                    if not grouped:raise ValueError('Este resultado não registra o componente de cada composto. Selecione a tabela do grafo completo.')
+                    matching=grouped
                 matching.sort(key=lambda p:(p.name!='compounds.csv',p.name!='molecules.csv',bool(re.search(r'_(BBB|HIA)',p.stem)),len(p.parts)))
                 if not matching:raise ValueError('A origem não possui um arquivo compatível. Selecione o resultado nas configurações do bloco.')
                 selected.extend(matching if stage.get('_process_all_inputs') else matching[:1])
