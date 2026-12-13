@@ -33,9 +33,12 @@ class ResultsViewer:
     WIDTH, HEIGHT = 720, 460
     VIEWPORT_HEIGHT = 460
 
-    def __init__(self, ui, project_id, data, popup=False, actions=None):
+    def __init__(self, ui, project_id, data, popup=False, actions=None, on_remove_member=None):
         self.ui, self.project_id, self.data = ui, project_id, data
         self.token=ui.token;self.active=True;self.popup=popup;self.actions=actions or []
+        # Who takes a file out of a composed EGG; the list itself lives in the
+        # data source panel, next to the lineage of each included file.
+        self.on_remove_member=on_remove_member
         self.nodes = {node['id']: node for node in data['nodes']}
         self.molecular_enrichment=None
         self.component_id = None
@@ -304,7 +307,11 @@ class ResultsViewer:
                 shapes.append(canvas.Rect(point[0]-radius,point[1]-radius,2*radius,2*radius,paint=ft.Paint(color=color)))
             else:shapes.append(canvas.Circle(*point, radius=radius, paint=ft.Paint(color=color)))
             if self.data['kind']=='egg':
-                shapes.append(canvas.Circle(*point,radius=radius+1,paint=ft.Paint(color='#FFFFFF',stroke_width=.8,style=ft.PaintingStyle.STROKE)))
+                # In a composition the outline names the included file the point
+                # came from, so the fill keeps stating the BBB classification.
+                ring=nodes[identifier].get('set_color')
+                shapes.append(canvas.Circle(*point,radius=radius+1,paint=ft.Paint(color=ring or '#FFFFFF',
+                    stroke_width=1.4 if ring else .8,style=ft.PaintingStyle.STROKE)))
             if self.data['kind']=='graph' and self.labels:
                 shapes.append(verbatim(canvas.Text(point[0]+radius+4,point[1]-8,identifier,style=ft.TextStyle(size=10,color=INK))))
         self.base_shapes = shapes
@@ -315,7 +322,15 @@ class ResultsViewer:
             self.raster.src=paint_graph(shapes,self.WIDTH,self.HEIGHT)
         else:self.raster.src=''
         self.highlight()
-        self.summary.value = (f'{len(nodes)} compostos · {len(edges)} relações · {len(self.components)} componentes · MCC: {len(mcc)} de {len(self.nodes)} compostos' if self.data['kind'] == 'graph' else f'{len(nodes)} compostos · BBB+: {sum(n["properties"].get("BBB")=="BBB+" for n in nodes.values())} · BBB−: {sum(n["properties"].get("BBB")=="BBB-" for n in nodes.values())}')
+        members=(self.data.get('composition') or {}).get('members') or []
+        positive=sum(n['properties'].get('BBB')=='BBB+' for n in nodes.values())
+        negative=sum(n['properties'].get('BBB')=='BBB-' for n in nodes.values())
+        if self.data['kind']=='graph':
+            self.summary.value=f'{len(nodes)} compostos · {len(edges)} relações · {len(self.components)} componentes · MCC: {len(mcc)} de {len(self.nodes)} compostos'
+        elif len(members)>1:
+            # One sentence, so the composed count is translated with the rest.
+            self.summary.value=f'{len(nodes)} compostos · BBB+: {positive} · BBB−: {negative} · {len(members)} análises incluídas'
+        else:self.summary.value=f'{len(nodes)} compostos · BBB+: {positive} · BBB−: {negative}'
         self.scale_label.value=('Grau: 0 → '+str(int(maximum))+' conexões' if self.color_mode=='degree' else f'Conectividade: 0 → {maximum:.3f} · grau / (n − 1)')
         if self.explorer:
             statistics=self.analysis.statistics(self.mode)
@@ -364,6 +379,9 @@ class ResultsViewer:
             if self.data['kind']=='egg':
                 props=self.nodes[identifier]['properties']
                 self.tip_text.value+=f'\nTPSA: {self.nodes[identifier]["x"]:.2f} Å² · WLOGP: {self.nodes[identifier]["y"]:.2f}\n'+str(props.get('BBB','?'))+' · '+str(props.get('HIA','?'))
+                sets=self.nodes[identifier].get('sets') or []
+                if len(((self.data.get('composition') or {}).get('members') or []))>1:
+                    self.tip_text.value+='\n'+' | '.join(sets)
             self.tip.left = min(position.x+12, self.WIDTH-190)
             self.tip.top = max(0, position.y-42)
             self.status.value = 'Composto: '+identifier+' · clique para ver a estrutura e as propriedades.'
@@ -675,7 +693,7 @@ class ResultsViewer:
     def build(self):
         from .flow_canvas import icon_button
         from .dataset_origin import origin_header
-        heading=origin_header(self.data)
+        heading=origin_header(self.data,self.on_remove_member)
         async def zoom_in(e): await self.viewer.zoom(1.25)
         async def zoom_out(e): await self.viewer.zoom(.8)
         async def reset(e): await self.fit_view()
@@ -707,6 +725,13 @@ class ResultsViewer:
         else:
             style=[ft.Row([ft.Text('● BBB+ · laranja',color=COLORS['BBB+'],size=12),ft.Text('■ BBB− · azul',color=COLORS['BBB-'],size=12),
                 ft.Text('Branco: região HIA · amarelo: região BBB',size=12,color=INK)],wrap=True,spacing=18)]
+            members=(self.data.get('composition') or {}).get('members') or []
+            if len(members)>1:
+                # Each included file has one outline colour, named here and in
+                # the data source panel, where it can be taken out again.
+                style.append(ft.Row([ft.Row([ft.Container(width=12,height=12,border_radius=6,bgcolor='#F8FAFD',
+                    border=ft.Border.all(2,member['color'])),verbatim(ft.Text(member['label'],size=12,color=INK))],spacing=6)
+                    for member in members],wrap=True,spacing=16))
         description = 'Os componentes ficam separados. Escolha um componente para explorar seus vértices. Clique em um composto para destacar seus vizinhos e navegar pelas relações. Arraste o fundo e use o zoom.' if self.data['kind'] == 'graph' else 'EGG local: aproximação heurística de permeação passiva; não é uma predição SwissADME validada. A cor indica BBB, não P-gp. Pontos fora das regiões continuam visíveis. Clique para inspecionar propriedades e motivos da seleção.'
         report=self.data.get('admet_report')
         if report:

@@ -3298,5 +3298,15 @@
   "Pontes": "Bridges",
   "Diversidade": "Diversity",
   "Cada opção corresponde a um arquivo de entrada e mostra apenas o que distingue as análises; passe o mouse para ver a procedência completa. As relações e os compostos de análises diferentes são apresentados separadamente.": "Each option corresponds to an input file and shows only what tells the analyses apart; hover to see the whole lineage. Relationships and compounds from different analyses are displayed separately.",
-  "A subestrutura comum não pôde ser extraída da molécula de referência deste conjunto.": "The common substructure could not be extracted from this set’s reference molecule."
+  "A subestrutura comum não pôde ser extraída da molécula de referência deste conjunto.": "The common substructure could not be extracted from this set’s reference molecule.",
+  "Conjuntos incluídos": "Included sets",
+  "Arquivos incluídos nesta visualização": "Files included in this view",
+  "Remover este arquivo da visualização": "Remove this file from the view",
+  "Incluir na visualização": "Add to the view",
+  "Ver somente esta": "Show only this one",
+  "Baixar compostos da visualização": "Download the compounds in the view",
+  "Um mesmo gráfico EGG pode reunir vários arquivos. Os incluídos aparecem em Origem dos dados, cada um com sua cor de contorno, e podem ser removidos de lá.": "One EGG plot can gather several files. The included ones are listed under Data source, each with its own outline colour, and can be removed there.",
+  "Esta análise já está na visualização. Remova-a em Origem dos dados para retirá-la do gráfico.": "This analysis is already in the view. Remove it under Data source to take it out of the plot.",
+  "Esta análise ainda não está na visualização. Inclua para somá-la ao gráfico atual, ou veja somente esta para substituir o conteúdo.": "This analysis is not in the view yet. Add it to the current plot, or show only this one to replace what is there.",
+  "Seleção de arquivos ADMET inválida.": "Invalid ADMET file selection."
 }

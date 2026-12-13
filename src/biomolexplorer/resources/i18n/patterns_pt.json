@@ -719,5 +719,21 @@
   "Tie in the largest component: {0} components have {1} compounds. Component 1 was chosen by the lowest identifier, and the MCC scope follows that choice. To send another, select it in the table.": "Empate no maior componente: {0} componentes têm {1} compostos. O componente 1 foi escolhido pelo menor identificador, e o escopo MCC segue essa escolha. Para enviar outro, selecione-o na tabela.",
   "Empate no maior componente: {0} componentes têm {1} compostos. O componente 1 foi escolhido pelo menor identificador, e o escopo MCC segue essa escolha. Para enviar outro, selecione-o na tabela.": "Empate no maior componente: {0} componentes têm {1} compostos. O componente 1 foi escolhido pelo menor identificador, e o escopo MCC segue essa escolha. Para enviar outro, selecione-o na tabela.",
   "{0} · execution": "{0} · execução",
-  "{0} · execução": "{0} · execução"
+  "{0} · execução": "{0} · execução",
+  "Include at most {0} files in the same view.": "Inclua no máximo {0} arquivos na mesma visualização.",
+  "Inclua no máximo {0} arquivos na mesma visualização.": "Inclua no máximo {0} arquivos na mesma visualização.",
+  "Composition of {0} ADMET analyses · {1}": "Composição de {0} análises ADMET · {1}",
+  "Composição de {0} análises ADMET · {1}": "Composição de {0} análises ADMET · {1}",
+  "Composition of {0} ADMET analyses": "Composição de {0} análises ADMET",
+  "Composição de {0} análises ADMET": "Composição de {0} análises ADMET",
+  "{0} compounds": "{0} compostos",
+  "{0} compostos": "{0} compostos",
+  "{0} compounds · BBB+: {1} · BBB−: {2} · {3} analyses included": "{0} compostos · BBB+: {1} · BBB−: {2} · {3} análises incluídas",
+  "{0} compostos · BBB+: {1} · BBB−: {2} · {3} análises incluídas": "{0} compostos · BBB+: {1} · BBB−: {2} · {3} análises incluídas",
+  "{0} compounds are in more than one included file; their outline is dark.": "{0} compostos estão em mais de um arquivo incluído; seu contorno é escuro.",
+  "{0} compostos estão em mais de um arquivo incluído; seu contorno é escuro.": "{0} compostos estão em mais de um arquivo incluído; seu contorno é escuro.",
+  "{0} compounds have different descriptors across the included files and are kept apart, named after their set.": "{0} compostos têm descritores diferentes entre os arquivos incluídos e permanecem separados, identificados pelo nome do conjunto.",
+  "{0} compostos têm descritores diferentes entre os arquivos incluídos e permanecem separados, identificados pelo nome do conjunto.": "{0} compostos têm descritores diferentes entre os arquivos incluídos e permanecem separados, identificados pelo nome do conjunto.",
+  "The view already holds the maximum of {0} analyses. Remove one under Data source to add another.": "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra.",
+  "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra.": "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra."
 }

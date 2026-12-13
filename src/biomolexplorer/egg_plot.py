@@ -36,15 +36,32 @@ def egg_png(model):
     markers={'BBB+':'o','BBB-':'s','unknown':'^'}
     for label in ('BBB+','BBB-','unknown'):
         nodes=[n for n in model['nodes'] if (n['properties'].get('BBB') if n['properties'].get('BBB') in COLORS else 'unknown')==label]
+        # The fill stays the BBB classification. In a composition the outline
+        # names the included file each point came from; a single file keeps the
+        # white outline, so its figure is unchanged.
+        rings=[n.get('set_color') for n in nodes]
         if nodes:ax.scatter([n['x'] for n in nodes],[n['y'] for n in nodes],c=COLORS[label],marker=markers[label],
-            edgecolors='white',linewidths=.6,alpha=.8,s=45,label=label,zorder=3)
+            edgecolors=[r or 'white' for r in rings] if any(rings) else 'white',
+            linewidths=1.1 if any(rings) else .6,alpha=.8,s=45,label=label,zorder=3)
     xmin,xmax,ymin,ymax=bounds(model['nodes'])
     ax.set(xlim=(xmin,xmax),ylim=(ymin,ymax),xlabel='TPSA (Å²)',ylabel='WLOGP (Wildman–Crippen)',title=model['title'])
     ax.xaxis.set_major_locator(MaxNLocator(6));ax.yaxis.set_major_locator(MaxNLocator(6))
     for spine in ('top','right'):ax.spines[spine].set_visible(False)
     handles,labels=ax.get_legend_handles_labels()
-    handles+=[Patch(facecolor='white',edgecolor='#94A3B8'),Patch(facecolor='#FFE39A',edgecolor='#94A3B8')]
-    labels+=['HIA · local region','BBB · local region']
+    members=(model.get('composition') or {}).get('members') or []
+    if len(members)<2:
+        handles+=[Patch(facecolor='white',edgecolor='#94A3B8'),Patch(facecolor='#FFE39A',edgecolor='#94A3B8')]
+        labels+=['HIA · local region','BBB · local region']
+    else:
+        # The outline in the legend must name a file, so the classification
+        # entries drop the outline their first point happened to carry.
+        from matplotlib.lines import Line2D
+        handles=[Line2D([],[],linestyle='none',marker=markers[label],markerfacecolor=COLORS[label],
+            markeredgecolor='#94A3B8',markeredgewidth=.6,markersize=7,alpha=.8) for label in labels]
+        handles+=[Patch(facecolor='white',edgecolor='#94A3B8'),Patch(facecolor='#FFE39A',edgecolor='#94A3B8')]
+        labels=labels+['HIA · local region','BBB · local region']
+        handles+=[Patch(facecolor='#F8FAFD',edgecolor=member['color'],linewidth=1.4) for member in members]
+        labels+=[member['label'] for member in members]
     ax.legend(handles,labels,loc='upper center',bbox_to_anchor=(.5,1),ncol=3,fontsize=9,framealpha=.9)
     fig.supxlabel('Local heuristic approximation of passive permeability · not an experimental measure or validated SwissADME output',fontsize=9,color='#64748B')
     stream=io.BytesIO();fig.savefig(stream,format='png',dpi=200);return stream.getvalue()

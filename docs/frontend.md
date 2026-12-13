@@ -315,6 +315,19 @@ EGG ou o CSV correspondente ao filtro selecionado; o CSV filtrado preserva as
 propriedades dos compostos. Os arquivos JSON continuam armazenados internamente
 para a exploração interativa, sem aparecer na lista de arquivos do ADMET.
 
+Um mesmo EGG pode reunir até oito arquivos. Escolha uma análise no seletor e use
+**Incluir na visualização** para somá-la ao gráfico atual, ou **Ver somente esta**
+para substituir o conteúdo. **Origem dos dados** lista os arquivos incluídos, cada
+um com sua cor de contorno, sua procedência e um botão para removê-lo; o último
+arquivo não pode ser retirado. O preenchimento do ponto continua indicando a
+classificação BBB e o contorno indica o arquivo de origem. Um composto descrito de
+forma idêntica em vários arquivos é um único ponto, com contorno escuro e todos os
+conjuntos nomeados; quando os arquivos discordam dos descritores ou da
+classificação, os registros permanecem separados e identificados pelo nome do
+conjunto, sem que a plataforma escolha entre eles. Na composição, o download do
+gráfico e o dos compostos cobrem todos os arquivos incluídos e recebem um nome que
+não se confunde com o de um deles.
+
 **Gerar fingerprints** oferece um único tipo por bloco: Morgan, MACCS ou
 farmacóforo. Raio e número de bits aparecem somente ao escolher Morgan.
 **Calcular similaridade** identifica e bloqueia o tipo de fingerprint a partir
@@ -577,7 +590,7 @@ Em **Resultados por etapa**, **Remover todos os resultados** pede confirmação 
 
 No bloco **Avaliar ADMET**, comece pelo perfil e modo de saída; depois ajuste BBB/HIA e critérios. A configuração usa colunas conforme a largura disponível e seções recolhíveis para alertas e intervalos. **Anotar todos os compostos** mantém diversidade; **Filtrar pela hipótese** aplica todos os critérios escolhidos em conjunto. Selecionar ADMET-AI requer sua [instalação no worker](installation.md#preditor-admet-ai-opcional).
 
-No resultado, selecione a tabela ADMET, filtre as classes e use hover para identificar pontos. Clique para abrir a estrutura 2D; quando pontos coincidem, procure pelo código do composto. Zoom, recentrar e ajustar à tela ajudam a explorar o painel. Downloads exportam gráfico PNG e arquivo selecionado. Cores/formas indicam BBB local, não substrato de P-gp. Veja [métodos e perfis ADMET](admet_research.md) para interpretar os arquivos de auditoria e os limites científicos.
+No resultado, selecione a tabela ADMET, filtre as classes e use hover para identificar pontos. Clique para abrir a estrutura 2D; quando pontos coincidem, procure pelo código do composto. Zoom, recentrar e ajustar à tela ajudam a explorar o painel. Downloads exportam gráfico PNG e arquivo selecionado. Para comparar conjuntos, inclua vários arquivos no mesmo EGG: o contorno de cada ponto indica o arquivo de origem e **Origem dos dados** permite remover qualquer um deles. Cores/formas indicam BBB local, não substrato de P-gp. Veja [métodos e perfis ADMET](admet_research.md) para interpretar os arquivos de auditoria e os limites científicos.
 
 ### Exploração estrutural das redes
 
