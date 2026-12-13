@@ -138,8 +138,14 @@ class StageResults:
                 datasets=await self.ui.call(self.service.graph_datasets,self.token,self.project_id,self.run_id,self.stage['id'])
                 if not self.valid():return
                 if datasets:
+                    # The label states only what tells one analysis from the
+                    # others; the whole lineage stays in the option's tooltip.
+                    def graph_option(item):
+                        label=item.get('label',item['name']);detail=item.get('detail',label)
+                        return verbatim(ft.DropdownOption(key=item['path'],text=label,disabled=bool(item.get('unavailable')),
+                            content=verbatim(ft.Text(label,tooltip=detail),'value','tooltip')),'text')
                     self.dataset=ft.Dropdown(label='Análise de grafos · entrada e origem',value=next((d['path'] for d in datasets if not d.get('unavailable')),None),expand=True,enable_filter=True,enable_search=True,
-                        options=[verbatim(ft.DropdownOption(key=d['path'],text=d.get('label',d['name']),disabled=bool(d.get('unavailable'))),'text') for d in datasets],on_select=self.change_graph)
+                        options=[graph_option(d) for d in datasets],on_select=self.change_graph)
                     files=await self.ui.call(self.service.files,self.token,self.project_id,self.run_id,self.stage['id'])
                     active=await self.ui.call(self.ui.store.has_active_run,self.token,self.project_id)
                     if not self.valid():return
@@ -158,7 +164,7 @@ class StageResults:
                     self.graph_files=FileTable(self.ui,self.project_id,[],
                         self.writable and not active,remove=remove,preview=preview,run_id=self.run_id,stage_id=self.stage['id'])
                     self.graph_files.after_remove=getattr(self.ui,'draw_project',None)
-                    self.root.controls=[ft.Row([self.dataset]),ft.Text('Cada opção corresponde a um arquivo de entrada. As relações e os compostos de análises diferentes são apresentados separadamente.',size=12,color='#64748B'),
+                    self.root.controls=[ft.Row([self.dataset]),ft.Text('Cada opção corresponde a um arquivo de entrada e mostra apenas o que distingue as análises; passe o mouse para ver a procedência completa. As relações e os compostos de análises diferentes são apresentados separadamente.',size=12,color='#64748B'),
                         self.loading,self.graph,ft.ExpansionTile(title=ft.Text('Arquivos desta análise'),controls=[ft.Container(self.graph_files.build(),padding=20)])]
                     if any(d.get('unavailable') for d in datasets):self.root.controls.insert(1,ft.Text('Arquivos acima de 32 MB permanecem disponíveis para download, mas não são carregados no dashboard.',size=12,color='#B45309'))
                     self.ui.page.update()

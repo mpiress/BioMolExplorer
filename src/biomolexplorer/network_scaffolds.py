@@ -64,6 +64,10 @@ def common(rows, timeout, limit, cancelled):
     if matches!=len(molecules):return dict(result,notice='Consulta sem cobertura completa; resultado não apresentado como MCS do conjunto.')
     from caad.graph_results import fragment_molecule
     fragment=fragment_molecule(found.smartsString,rows[0][1])
+    # The drawing comes from the reference structure. Without it there is no
+    # fragment to present, and the query alone is not offered as a result.
+    if fragment is None:
+        return dict(result,notice='A subestrutura comum não pôde ser extraída da molécula de referência deste conjunto.')
     return dict(result,status='partial' if found.canceled else 'complete',smarts=found.smartsString,
         atoms=found.numAtoms,bonds=found.numBonds,smiles=Chem.MolToSmiles(fragment),image=base64.b64encode(depiction(fragment)).decode('ascii'),
         coverage=matches/len(molecules),reference_id=rows[0][0],notice='Tempo limite: melhor fragmento encontrado; maximalidade não confirmada.' if found.canceled else 'Busca concluída; cobertura de 100% do conjunto explícito.')

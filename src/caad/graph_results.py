@@ -114,6 +114,11 @@ def common_fragment(smiles,timeout=0,ring_matches_ring_only=True,complete_rings_
     # SMARTS remains the matching query; SMILES describes the actual fragment
     # rendered from the reference molecule, preserving atom and bond identities.
     depiction=fragment_molecule(smarts,Chem.MolToSmiles(molecules[0]))
+    if depiction is None:
+        # The query is the science and it is recorded as it is; a reference
+        # that yields no drawing only leaves the result without an image.
+        return dict(result,status='partial' if partial else 'complete',smarts=smarts,
+                    atoms=query.GetNumAtoms(),bonds=query.GetNumBonds())
     image=io.BytesIO();Draw.MolToImage(depiction,size=(360,250),kekulize=False).save(image,format='PNG')
     return dict(result,status='partial' if partial else 'complete',smarts=smarts,smiles=Chem.MolToSmiles(depiction),atoms=query.GetNumAtoms(),
                 bonds=query.GetNumBonds(),image=base64.b64encode(image.getvalue()).decode('ascii'))

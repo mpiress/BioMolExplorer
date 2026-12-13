@@ -30,7 +30,12 @@ class ResultOrigins:
                 prior=previous.get(path,{})
                 origin=prior.get('run_id') or batches.get(path,{}).get('reused_from_run') or stage.get('reused_from_run') or run_id
                 key=(origin,stage['id'],path)
-                self.catalog[key]=(None,stage)
+                # A run loaded lazily by find() re-registers artifacts that
+                # this same pass may already have materialized and memoized.
+                # Replacing the record with None strands those routes: the
+                # description then reads an unmaterialized entry.
+                if self.catalog.get(key,(None,))[0] is None:
+                    self.catalog[key]=(None,stage)
                 keys=self.by_path.setdefault(path,[])
                 if key not in keys:keys.append(key)
 
@@ -166,11 +171,13 @@ class ResultOrigins:
         source = ' + '.join(roots)
         origin = source + (' — ' + ' + '.join(branches) if branches else '')
         scope=''
-        if self.catalog[key][0]['operation']=='graphs':
+        # Describing reads the record, so it materializes it instead of
+        # assuming an earlier route left it in the catalog.
+        record,_=self.materialize(key)
+        if record['operation']=='graphs':
             from .graph_exports import subset_label
             scope=subset_label(path)
         from .artifact_naming import human_name
-        record=self.catalog[key][0]
         display=human_name(record)
         return dict(source_label=source, origin=origin, display_name=display, public_name=display,naming=record.get('naming',{}),
                     source_trace='\n'.join(dict.fromkeys(traces)), source_routes=routes)

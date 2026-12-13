@@ -231,7 +231,9 @@ when opening the project. If no similarity connection remains, connect a
 same update on import.
 
 Expand the stage in **Runs** and select **Análise de grafos · entrada e
-origem**. The graph appears inline. Switch between the full graph, including
+origem**. Each option shows only what tells it apart from the other analyses
+of the same stage: repeated lineage is left out of the label and stays whole
+in the option's tooltip. The graph appears inline. Switch between the full graph, including
 isolates, and the MCC (largest connected component). Blue outlines highlight
 MCC nodes in the full graph. Interactive node sizes reflect selected centrality
 within visual bounds; exported MCC presentations retain uniform small markers. Viridis colors indicate degree

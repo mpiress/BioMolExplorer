@@ -134,5 +134,19 @@ class FragmentValenceTests(unittest.TestCase):
             self.assertIsNotNone(molecule,result['smiles'])
             self.assertEqual(sum(atom.GetNumRadicalElectrons() for atom in molecule.GetAtoms()),0)
 
+    def test_a_reference_that_yields_no_drawing_is_reported_without_crashing(self):
+        """The drawing may fail where the query does not: never pass None on."""
+        import threading
+        from unittest.mock import patch
+        from biomolexplorer.network_scaffolds import common
+        pair=['CC(=O)Oc1ccccc1C(=O)O','CC(=O)Nc1ccccc1']
+        with patch('caad.graph_results.fragment_molecule',return_value=None):
+            saved=common_fragment(pair)
+            interactive=common((('A',pair[0]),('B',pair[1])),5,10,threading.Event())
+        self.assertEqual(saved['status'],'complete')
+        self.assertTrue(saved['smarts']);self.assertFalse(saved['image']);self.assertFalse(saved['smiles'])
+        self.assertEqual(interactive['status'],'unavailable')
+        self.assertFalse(interactive['image']);self.assertIn('referência',interactive['notice'])
+
 
 if __name__=='__main__':unittest.main()

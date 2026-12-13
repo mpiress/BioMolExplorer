@@ -3296,5 +3296,7 @@
   "Limiar": "Threshold",
   "Isolados": "Isolated",
   "Pontes": "Bridges",
-  "Diversidade": "Diversity"
+  "Diversidade": "Diversity",
+  "Cada opção corresponde a um arquivo de entrada e mostra apenas o que distingue as análises; passe o mouse para ver a procedência completa. As relações e os compostos de análises diferentes são apresentados separadamente.": "Each option corresponds to an input file and shows only what tells the analyses apart; hover to see the whole lineage. Relationships and compounds from different analyses are displayed separately.",
+  "A subestrutura comum não pôde ser extraída da molécula de referência deste conjunto.": "The common substructure could not be extracted from this set’s reference molecule."
 }
