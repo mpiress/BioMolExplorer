@@ -127,12 +127,22 @@ class StageResults:
                 datasets=await self.ui.call(self.service.admet_datasets,self.token,self.project_id,self.run_id,self.stage['id'])
                 if not self.valid():return
                 if datasets:
+                    # The visualization is the list of included files, not the
+                    # selected option: choosing one only arms the two buttons.
+                    self.included=[datasets[0]['path']]
                     self.dataset=ft.Dropdown(label='Arquivo de resultados ADMET',value=datasets[0]['path'],expand=True,enable_filter=True,enable_search=True,
-                        options=[verbatim(ft.DropdownOption(key=d['path'],text=d.get('label',d['name'])),'text') for d in datasets],on_select=self.change_admet)
+                        options=[verbatim(ft.DropdownOption(key=d['path'],text=d.get('label',d['name'])),'text') for d in datasets],on_select=self.select_dataset)
                     self.subset=ft.Dropdown(label='Compostos exibidos',value='all',expand=True,
                         options=[ft.DropdownOption(key=k,text=v) for k,v in FILTERS.items()],on_select=self.change_admet)
+                    self.include_button=ft.Button('Incluir na visualização',icon=ft.Icons.ADD,on_click=self.include_dataset)
+                    self.only_button=ft.TextButton('Ver somente esta',icon=ft.Icons.FILTER_CENTER_FOCUS,on_click=self.only_dataset)
+                    self.composition_note=ft.Text('',size=12,color='#64748B')
                     self.root.controls=[ft.ResponsiveRow([ft.Container(ft.Row([self.dataset]),col={'xs':12,'md':6}),
-                        ft.Container(ft.Row([self.subset]),col={'xs':12,'md':6})],spacing=24,run_spacing=20),self.loading,self.graph]
+                        ft.Container(ft.Row([self.subset]),col={'xs':12,'md':6})],spacing=24,run_spacing=20),
+                        ft.Row([self.include_button,self.only_button],wrap=True,spacing=12),self.composition_note,
+                        ft.Text('Um mesmo gráfico EGG pode reunir vários arquivos. Os incluídos aparecem em Origem dos dados, cada um com sua cor de contorno, e podem ser removidos de lá.',size=12,color='#64748B'),
+                        self.loading,self.graph]
+                    self.describe_composition()
                     self.ui.page.update();await self.change_admet(None);self.loaded=True;return
             if operation=='graphs':
                 datasets=await self.ui.call(self.service.graph_datasets,self.token,self.project_id,self.run_id,self.stage['id'])
@@ -206,6 +216,44 @@ class StageResults:
         table.after_remove=getattr(self.ui,'draw_project',None)
         return table
 
+    def describe_composition(self):
+        """What the selected option is to the visualization on screen."""
+        from biomolexplorer.admet_composition import LIMIT
+        selected=self.dataset.value;included=selected in self.included
+        self.include_button.disabled=included or len(self.included)>=LIMIT or not selected
+        self.only_button.disabled=self.included==[selected] or not selected
+        if included:
+            self.composition_note.value='Esta análise já está na visualização. Remova-a em Origem dos dados para retirá-la do gráfico.'
+        elif len(self.included)>=LIMIT:
+            self.composition_note.value=f'A visualização já reúne o máximo de {LIMIT} análises. Remova uma em Origem dos dados para incluir outra.'
+        else:
+            self.composition_note.value='Esta análise ainda não está na visualização. Inclua para somá-la ao gráfico atual, ou veja somente esta para substituir o conteúdo.'
+
+    async def select_dataset(self,e):
+        async def action():
+            if not self.valid():return
+            self.describe_composition();self.ui.page.update()
+        await self.ui.guard(action)
+
+    async def include_dataset(self,e):
+        if not self.valid():return
+        from biomolexplorer.admet_composition import LIMIT
+        path=self.dataset.value
+        if not path or path in self.included or len(self.included)>=LIMIT:return
+        self.included.append(path)
+        await self.change_admet(e)
+
+    async def only_dataset(self,e):
+        if not self.valid() or not self.dataset.value:return
+        self.included=[self.dataset.value]
+        await self.change_admet(e)
+
+    async def remove_from_composition(self,path):
+        """Take one file out of the composed EGG, never the last one."""
+        if not self.valid() or path not in self.included or len(self.included)<2:return
+        self.included=[item for item in self.included if item!=path]
+        await self.change_admet(path)
+
     async def change_admet(self,e):
         async def action():
             if not self.valid():return
@@ -214,20 +262,21 @@ class StageResults:
                 if hasattr(self.child,'close'):self.child.close()
                 else:self.child.active=False;self.child.selection_version+=1
             self.loading.visible=True;self.graph.controls=[];self.ui.page.update()
-            filename,subset=self.dataset.value,self.subset.value
+            files,subset=list(self.included),self.subset.value
+            filename=files[0]
             try:
-                model=await self.ui.call(self.service.admet_model,self.token,self.project_id,self.run_id,self.stage['id'],filename,subset)
+                model=await self.ui.call(self.service.admet_composition,self.token,self.project_id,self.run_id,self.stage['id'],files,subset)
             finally:
                 if self.valid() and sequence==self.sequence:self.loading.visible=False;self.ui.page.update()
             if not self.valid() or sequence!=self.sequence:return
             async def download(kind):
                 async def save():
                     if not self.valid() or sequence!=self.sequence:return
-                    data=await self.ui.call(self.service.admet_png if kind=='png' else self.service.admet_csv,
-                        self.token,self.project_id,self.run_id,self.stage['id'],filename,subset)
+                    data=await self.ui.call(self.service.admet_composition_png if kind=='png' else self.service.admet_composition_csv,
+                        self.token,self.project_id,self.run_id,self.stage['id'],files,subset)
                     category=None if subset=='all' else subset
                     if kind=='png':category='Figure-'+(category or (model.get('dataset_origin',{}).get('naming',{}).get('result_type') or 'ADMET'))
-                    name=await self.ui.call(self.service.export_name,self.token,self.project_id,self.run_id,self.stage['id'],filename,
+                    name=await self.ui.call(self.service.composition_export_name,self.token,self.project_id,self.run_id,self.stage['id'],files,
                         result_type=category,extension=kind,qualifier=subset)
                     if self.valid() and sequence==self.sequence:await save_file(self.ui,file_name=name,src_bytes=data)
                 await self.ui.guard(save)
@@ -237,12 +286,16 @@ class StageResults:
                 from .admet_alerts import ADMETAlertTable
                 await self.ui.guard(ADMETAlertTable(self,filename).open)
             buttons=[ft.Button('Baixar gráfico EGG',icon=ft.Icons.DOWNLOAD,on_click=png),
-                     ft.Button('Baixar arquivo selecionado',icon=ft.Icons.DOWNLOAD,on_click=csv)]
+                     ft.Button('Baixar compostos da visualização' if len(files)>1 else 'Baixar arquivo selecionado',
+                               icon=ft.Icons.DOWNLOAD,on_click=csv)]
             async def table(e):
                 from .result_table import show_result_table
                 if self.valid() and sequence==self.sequence:
                     await self.ui.guard(lambda:show_result_table(self.ui,self.project_id,self.run_id,self.stage['id'],filename))
-            buttons.append(ft.Button('Ver tabela',icon=ft.Icons.TABLE_CHART_OUTLINED,on_click=table))
+            # A table is one file's rows: the composition names which one.
+            included=(model.get('composition') or {}).get('members') or []
+            buttons.append(verbatim(ft.Button('Ver tabela',icon=ft.Icons.TABLE_CHART_OUTLINED,on_click=table,
+                tooltip=next((m['label'] for m in included if m['path']==filename),None) if len(files)>1 else None),'tooltip'))
             if model.get('admet_report'):
                 async def report(e):
                     import json
@@ -250,7 +303,9 @@ class StageResults:
                     name=await self.ui.call(self.service.export_name,self.token,self.project_id,self.run_id,self.stage['id'],filename,result_type='Methods',extension='json')
                     await self.ui.guard(lambda:save_file(self.ui,file_name=name,src_bytes=data))
                 buttons.append(ft.Button('Baixar critérios e métodos ADMET',icon=ft.Icons.DOWNLOAD,on_click=report))
-            self.child=ResultsViewer(self.ui,self.project_id,model,popup=True,actions=buttons)
+            self.child=ResultsViewer(self.ui,self.project_id,model,popup=True,actions=buttons,
+                on_remove_member=self.remove_from_composition)
+            self.describe_composition()
             self.graph.controls=[self.child.build()];self.ui.page.update()
         if e is None:await action()
         else:await self.ui.guard(action)

@@ -664,6 +664,98 @@ class ResultFiles:
                     dataset_origin=next(c for c in choices if c['path']==filename),
                     admet_report=self.admet_report(token,pid,rid,sid,filename,run=run,choices=choices))
 
+    @staticmethod
+    def _composition_paths(filenames):
+        """The files of one visualization: distinct, bounded and authorized below."""
+        from .admet_composition import LIMIT
+        paths = list(filenames) if isinstance(filenames, (list, tuple)) else [filenames]
+        if not paths or any(type(path) is not str for path in paths) or len(set(paths)) != len(paths):
+            raise ValueError('Seleção de arquivos ADMET inválida.')
+        if len(paths) > LIMIT:
+            raise ValueError(f'Inclua no máximo {LIMIT} arquivos na mesma visualização.')
+        return paths
+
+    def admet_composition(self, token, pid, rid, sid, filenames, subset='all'):
+        """One EGG model from the files the reader included in the visualization.
+
+        Each file is read through ``admet_model``, so the authorization, the
+        subset filter and the missing-classification repair are the same ones a
+        single file receives.  A single included file keeps its own model
+        untouched: only the list of what is on screen is added to it.
+        """
+        paths = self._composition_paths(filenames)
+        models = [self.admet_model(token, pid, rid, sid, path, subset) for path in paths]
+        from .admet_composition import compose
+        composed = compose([dict(path=path, label=model['dataset_origin']['label'], nodes=model['nodes'])
+                            for path, model in zip(paths, models)])
+        for member, model in zip(composed['members'], models):
+            member.update({key: model['dataset_origin'][key] for key in ('source_label', 'origin', 'display_name', 'source_trace')
+                           if key in model['dataset_origin']})
+        membership = {key: value for key, value in composed.items() if key != 'nodes'}
+        if len(models) == 1:
+            return dict(models[0], composition=membership)
+        return dict(models[0], nodes=composed['nodes'], composition=membership,
+                    title=f'Composição de {len(models)} análises ADMET · '+FILTERS[subset],
+                    # The hypothesis of one file does not describe the others.
+                    admet_report=None)
+
+    def composition_export_name(self, token, pid, rid, sid, filenames, *, result_type=None, extension=None, qualifier=None):
+        """One export name for a visualization assembled from several files.
+
+        A single file keeps the name its own artifact already publishes; a
+        composition is named after every included file at once, so the download
+        cannot be mistaken for the result of one of them.
+        """
+        paths = self._composition_paths(filenames)
+        if len(paths) == 1:
+            return self.export_name(token, pid, rid, sid, paths[0], result_type=result_type, extension=extension, qualifier=qualifier)
+        stage = self.stage(token, pid, rid, sid)
+        if any(path not in stage.get('artifacts', []) for path in paths):
+            raise AccessDenied('Arquivo não autorizado para esta etapa.')
+        origins = self.origins(token, pid, rid)
+        namings = [origins.describe(path, sid, rid).get('naming') or {} for path in paths]
+        targets = sorted({target for naming in namings
+                          for target in (naming.get('targets') or ([naming['target']] if naming.get('target') else []))})
+        sources = sorted({naming['source'] for naming in namings if naming.get('source')})
+        from .artifact_naming import aggregate_download_name
+        return aggregate_download_name('admet', result_type or 'ADMET', extension or 'csv', targets=targets,
+            source=sources[0] if len(sources) == 1 else 'MIX', identifiers=sorted(paths), qualifier=qualifier)
+
+    def admet_composition_csv(self, token, pid, rid, sid, filenames, subset):
+        paths = self._composition_paths(filenames)
+        if len(paths) == 1:
+            return self.admet_csv(token, pid, rid, sid, paths[0], subset)
+        from .admet_composition import SET_KEY
+        model = self.admet_composition(token, pid, rid, sid, paths, subset)
+        fields = list(dict.fromkeys(['molecule_chembl_id', 'canonical_smiles', 'TPSA', 'WLOGP', 'BBB', 'HIA', SET_KEY]+
+            [key for node in model['nodes'] for key in node['properties']]))
+        stream = io.StringIO(newline=''); writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader(); writer.writerows(node['properties'] for node in model['nodes'])
+        return stream.getvalue().encode('utf-8')
+
+    def admet_composition_png(self, token, pid, rid, sid, filenames, subset):
+        paths = self._composition_paths(filenames)
+        if len(paths) == 1:
+            return self.admet_png(token, pid, rid, sid, paths[0], subset)
+        if subset not in FILTERS:
+            raise ValueError('Filtro ADMET inválido.')
+        run = self._run(token, pid, rid)
+        authorized = {choice['path'] for choice in self.admet_datasets(token, pid, rid, sid, run=run)}
+        if any(path not in authorized for path in paths):
+            raise AccessDenied('Tabela ADMET não autorizada.')
+        stage = self.stage(token, pid, rid, sid, run=run)
+        sources = []
+        for filename in paths:
+            path = self.store.scoped_path(pid, filename)
+            model_path = path.with_name(path.stem+'_egg'+SUFFIX)
+            sources.append(path)
+            if str(model_path) in stage.get('artifacts', []) and model_path.is_file():
+                sources.append(model_path)
+        from .egg_plot import egg_png
+        return self._view(token, pid, rid, 'admet_egg_composition_png', 1, sources,
+            dict(stage=sid, paths=list(paths), subset=subset),
+            lambda: egg_png(self.admet_composition(token, pid, rid, sid, paths, subset)))
+
     def admet_csv(self, token, pid, rid, sid, filename, subset):
         model = self.admet_model(token, pid, rid, sid, filename, subset)
         if subset == 'all':

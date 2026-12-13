@@ -284,6 +284,18 @@ properties. Two buttons on the right download the selected EGG chart or matching
 CSV. Filtered CSV downloads preserve compound properties. JSON files remain
 internal visualization data and are hidden from the ADMET file list.
 
+One EGG plot can gather up to eight files. Choose an analysis in the selector and
+use **Add to the view** to join it to the current plot, or **Show only this one**
+to replace what is there. **Data source** lists the included files, each with its
+outline colour, its lineage and a button to remove it; the last file cannot be
+taken out. The fill of a point still states the BBB classification and the outline
+states which file it came from. A compound described identically in several files
+is a single point, outlined in dark and naming every set it belongs to; where the
+files disagree on descriptors or classification the records are kept apart and
+named after their set, with no choice made between them. In a composition the
+chart and compound downloads cover every included file and are named so that they
+cannot be mistaken for one of them.
+
 **Generate fingerprints** offers one algorithm per block:
 Morgan, MACCS or pharmacophore. Radius and bit-count fields appear only for Morgan.
 **Calculate similarity** (Compute similarity) automatically identifies and locks
@@ -544,7 +556,7 @@ In **Results by stage**, **Remove all results** requires confirmation and remove
 
 In **Evaluate ADMET**, start with profile and output mode, then adjust BBB/HIA and criteria. The form uses columns when space permits and collapsible sections for alerts/ranges. **Annotate all compounds** preserves diversity; **Filter by hypothesis** combines all chosen criteria. ADMET-AI requires [installation on the worker](installation.md#optional-admet-ai-predictor).
 
-In results, select the ADMET table, filter classes and hover to identify points. Click to inspect the 2D structure; use compound lookup for coincident points. Zoom, recenter and fit-to-screen help navigate. Downloads export PNG and the selected file. Colors/shapes indicate local BBB rather than P-gp substrate status. See [ADMET methods and profiles](admet_research.md) for audit files and scientific limits.
+In results, select the ADMET table, filter classes and hover to identify points. Click to inspect the 2D structure; use compound lookup for coincident points. Zoom, recenter and fit-to-screen help navigate. Downloads export PNG and the selected file. To compare sets, include several files in the same EGG: the outline of each point states which file it came from, and **Data source** lets any of them be removed. Colors/shapes indicate local BBB rather than P-gp substrate status. See [ADMET methods and profiles](admet_research.md) for audit files and scientific limits.
 
 ### Structural network exploration
 

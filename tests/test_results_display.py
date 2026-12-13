@@ -75,6 +75,64 @@ class ResultsDisplayTests(unittest.TestCase):
         self.assertTrue(self.service.admet_png(*args).startswith(b'\x89PNG'))
 
     @unittest.skipIf(StageResults is None,'Install ui extra')
+    def second_admet_file(self,rows=None):
+        """One more authorized ADMET result in the same block."""
+        path=self.admet_csv.parent/'admet_pubchem.csv'
+        path.write_text('molecule_chembl_id,canonical_smiles,TPSA,WLOGP,BBB,HIA\n'+(rows if rows is not None else
+            'A,CCO,20,1,BBB+,HIA+\nB,CCC,99,2,BBB+,HIA+\nD,CCCC,60,3,BBB+,HIA+\n'))
+        run=self.store.get_run(self.token,self.rid);stage=run['stages'][1]
+        stage['artifacts'].append(str(path));stage['artifact_manifest']=artifact_manifest(stage['artifacts'])
+        with self.store.connect() as db:
+            db.execute('UPDATE runs SET stages=? WHERE id=?',(json.dumps(run['stages']),self.rid))
+        return str(path)
+
+    def test_one_egg_gathers_several_files_each_keeping_its_own_identity(self):
+        """Included files are named, coloured and never silently merged."""
+        from biomolexplorer.admet_composition import SET_KEY,SHARED
+        other=self.second_admet_file()
+        args=(self.token,self.pid,self.rid,self.admet['id'])
+        single=self.service.admet_composition(*args,[str(self.admet_csv)],'all')
+        self.assertEqual(single['nodes'],self.service.admet_model(*args,str(self.admet_csv),'all')['nodes'])
+        self.assertEqual(len(single['composition']['members']),1)
+        model=self.service.admet_composition(*args,[str(self.admet_csv),other],'all')
+        labels=[member['label'] for member in model['composition']['members']]
+        self.assertEqual(len(set(labels)),2)
+        self.assertEqual(len({member['color'] for member in model['composition']['members']}),2)
+        self.assertEqual([member['compounds'] for member in model['composition']['members']],[3,3])
+        points={node['id']:node for node in model['nodes']}
+        # A, identical in both files, is one point of both sets; B, placed
+        # differently by each file, stays as two named points.
+        self.assertEqual(model['composition']['shared'],1)
+        self.assertEqual(model['composition']['split'],['B'])
+        self.assertEqual(points['A']['set_color'],SHARED)
+        self.assertEqual(points['A']['properties'][SET_KEY],' | '.join(labels))
+        self.assertEqual(set(points),{'A','C','D'}|{'B · '+label for label in labels})
+        self.assertEqual(points['B · '+labels[0]]['x'],10);self.assertEqual(points['B · '+labels[1]]['x'],99)
+        self.assertEqual(points['C']['set_color'],model['composition']['members'][0]['color'])
+        self.assertIn('Composição de 2',model['title'])
+        self.assertIsNone(model['admet_report'])
+        rows=list(csv.DictReader(io.StringIO(self.service.admet_composition_csv(*args,[str(self.admet_csv),other],'all').decode())))
+        self.assertEqual(len(rows),5)
+        self.assertEqual({row[SET_KEY] for row in rows},{labels[0],labels[1],' | '.join(labels)})
+        self.assertTrue(self.service.admet_composition_png(*args,[str(self.admet_csv),other],'all').startswith(b'\x89PNG'))
+        name=self.service.composition_export_name(*args,[str(self.admet_csv),other],result_type='Figure-ADMET',extension='png')
+        self.assertTrue(name.endswith('.png'));self.assertIn('Figure-ADMET',name)
+        self.assertNotEqual(name,self.service.export_name(*args,str(self.admet_csv),result_type='Figure-ADMET',extension='png'))
+
+    def test_the_subset_filter_and_the_authorization_hold_for_every_included_file(self):
+        other=self.second_admet_file()
+        args=(self.token,self.pid,self.rid,self.admet['id'])
+        model=self.service.admet_composition(*args,[str(self.admet_csv),other],'BBB+')
+        self.assertEqual({node['properties']['BBB'] for node in model['nodes']},{'BBB+'})
+        self.assertEqual([member['compounds'] for member in model['composition']['members']],[1,3])
+        with self.assertRaises(AccessDenied):
+            self.service.admet_composition(*args,[str(self.admet_csv),str(self.compounds)],'all')
+        with self.assertRaises(AccessDenied):
+            self.service.admet_composition_png(*args,[str(self.admet_csv),str(self.compounds)],'all')
+        for invalid in ([],[str(self.admet_csv),str(self.admet_csv)],[str(self.admet_csv)]*9,[1]):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                self.service.admet_composition(*args,invalid,'all')
+
     def test_exclusion_report_is_listed_and_downloadable_for_admet(self):
         from biomolexplorer.ui.app import WorkspaceUI
         path=self.admet_csv.parent/'molecule_exclusions.json'
@@ -273,6 +331,49 @@ class ResultsDisplayTests(unittest.TestCase):
         self.assertEqual(len(list(csv.DictReader(io.StringIO(ui.saved[-1]['src_bytes'].decode())))),1)
 
     @unittest.skipIf(StageResults is None,'Install ui extra')
+    def test_files_are_included_in_one_egg_and_removed_from_the_data_source_panel(self):
+        """The visualization is the list of included files, shown and reducible."""
+        def descend(control):
+            yield control
+            for name in ('controls','actions'):
+                for child in getattr(control,name,None) or []:
+                    yield from descend(child)
+            for name in ('content','title'):
+                child=getattr(control,name,None)
+                if isinstance(child,ft.Control):yield from descend(child)
+        other=self.second_admet_file()
+        ui=self.ui();stage=self.store.get_run(self.token,self.rid)['stages'][1]
+        results=StageResults(ui,self.pid,self.rid,stage,True);asyncio.run(results.load())
+        self.assertEqual(results.included,[str(self.admet_csv)])
+        self.assertTrue(results.only_button.disabled)
+        self.assertTrue(results.include_button.disabled)
+        results.dataset.value=other;asyncio.run(results.select_dataset(None))
+        self.assertFalse(results.include_button.disabled);self.assertFalse(results.only_button.disabled)
+        asyncio.run(results.include_dataset(SimpleNamespace()))
+        self.assertEqual(results.included,[str(self.admet_csv),other])
+        self.assertTrue(results.include_button.disabled)
+        viewer=results.child
+        self.assertEqual(len(viewer.data['composition']['members']),2)
+        self.assertIn('2 análises incluídas',viewer.summary.value)
+        # Every included file is listed with its lineage and its own removal.
+        panel=[control for control in descend(ft.Column(viewer.build().controls))
+               if isinstance(control,ft.IconButton) and control.icon==ft.Icons.DELETE_OUTLINE]
+        self.assertEqual(len(panel),2)
+        self.assertFalse(any(button.disabled for button in panel))
+        asyncio.run(panel[1].on_click(SimpleNamespace()))
+        self.assertEqual(results.included,[str(self.admet_csv)])
+        self.assertEqual(len(results.child.data['composition']['members']),1)
+        alone=[control for control in descend(ft.Column(results.child.build().controls))
+               if isinstance(control,ft.IconButton) and control.icon==ft.Icons.DELETE_OUTLINE]
+        # The last file of a visualization cannot be taken out of it.
+        self.assertEqual([button.disabled for button in alone],[True])
+        results.dataset.value=other;asyncio.run(results.only_dataset(SimpleNamespace()))
+        self.assertEqual(results.included,[other])
+        self.assertEqual({node['id'] for node in results.child.data['nodes']},{'A','B','D'})
+        asyncio.run(results.include_dataset(SimpleNamespace()))
+        self.assertEqual(results.included,[other])
+
+    @unittest.skipIf(StageResults is None,'Install ui extra')
     def test_admet_3d_uses_shared_viewer_and_keeps_2d(self):
         from biomolexplorer.ui.app import WorkspaceUI
         from biomolexplorer.pdb_view import StructureViewers
@@ -416,6 +517,50 @@ class ResultsDisplayTests(unittest.TestCase):
 
 
 @unittest.skipIf(GuidedForm is None,'Install ui extra')
+class AdmetCompositionTests(unittest.TestCase):
+    """How several ADMET files become the points of one EGG plot."""
+
+    def part(self,label,nodes,path=None):
+        return dict(path=path or ('/'+label+'.csv'),label=label,
+            nodes=[dict(id=identifier,x=x,y=y,properties=dict(properties,BBB='BBB+',HIA='HIA+'))
+                   for identifier,x,y,properties in nodes])
+
+    def test_the_order_of_inclusion_is_the_order_of_the_colours(self):
+        from biomolexplorer.admet_composition import PALETTE,compose
+        result=compose([self.part('Primeira',[('A',1,1,{})]),self.part('Segunda',[('B',2,2,{})])])
+        self.assertEqual([member['label'] for member in result['members']],['Primeira','Segunda'])
+        self.assertEqual([member['color'] for member in result['members']],list(PALETTE[:2]))
+        self.assertEqual([node['id'] for node in result['nodes']],['A','B'])
+        self.assertEqual(compose([]),{'nodes':[],'members':[],'shared':0,'split':[]})
+
+    def test_a_shared_compound_keeps_one_point_and_names_both_sets(self):
+        from biomolexplorer.admet_composition import SET_KEY,SHARED,compose
+        # The second file adds a column; the point of the plot is the same one.
+        result=compose([self.part('Um',[('A',1,1,{})]),self.part('Dois',[('A',1,1,{'ML_logS':-3})])])
+        self.assertEqual(len(result['nodes']),1)
+        self.assertEqual(result['shared'],1);self.assertEqual(result['split'],[])
+        self.assertEqual(result['nodes'][0]['sets'],['Um','Dois'])
+        self.assertEqual(result['nodes'][0]['set_color'],SHARED)
+        self.assertEqual(result['nodes'][0]['properties'][SET_KEY],'Um | Dois')
+        self.assertNotIn('ML_logS',result['nodes'][0]['properties'])
+
+    def test_disagreeing_records_stay_apart_even_when_the_sets_share_a_name(self):
+        from biomolexplorer.admet_composition import compose
+        result=compose([self.part('Mesmo',[('A',1,1,{})],'/um.csv'),
+                        self.part('Mesmo',[('A',9,9,{})],'/dois.csv')])
+        self.assertEqual(result['split'],['A'])
+        self.assertEqual([node['id'] for node in result['nodes']],['A · Mesmo','A · Mesmo (2)'])
+        self.assertEqual([node['x'] for node in result['nodes']],[1,9])
+
+    def test_a_classification_that_changes_is_not_merged_away(self):
+        from biomolexplorer.admet_composition import compose
+        first=self.part('Um',[('A',1,1,{})])
+        second=self.part('Dois',[('A',1,1,{})]);second['nodes'][0]['properties']['BBB']='BBB-'
+        result=compose([first,second])
+        self.assertEqual(result['split'],['A'])
+        self.assertEqual({node['properties']['BBB'] for node in result['nodes']},{'BBB+','BBB-'})
+
+
 class FingerprintFormTests(unittest.TestCase):
     def ui(self,stages):
         return SimpleNamespace(current={'pipeline':stages},service=SimpleNamespace(dock6_path=None),page=SimpleNamespace(update=lambda:None))
