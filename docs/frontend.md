@@ -256,7 +256,9 @@ conecte **Calcular similaridade** antes de executar. Exportações antigas receb
 o mesmo ajuste ao serem importadas.
 
 Expanda a etapa em **Execuções** e escolha **Análise de grafos · entrada e origem**.
-O grafo aparece na própria tela. Selecione **Grafo completo**, incluindo compostos
+Cada opção mostra apenas o que a distingue das outras análises da mesma etapa:
+a procedência repetida é omitida do rótulo e permanece inteira no tooltip da
+opção. O grafo aparece na própria tela. Selecione **Grafo completo**, incluindo compostos
 isolados, ou **Máximo componente conectado (MCC)**. O contorno azul evidencia os
 nós do MCC no grafo completo. O tamanho dos vértices pode refletir a centralidade
 selecionada, com limites visuais; a apresentação MCC exportada conserva seus

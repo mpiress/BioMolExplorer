@@ -98,6 +98,13 @@ class AnalysisOriginsIntegrationTests(unittest.TestCase):
         datasets=results.graph_datasets(self.token,self.project_id,second['id'],graph['id'])
         self.assertEqual(len(datasets),6)
         self.assertEqual(len({d['label'] for d in datasets}),6)
+        for item in datasets:
+            # The option states only what tells the analyses apart. The whole
+            # lineage remains available, as the option's tooltip.
+            self.assertLess(len(item['label']),len(item['detail'])/2)
+            parts=item['label'].split(' · ')
+            self.assertEqual(len(parts),len(set(parts)))
+            for part in parts:self.assertIn(part,item['detail'])
         branch_counts={}
         for item in datasets:
             model=results.graph_model(self.token,self.project_id,second['id'],graph['id'],item['path'])
@@ -170,6 +177,64 @@ class OriginRulesTests(unittest.TestCase):
         description=resolver.describe('/old/morgan_compounds.csv',fp['id'],'new')
         self.assertEqual(description['source_label'],'ACHE · CHEMBL220')
         self.assertNotIn('CHEMBL1914',description['origin'])
+
+    def test_describing_a_list_survives_loading_the_run_that_owns_its_files(self):
+        """Listing the molecular sources of a reused run crashed the dashboard.
+
+        Describing the second file loads the original run, which registers the
+        first file again. That registration used to drop the record already
+        materialized for it, and the description of the first file then read an
+        empty catalog entry ('NoneType' object is not subscriptable).
+        """
+        from biomolexplorer.catalog import new_stage
+        root=new_stage('retrieve_compounds');root['name']='ACHE';root['parameters']['search_term']='CHEMBL220'
+        root.update(status='succeeded',artifacts=['/old/compounds.csv'])
+        fp=new_stage('fingerprints')
+        fp.update(status='succeeded',artifacts=['/old/morgan_a.csv','/old/morgan_b.csv'],
+            artifact_records=[dict(path='/old/morgan_a.csv',run_id='old'),
+                dict(path='/old/morgan_b.csv',run_id='old',inputs={'base_input_path':[
+                    dict(path='/old/compounds.csv',name='compounds.csv',stage_id=root['id'],run_id='old')]})])
+        old=dict(id='old',stages=[copy.deepcopy(root),copy.deepcopy(fp)])
+        resolver=ResultOrigins([root,fp],'new',load_run=lambda run:old if run=='old' else None)
+        described=resolver.describe_many(['/old/morgan_a.csv','/old/morgan_b.csv'],fp['id'],'new')
+        self.assertEqual([item['origin'] for item in described][1],'ACHE · CHEMBL220')
+        self.assertTrue(all(item['display_name'] for item in described))
+
+
+class ChoiceLabelTests(unittest.TestCase):
+    def test_an_option_drops_the_words_its_other_segments_already_carry(self):
+        from biomolexplorer.choice_labels import compact
+        chain=('AChE · CHEMBL220 — ChEMBL ADMET · AChE_CHEMBL220_MOLS_MIX_BBB+.csv → Morgan fingerprints → Tanimoto similarity'
+               ' — AChE · CHEMBL220 — ChEMBL ADMET · AChE_CHEMBL220_MOLS_MIX_BBB+.csv → Morgan fingerprints'
+               ' · Tanimoto_morgan_AChE_CHEMBL220_MOLS_MIX_BBB+.csv · similaridade pronta')
+        other=chain.replace('MOLS','SIMS')
+        labels=compact([chain,other])
+        self.assertEqual(labels,['Tanimoto_morgan_AChE_CHEMBL220_MOLS_MIX_BBB+',
+                                 'Tanimoto_morgan_AChE_CHEMBL220_SIMS_MIX_BBB+'])
+
+    def test_a_step_present_in_part_of_the_list_is_what_tells_the_options_apart(self):
+        from biomolexplorer.choice_labels import compact
+        direct='ACHE — ChEMBL ADMET · Tanimoto_ACHE_BBB+.csv · similaridade pronta'
+        expanded='ACHE — ChEMBL ADMET → Retrieve PubChem · Tanimoto_ACHE_PUBCHEM.csv · similaridade pronta'
+        labels=compact([direct,expanded])
+        self.assertEqual(labels[0],'Tanimoto_ACHE_BBB+')
+        self.assertIn('Retrieve PubChem',labels[1])
+        self.assertNotIn('similaridade pronta',' '.join(labels))
+
+    def test_a_single_option_and_identical_options_keep_a_readable_name(self):
+        from biomolexplorer.choice_labels import compact
+        only='ACHE — ChEMBL ADMET · Tanimoto_ACHE.csv · similaridade pronta'
+        self.assertEqual(compact([only]),['ChEMBL ADMET · Tanimoto_ACHE · similaridade pronta'])
+        self.assertEqual(compact([only,only]),[only,only])
+        self.assertEqual(compact([]),[])
+
+    def test_shortening_never_merges_two_different_options(self):
+        from biomolexplorer.choice_labels import compact
+        first='ACHE — ChEMBL ADMET · a.csv → Morgan fingerprints · Tanimoto_x.csv'
+        second='ACHE — ChEMBL ADMET · b.csv → Morgan fingerprints · Tanimoto_x.csv'
+        labels=compact([first,second])
+        self.assertEqual(len(set(labels)),2)
+        self.assertEqual(labels,['a','b'])
 
 
 if __name__=='__main__':unittest.main()

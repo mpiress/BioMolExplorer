@@ -326,6 +326,12 @@ class GraphProvenanceTests(unittest.TestCase):
     def test_inline_graph_selector_mcc_fragment_color_controls_click_and_download(self):
         stage=self.fixture_run();ui=self.ui();results=StageResults(ui,self.pid,self.rid,stage,True)
         asyncio.run(results.load());self.assertTrue(results.loaded);self.assertEqual(len(results.dataset.options),2)
+        # Each option shows what distinguishes it and keeps the whole lineage
+        # reachable, as its tooltip.
+        for option in results.dataset.options:
+            self.assertTrue(option.content.tooltip)
+            self.assertLessEqual(len(option.text),len(option.content.tooltip))
+            self.assertEqual(option.content.value,option.text)
         self.assertTrue(results.graph_files.files)
         self.assertTrue(any(f['name'].endswith('__full_graph.csv') for f in results.graph_files.files))
         # Current graph outputs index component membership in the full CSV.

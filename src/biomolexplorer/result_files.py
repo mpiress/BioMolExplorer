@@ -438,7 +438,11 @@ class ResultFiles:
         sources=self.origins(token,pid,rid,run=run).describe_many([item['path'] for item in result],sid,rid)
         for item,source in zip(result,sources):
             item.update(source)
-            item['label']=item['origin']+' — '+item['name']
+            # The whole lineage, for the option's tooltip and for searching.
+            item['detail']=item['origin']+' — '+item['name']
+        from .choice_labels import compact
+        for item,label in zip(result,compact([item['detail'] for item in result])):
+            item['label']=label
         return result
 
     def graph_model(self,token,pid,rid,sid,filename):
