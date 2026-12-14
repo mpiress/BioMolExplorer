@@ -13,6 +13,24 @@ continuam disponíveis. A cena e a imagem são atualizadas antes das chamadas de
 câmera ao retornar de um subgrafo. Coordenadas ausentes de um layout de outro
 universo são completadas pelo layout integral salvo.
 
+## Busca exata ou aproximada
+
+Por padrão, **Calcular similaridade** compara todos os pares de fingerprints. A opção **Busca aproximada (pode omitir relações)** usa MinHash LSH para pré-selecionar candidatos; a similaridade RDKit ainda é calculada nesses candidatos. O LSH aproxima Jaccard, portanto só é usado com Tanimoto. Com outras métricas a busca continua exata. A busca aproximada pode omitir relações que superariam o limiar. O explorador informa qual método foi usado, e o relatório JSON exportado registra a escolha. Para uma rede completa no limiar escolhido, deixe a opção desligada.
+
+## Componentes e perfis químicos
+
+Na aba **Componentes**, clique em **Calcular perfil dos componentes**. A tabela paginada mostra identificador, compostos, arestas, densidade, scaffold principal e suporte. Ordene pelos cabeçalhos ou busque `C12`, um código de composto ou SMILES do scaffold. **Incluir compostos isolados** revela os nós sem arestas. **Ver na rede** abre o grupo na aba Rede; **Componente do composto selecionado** localiza o grupo do nó selecionado. **Estruturas** desenha os scaffolds e **MCS** calcula a subestrutura comum para até 500 compostos, com limite de 10 s e interrupção disponível.
+
+O perfil conta o scaffold Bemis–Murcko mais frequente, sem estereoquímica, sobre o maior fragmento de misturas. Suporte é compostos com esse scaffold divididos pelos compostos com SMILES válido; os acíclicos entram no denominador. O rótulo **predominante** exige suporte acima de 50% e pelo menos três compostos no grupo. Empates listam todos os scaffolds líderes. Compostos sem SMILES ou inválidos são contabilizados separadamente. O perfil descreve estruturas, não atividade biológica.
+
+**Mostrar topologia e diversidade** acrescenta **Pontes** (arestas cuja remoção divide o grupo), **Articulações** (nós que mantêm o grupo unido) e **Diversidade** (scaffolds distintos divididos pelos compostos com SMILES válido). Esses dados também entram nos downloads **Baixar perfil dos componentes (CSV)** e **(JSON)**. O cálculo é feito sob demanda e guardado no cache de visualizações, sem reescrever o artefato científico. Se houver empate no maior tamanho, o explorador avisa que o componente 1 foi escolhido pelo menor identificador e que o MCC segue essa escolha.
+
+O MCS é uma subestrutura comum encontrada para os compostos; não é o scaffold mais frequente nem um centroide. A pasta histórica `centroids` guarda o MCS do MCC.
+
+## Sensibilidade ao limiar
+
+**Sensibilidade ao limiar** reconta arestas, componentes, maior componente e isolados no limiar da execução e em +5, +10, +15 e +20 pontos, com corte inclusivo. Apenas limiares iguais ou superiores ao original podem ser consultados: pares abaixo dele não foram gravados. Para reduzir o limiar, execute a similaridade novamente.
+
 ## CSVs por componente e entradas de docking
 
 Ao executar **Filtrar por grafos / Filter by graphs**, cada análise passa a

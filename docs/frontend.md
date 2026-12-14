@@ -89,8 +89,11 @@ iniciadas numa sessão anterior não reabrem projetos ou gráficos após sair da
 | Editor | Além das consultas, configurar etapas, enviar arquivos e executar/cancelar |
 | Proprietário | Além da edição, convidar/revogar colaboradores e excluir o projeto |
 
-Os convites são internos à aplicação. Não há envio de e-mail, validação de posse
-do endereço, recuperação de senha ou integração com um provedor institucional de
+Os convites são internos à aplicação e não enviam e-mail. O único e-mail que a
+aplicação envia é o código de **Esqueceu a senha?**, por SMTP configurado no
+ambiente ([instalação](installation.md#recuperacao-de-senha-por-e-mail)); ele
+comprova acesso à caixa de entrada no momento da recuperação, mas o cadastro não
+valida a posse do endereço, e não há integração com um provedor institucional de
 identidade nesta versão. Para acesso institucional pela internet, configure HTTPS,
 identidade verificada e controles de infraestrutura antes de publicar o serviço.
 Os workers locais compartilham o usuário do sistema operacional: o isolamento

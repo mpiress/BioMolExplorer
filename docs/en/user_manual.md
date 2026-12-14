@@ -50,7 +50,19 @@ Fingerprints, similarity, graphs and ADMET use the local scientific environment.
 
 The language applies to that interface session: menus, forms, selections, progress and recognized messages use the chosen language. User-provided names, files, molecular identifiers, SMILES, scientific parameters and JSON keys are preserved. External engine logs retain the language produced by the engine. To change language during use, open the same flag menu in the top bar without signing out. The next launch starts in the language specified by the startup command.
 
-Accounts belong to the workspace selected at startup. This version has no email password recovery. **Sign out** ends the session; an expired session returns to authentication.
+Accounts belong to the workspace selected at startup. **Sign out** ends the session; an expired session returns to authentication.
+
+### Recover your password
+
+If you forget your password, click **Forgot password?** on the sign-in screen:
+
+1. Enter the account email and click **Send code**. Only emails already registered in this workspace receive a code.
+2. Type the **8-digit code** you received and click **Validate code**. The code is valid for 10 minutes and accepts up to five incorrect attempts; after that, use **Resend code**, which invalidates the previous one.
+3. Choose the new password (at least ten characters), confirm it and click **Save new password**. The authorization to save lasts 5 minutes after validation.
+
+Saving ends every open and remembered session of that account, including in other browsers; sign in again with the new password. The code is kept only as a hash and only in the process memory, so restarting the application invalidates pending codes.
+
+Delivery uses SMTP and depends on the `BIOMOL_SMTP_*` variables set by whoever starts the application; see [installation](installation.md#password-recovery-email). Without that configuration the card stays at the email step and reports the delivery failure, without claiming that a code was sent.
 
 ## 3. Create a project and choose its folder
 
@@ -272,6 +284,8 @@ interpretation and updates.
 
 Inspect the responsive EGG, click points for molecular structures, and review `_evaluated.csv`, selection/rejection reasons and `_admet_report.json`. Local BBB/HIA and the displayed ellipses are not a validated reproduction of published BOILED-Egg. See the [ADMET guide](admet_research.md) for methods, setup, units, profiles, exports and limits.
 
+An EGG can combine up to eight files. Select an analysis and use **Add to the view** or **Show only this one**. **Data source** lists their lineage and lets you remove each file except the last. Point fill indicates the BBB class; its outline indicates the source file. The same compound with matching TPSA, WLOGP, BBB and HIA in several files appears once, with a dark outline and every source named. Records that disagree on any of those fields remain separate. Chart and compound downloads cover all included files.
+
 ### Vina, DOCK6 and consensus
 
 **Docking with Vina** and **Docking with DOCK6** accept compounds from any block publishing molecules: ChEMBL, PubChem, ZINC, ADMET, fingerprints, graphs, consensus or user imports. Select a table at the compound input and connect the prepared receptor separately. Graphs, ADMET and the other engine are optional.
@@ -347,6 +361,8 @@ To use a component as a docking or ADMET input, write `component:N` in **Scienti
 Choosing **MCC** restricts exploration to the largest connected component. The panel shows **Fragment SMILES**, its structure and the common-fragment search status when available. The SMILES is extracted from a reference molecule for the MCS pattern; shared connectivity does not establish stereochemical identity across all compounds. Interpret time-limited searches according to their reported status. Without corresponding SMILES, topology remains explorable but no molecular fragment structure can be displayed.
 
 Older results may contain only PNG. To generate interactive artifacts, execute again and choose **No, run again**. `*.biomol-view.json` visualizations larger than the 32 MB opening limit can be downloaded. In BOILED-Egg, overlapping points offer compound selection; search also distinguishes them.
+
+See the [similarity network guide](graph_explorer.md) for component profiles, threshold sensitivity, exports and Gephi interoperability.
 
 ## 13. Check exclusions, errors and cancellation
 

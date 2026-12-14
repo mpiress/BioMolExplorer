@@ -96,6 +96,46 @@ Abra `http://127.0.0.1:8550`. Para desktop, omita `--web`. Para servir sem abrir
 
 Para acessar de outro dispositivo na mesma rede, use `biomolexplorer-ui --web-server --no-browser --port 8550` e abra `http://IP_DA_MAQUINA:8550`. Talvez seja necessário liberar a porta TCP 8550 no firewall. Esse servidor usa HTTP sem criptografia; utilize uma rede confiável e não o publique diretamente na internet.
 
+### Opções de inicialização
+
+| Opção | Efeito |
+| --- | --- |
+| `--data-dir CAMINHO` | Workspace (banco, contas e pastas padrão dos projetos); padrão `~/.local/share/biomolexplorer` |
+| `--web` | Serve a interface no navegador apenas nesta máquina (`127.0.0.1`) |
+| `--web-server` | Serve a interface para a rede local (`0.0.0.0`) |
+| `--no-browser` | Não abre o navegador automaticamente no modo web |
+| `--host ENDEREÇO` | Endereço de escuta explícito; substitui o padrão de `--web` ou `--web-server` |
+| `--port N` | Porta HTTP; padrão `8550` |
+| `--language pt` ou `en` | Idioma inicial; pode ser trocado na tela de entrada |
+| `--worker-python CAMINHO` | Interpretador usado pelos workers científicos |
+| `--dock6-path CAMINHO` | Instalação DOCK6 6.11 |
+| `--log-dir CAMINHO` | Diretório central dos logs da interface e dos workers |
+
+### Recuperação de senha por e-mail
+
+A opção **Esqueceu a senha?** envia um código de 8 dígitos por SMTP. Defina a conta de envio no ambiente do processo antes de iniciar a interface; as credenciais nunca são gravadas no banco do workspace nem no repositório:
+
+```bash
+export BIOMOL_SMTP_HOST="smtp.exemplo.org"
+export BIOMOL_SMTP_PORT="587"
+export BIOMOL_SMTP_SECURITY="starttls"   # starttls, ssl ou plain
+export BIOMOL_SMTP_USERNAME="remetente@exemplo.org"
+export BIOMOL_SMTP_PASSWORD="use-um-segredo-ou-senha-de-aplicativo"
+export BIOMOL_SMTP_FROM="BioMolExplorer <remetente@exemplo.org>"
+biomolexplorer-ui --web --language pt
+```
+
+| Variável | Obrigatória | Observação |
+| --- | --- | --- |
+| `BIOMOL_SMTP_HOST` | sim | Servidor SMTP |
+| `BIOMOL_SMTP_FROM` | sim, salvo se houver usuário | Remetente; usa `BIOMOL_SMTP_USERNAME` quando omitido |
+| `BIOMOL_SMTP_SECURITY` | não | `starttls` (padrão), `ssl` ou `plain` |
+| `BIOMOL_SMTP_PORT` | não | `465` com `ssl`, `587` nos demais casos |
+| `BIOMOL_SMTP_USERNAME` e `BIOMOL_SMTP_PASSWORD` | em conjunto | Omita os dois para um relay sem autenticação |
+| `BIOMOL_PASSWORD_RESET_DELIVERY` | não | `smtp` (padrão) ou `log`, modo apenas de desenvolvimento que escreve o código no log e o mostra na tela em vez de enviá-lo |
+
+Sem configuração válida, o cartão de recuperação permanece na etapa do e-mail e informa a falha. O fluxo do usuário está no [manual](user_manual.md#recuperar-a-senha).
+
 Continue no [manual do usuário](user_manual.md) para criar uma conta, selecionar a pasta de um projeto e configurar o pipeline. Para execução por CLI e parâmetros técnicos, consulte [uso do backend](backend_usage.md).
 
 ## Verificações antes da execução

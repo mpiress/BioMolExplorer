@@ -61,7 +61,7 @@ Examples::
 
     python scripts/catalog_maintenance.py assess --content --output report.json
     python scripts/catalog_maintenance.py index --project <id> --yes
-    python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots
+    python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots --yes
     python scripts/catalog_maintenance.py clean --project <id> --digest <digest> --yes
     python scripts/catalog_maintenance.py compact-history --project <id> --digest <digest> --yes
     python scripts/catalog_maintenance.py plan-adoption --project <id> --yes
@@ -157,7 +157,7 @@ def writing(arguments):
     if arguments.command=='compact-history':
         if not arguments.digest:
             raise SystemExit('Informe com --digest o digest da simulação desta mesma classe:\n'
-                             '  plan --project <id> --classes history_snapshots')
+                             '  plan --project <id> --classes history_snapshots --yes')
         return apply_project(store,arguments.project,arguments.digest,['history_snapshots'],
                              progress=progress if arguments.verbose else None)
     if arguments.classes:

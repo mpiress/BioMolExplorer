@@ -80,8 +80,24 @@ There are four paths, from the most local to the broadest:
 | Delete the results and recompute from scratch | "Remove all results" — it removes the generated results **and the project's preparation caches**, keeping blocks, connections, settings, library, logs and history — or remove one stage's result |
 
 In this release, forcing a block and bypassing one block's cache are available
-through the service and the CLI; the interface offers the reuse prompt and
-result removal. Worth knowing before looking for a button that is not there.
+only through the Python service (`PipelineService.submit`); the interface offers
+the reuse prompt and result removal. Worth knowing before looking for a button
+that is not there. The `biomolexplorer <operation>` CLI runs one operation on its
+own, outside the pipeline, and accepts neither `forced` nor `bypass`; there,
+`BIOMOL_REUSE_RESULTS=0` and `BIOMOL_REUSE_PREPARATIONS=0` turn off reuse of the
+result and preparation checkpoints.
+
+The same service also lets you:
+
+| What you want | How |
+| --- | --- |
+| See the plan without running | `execution_preview(token, project, stage_ids=..., bypass=..., forced=...)` returns, per block, the expected outcome and the reason |
+| Know what an interrupted run is still worth | `resume_plan(token, run)` lists the finished blocks whose published files still match the recorded hashes |
+| Continue an interrupted run | `continue_interrupted(token, run)` starts a **new** run that adopts the blocks that still verify and forces the others, so whatever depends on them is recomputed too; the interrupted run stays recorded as it was |
+
+An interrupted run is never resumed on its own: continuing is always an explicit
+action, and no block is adopted just because its recorded status says
+"succeeded" — its content has to verify.
 
 AMBER results have their own deletion and recomputation flow:
 [removing AMBER results](projects.md#removing-amber-results-and-requesting-a-new-calculation).
@@ -185,7 +201,7 @@ snapshot is replaced by an equivalent whose digest was checked, or left as it
 was. Two steps, and the second needs the digest of the first:
 
 ```bash
-python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots
+python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots --yes
 python scripts/catalog_maintenance.py compact-history --project <id> --digest <digest> --yes
 ```
 
@@ -220,6 +236,132 @@ reads:
 ```bash
 python scripts/catalog_maintenance.py assess --output report.json
 ```
+
+## Finished results are not rewritten
+
+A published result is handed to the next block by reference, without a copy,
+whenever the consumer reads a single table identical to the producer's artifact.
+To keep that safe, every operation runs behind a **write barrier**: in a folder
+it does not own, an operation may create new files but may not overwrite or
+remove a file that was already there; its own output folder and job folder stay
+unrestricted. The barrier is enforced where files are published and, after the
+operation, a census compares the state of the watched files. A forbidden write
+**fails the stage before** its result is recorded, with a message naming the file
+and the action (overwrite, overwrite with a copy, remove).
+
+File permissions would not be enough: publication writes a temporary file and
+renames it over the target, which only needs write permission on the folder.
+Explicit actions of the result's owner — PDB ligand curation, the artifact
+repair described below and publication renames — can still rewrite, because
+they record the new content in the manifest.
+
+## Maintaining the workspace from the command line
+
+Every maintenance lives in `scripts/catalog_maintenance.py` and follows the same
+rule: nothing runs on its own, and whatever changes the workspace requires
+`--yes` and, when it deletes or rewrites, the `--digest` printed by the matching
+dry run. If the workspace changes between the two steps, the digest no longer
+matches and the application is refused. Only `assess` and `plan-vacuum` open the
+database read-only and need no `--yes`; the other commands open the workspace
+normally (which may migrate the schema), so they require `--yes` even when they
+are dry runs.
+
+| Command | Scope | What it does |
+| --- | --- | --- |
+| `assess` | workspace or `--project` | Read-only integrity assessment; `--content` checks every hash and `--history` reads every snapshot. Exits with status 1 when it finds problems |
+| `index` | `--project` | Indexes a project from an earlier release in place; with `--adopt`, it also brings verified content into the store, by link |
+| `rebuild` | `--project` | Rebuilds the project catalog from the run JSON, which is the authority |
+| `plan` / `clean` | `--project` | Dry run and application of class-based cleanup (`--classes`, `--all-classes`) |
+| `compact-history` | `--project` | Rewrites old snapshots in the verified compact form |
+| `plan-adoption` / `adopt-results` | `--project` | Brings already published results into the store |
+| `plan-vacuum` / `vacuum` | workspace | Returns the database's free pages to the file system |
+| `plan-locations` / `reconcile-locations` | workspace | Makes the record of project folders consistent |
+| `plan-artifact-repair` / `repair-artifacts` | workspace | Restores producer indexes rewritten by mistake, when the restoration can be proved |
+
+Common options: `--data-dir` (default `~/.local/share/biomolexplorer`), `--output`
+to write the JSON report and `--verbose` to follow progress.
+
+### Returning database space to the disk
+
+Deleting results frees pages inside the SQLite database, but the file does not
+shrink: SQLite only returns free pages to the file system in a `VACUUM`, and no
+action of the application runs one automatically.
+
+```bash
+python scripts/catalog_maintenance.py plan-vacuum
+python scripts/catalog_maintenance.py vacuum --digest <digest> --yes
+```
+
+The dry run only reads and reports the size of the file and of the WAL, the free
+pages and their share, the estimated size afterwards, the temporary space needed
+— of the order of the database size — and the free space on disk. The
+application refuses if the digest changed, if there is not enough temporary
+space or if the database already reports an integrity error. It counts the rows
+of every table and runs `integrity_check` before and after, reports the bytes
+freed and records the action in `lifecycle_actions`. Close the interface first:
+`VACUUM` rewrites the whole file.
+
+### Reconciling project folders
+
+```bash
+python scripts/catalog_maintenance.py plan-locations --yes
+python scripts/catalog_maintenance.py reconcile-locations --digest <digest> --yes
+```
+
+The dry run states, for each project, how its folder is resolved and what is
+inconsistent:
+
+| Situation | Action applied |
+| --- | --- |
+| Deleted project whose row names a folder that does not exist | The project's rows are removed |
+| Folder present at the default path, with no recorded row | The row is written, and the location becomes explicit |
+| Project **not** deleted whose folder vanished | Reported only: the owner decides |
+| No row and no folder at the default path | Reported only: that is what a copy of the database produces for an intact project |
+
+### Repairing rewritten artifacts
+
+Earlier releases of redocking rewrote the `pdb_codes.csv` table inside the folder
+of the block that had retrieved the structures, truncated to the pairs that
+survived preparation; from then on, the units that depended on it were no longer
+reusable.
+
+```bash
+python scripts/catalog_maintenance.py plan-artifact-repair --yes
+python scripts/catalog_maintenance.py repair-artifacts --digest <digest> --yes
+```
+
+The repair **restores** rather than recording the current state: the table is
+rebuilt from the intact files beside it and accepted only if its SHA-256 equals
+the digest the affected units recorded. Nothing is written on bytes that cannot
+be proved; ambiguous cases — a reconstruction that does not match, more than one
+matching digest, extra rows in the file on disk, a file with more than one name
+in the file system or unreadable supporting files — are reported and left as they
+are.
+
+### Rebuilding the catalog
+
+```bash
+python scripts/catalog_maintenance.py rebuild --project <id> --yes
+```
+
+The JSON of each run is the authority on what it did; the catalog is a projection
+of it. `rebuild` recovers interrupted transactions, deletes the project's
+catalogued operations and derives them again, reporting the counts before and
+after. Use it when `assess` reports a divergence between the catalog and the
+runs.
+
+### Measuring cache roots
+
+```bash
+python scripts/audit_cache_roots.py --output inventory.json
+python scripts/audit_cache_roots.py --project-dir <project-folder> --content --output project.json
+```
+
+The inventory only reads. It states where each cache root is (for example
+`BIOMOL_CACHE_DIR` and `BIOMOL_PREPARATION_CACHE`), what it holds and, with
+`--content`, how much of its content the project store or the catalog already
+hold. It is for deciding on measurements before removing a root by hand;
+`--published` compares the stores with a run output tree.
 
 ## Opening a project from another release or another computer
 
@@ -260,3 +402,8 @@ asks for your choice instead of choosing for you.
 | An old result is not adopted | It probably has no recorded output hash (a result from an earlier release); it stays visible, but is not reused |
 | The project takes more space than it should | Run the cleanup dry run with `--all-classes` and look at the opt-in classes before deciding |
 | You suspect a corrupted file | Run `assess`; with `--content` it checks the hashes byte by byte, and only reads |
+| The database stays large after deleting results | Run `plan-vacuum`; the file only shrinks in a `VACUUM` |
+| A project does not open because its folder is not found | Run `plan-locations --yes` and read the reported situation |
+| `assess` reports a divergence between catalog and runs | Run `rebuild --project <id> --yes` |
+| Redocking units stopped being reused | Run `plan-artifact-repair --yes` to see whether a producer index can be restored |
+| A stage failed naming a file it tried to overwrite | That is the write barrier: the operation tried to change another block's result; report it with the stage log |

@@ -81,9 +81,24 @@ Há quatro caminhos, do mais local ao mais amplo:
 | Apagar os resultados para recalcular do zero | "Remover todos os resultados" — remove os resultados gerados **e os caches de preparo** do projeto, preservando blocos, conexões, configurações, biblioteca, logs e histórico — ou remover o resultado de uma etapa |
 
 Nesta versão, forçar um bloco e ignorar o cache de um bloco estão disponíveis
-pelo serviço e pela CLI; a interface oferece a pergunta de reaproveitamento e a
-remoção de resultados. Vale saber disso antes de procurar um botão que não
-existe.
+apenas pelo serviço Python (`PipelineService.submit`); a interface oferece a
+pergunta de reaproveitamento e a remoção de resultados. Vale saber disso antes
+de procurar um botão que não existe. A CLI `biomolexplorer <operação>` executa
+uma operação isolada, fora do pipeline, e não aceita `forced` nem `bypass`; nela,
+`BIOMOL_REUSE_RESULTS=0` e `BIOMOL_REUSE_PREPARATIONS=0` desligam o
+reaproveitamento dos checkpoints de resultados e de preparação.
+
+Pelo mesmo serviço também é possível:
+
+| O que você quer | Como |
+| --- | --- |
+| Ver o plano sem executar | `execution_preview(token, projeto, stage_ids=..., bypass=..., forced=...)` devolve, por bloco, o desfecho previsto e o motivo |
+| Saber o que uma execução interrompida ainda vale | `resume_plan(token, execução)` lista os blocos concluídos cujos arquivos publicados ainda conferem com os hashes registrados |
+| Continuar uma execução interrompida | `continue_interrupted(token, execução)` inicia uma **nova** execução que adota os blocos que ainda conferem e força os demais, de modo que o que depende deles também é recalculado; a execução interrompida continua registrada como estava |
+
+Uma execução interrompida nunca é retomada sozinha: continuar é sempre uma ação
+explícita, e nenhum bloco é adotado apenas porque o seu estado registrado diz
+"concluído" — o conteúdo precisa conferir.
 
 Para os resultados AMBER, que têm o seu próprio fluxo de exclusão e recálculo,
 veja [excluir resultados AMBER](projects.md#excluir-resultados-amber-e-solicitar-novo-calculo).
@@ -187,7 +202,7 @@ cada snapshot é substituído por um equivalente cujo digest foi conferido, ou
 fica como estava. São dois passos, e o segundo exige o digest do primeiro:
 
 ```bash
-python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots
+python scripts/catalog_maintenance.py plan --project <id> --classes history_snapshots --yes
 python scripts/catalog_maintenance.py compact-history --project <id> --digest <digest> --yes
 ```
 
@@ -221,6 +236,130 @@ Antes de qualquer um deles, vale rodar a avaliação de integridade, que só lê
 ```bash
 python scripts/catalog_maintenance.py assess --output relatorio.json
 ```
+
+## Resultados concluídos não são reescritos
+
+Um resultado publicado é entregue ao bloco seguinte por referência, sem cópia,
+sempre que o consumidor lê uma única tabela idêntica ao artefato do produtor.
+Para que isso seja seguro, cada operação roda com uma **barreira de escrita**:
+numa pasta que não é dela, a operação pode criar arquivos novos, mas não pode
+sobrescrever nem apagar um arquivo que já existia; a própria pasta de saída e a
+pasta do job continuam livres. A barreira é aplicada no ponto em que os arquivos
+são publicados e, depois da operação, um censo compara o estado dos arquivos
+observados. Uma escrita proibida faz a etapa **falhar antes** de o resultado ser
+registrado, com a mensagem que nomeia o arquivo e a ação (sobrescrever,
+sobrescrever com uma cópia, remover).
+
+Permissões de arquivo não bastariam: a publicação grava um temporário e o
+renomeia sobre o destino, o que só exige permissão de escrita na pasta. Ações
+explícitas do dono do resultado — a curadoria de ligantes do PDB, o reparo de
+artefatos descrito abaixo e as renomeações da publicação — continuam podendo
+reescrever, porque registram o novo conteúdo no manifesto.
+
+## Manutenção do workspace pela linha de comando
+
+Todas as manutenções ficam em `scripts/catalog_maintenance.py` e seguem a mesma
+regra: nada roda sozinho, e o que altera o workspace exige `--yes` e, quando
+apaga ou reescreve, o `--digest` impresso pela simulação correspondente. Se o
+workspace mudar entre os dois passos, o digest não confere e a aplicação é
+recusada. Somente `assess` e `plan-vacuum` abrem o banco em modo somente leitura
+e dispensam `--yes`; os demais comandos abrem o workspace normalmente (o que
+pode migrar o esquema) e por isso exigem `--yes` mesmo quando são simulações.
+
+| Comando | Escopo | O que faz |
+| --- | --- | --- |
+| `assess` | workspace ou `--project` | Avaliação de integridade somente leitura; `--content` confere cada hash e `--history` lê todos os snapshots. Sai com código 1 se encontrar problemas |
+| `index` | `--project` | Indexa no lugar um projeto de versão anterior; com `--adopt`, também traz para o armazenamento, por link, o conteúdo verificado |
+| `rebuild` | `--project` | Reconstrói o catálogo do projeto a partir do JSON das execuções, que é a autoridade |
+| `plan` / `clean` | `--project` | Simulação e aplicação da limpeza por classes (`--classes`, `--all-classes`) |
+| `compact-history` | `--project` | Reescreve snapshots antigos na forma compacta verificada |
+| `plan-adoption` / `adopt-results` | `--project` | Traz para o armazenamento os resultados já publicados |
+| `plan-vacuum` / `vacuum` | workspace | Devolve ao sistema de arquivos as páginas livres do banco |
+| `plan-locations` / `reconcile-locations` | workspace | Torna consistente o registro das pastas dos projetos |
+| `plan-artifact-repair` / `repair-artifacts` | workspace | Restaura índices de produtor reescritos por engano, quando a restauração pode ser provada |
+
+Opções comuns: `--data-dir` (padrão `~/.local/share/biomolexplorer`), `--output`
+para gravar o relatório JSON e `--verbose` para acompanhar o progresso.
+
+### Devolver ao disco o espaço do banco
+
+Apagar resultados libera páginas dentro do banco SQLite, mas o arquivo não
+encolhe: o SQLite só devolve páginas livres ao sistema de arquivos num `VACUUM`,
+e nenhuma ação da aplicação o executa automaticamente.
+
+```bash
+python scripts/catalog_maintenance.py plan-vacuum
+python scripts/catalog_maintenance.py vacuum --digest <digest> --yes
+```
+
+A simulação só lê e informa o tamanho do arquivo e do WAL, as páginas livres e a
+sua fração, o tamanho estimado depois, o espaço temporário necessário — da ordem
+do tamanho do banco — e o espaço livre no disco. A aplicação recusa se o digest
+mudou, se não houver espaço temporário suficiente ou se o banco já acusar erro de
+integridade. Ela conta as linhas de cada tabela e roda `integrity_check` antes e
+depois, informa os bytes liberados e registra a ação em `lifecycle_actions`.
+Feche a interface antes: o `VACUUM` reescreve o arquivo inteiro.
+
+### Reconciliar as pastas dos projetos
+
+```bash
+python scripts/catalog_maintenance.py plan-locations --yes
+python scripts/catalog_maintenance.py reconcile-locations --digest <digest> --yes
+```
+
+A simulação diz, para cada projeto, como a pasta é resolvida e o que está
+inconsistente:
+
+| Situação | Ação aplicada |
+| --- | --- |
+| Projeto excluído cuja linha nomeia uma pasta que não existe | As linhas do projeto são removidas |
+| Pasta presente no caminho padrão, sem linha registrada | A linha é gravada, e a localização passa a ser explícita |
+| Projeto **não** excluído cuja pasta desapareceu | Apenas relatado: só o dono decide |
+| Sem linha e sem pasta no caminho padrão | Apenas relatado: é o que uma cópia do banco produz para um projeto íntegro |
+
+### Reparar artefatos reescritos
+
+Versões anteriores do redocking reescreviam a tabela `pdb_codes.csv` dentro da
+pasta do bloco que havia recuperado as estruturas, truncada aos pares que
+sobreviveram ao preparo; a partir daí, as unidades que dependiam dela deixavam
+de ser reaproveitáveis.
+
+```bash
+python scripts/catalog_maintenance.py plan-artifact-repair --yes
+python scripts/catalog_maintenance.py repair-artifacts --digest <digest> --yes
+```
+
+O reparo **restaura** em vez de registrar o estado atual: a tabela é reconstruída
+a partir dos arquivos intactos ao lado dela e só é aceita se o seu SHA-256 for
+igual ao digest que as unidades afetadas registraram. Nada é escrito sobre bytes
+que não se possa provar; casos ambíguos — reconstrução que não confere, mais de
+um digest compatível, linhas a mais no arquivo em disco, arquivo com mais de um
+nome no sistema de arquivos ou arquivos de apoio ilegíveis — são relatados e
+deixados como estão.
+
+### Reconstruir o catálogo
+
+```bash
+python scripts/catalog_maintenance.py rebuild --project <id> --yes
+```
+
+O JSON de cada execução é a autoridade sobre o que ela fez; o catálogo é uma
+projeção dele. `rebuild` recupera transações interrompidas, apaga as operações
+catalogadas do projeto e as deriva de novo, informando as contagens antes e
+depois. Use-o quando `assess` acusar divergência entre catálogo e execuções.
+
+### Medir as raízes de cache
+
+```bash
+python scripts/audit_cache_roots.py --output inventario.json
+python scripts/audit_cache_roots.py --project-dir <pasta-do-projeto> --content --output projeto.json
+```
+
+O inventário só lê. Ele informa onde fica cada raiz de cache (por exemplo
+`BIOMOL_CACHE_DIR` e `BIOMOL_PREPARATION_CACHE`), o que ela guarda e, com
+`--content`, quanto do conteúdo já está no armazenamento do projeto ou no
+catálogo. Serve para decidir com medições antes de remover uma raiz à mão;
+`--published` compara os armazenamentos com uma árvore de saída de execução.
 
 ## Abrir um projeto de outra versão ou de outro computador
 
@@ -261,3 +400,8 @@ a interface pede a sua escolha em vez de escolher por você.
 | Um resultado antigo não é adotado | Provavelmente não tem o hash da saída registrado (resultado de uma versão anterior); ele continua visível, mas não é reaproveitado |
 | O projeto ocupa mais do que deveria | Rode a simulação de limpeza com `--all-classes` e olhe as classes opcionais antes de decidir |
 | Você suspeita de arquivo corrompido | Rode `assess`; com `--content` ele confere os hashes byte a byte, e só lê |
+| O banco continua grande depois de apagar resultados | Rode `plan-vacuum`; o arquivo só encolhe num `VACUUM` |
+| Um projeto não abre porque a pasta não é encontrada | Rode `plan-locations --yes` e leia a situação informada |
+| `assess` acusa divergência entre catálogo e execuções | Rode `rebuild --project <id> --yes` |
+| Unidades de redocking deixaram de ser reaproveitadas | Rode `plan-artifact-repair --yes` para ver se há índice de produtor a restaurar |
+| Uma etapa falhou citando um arquivo que ela tentou sobrescrever | É a barreira de escrita: a operação tentou alterar o resultado de outro bloco; relate o caso com o log da etapa |

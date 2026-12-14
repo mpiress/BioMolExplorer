@@ -102,6 +102,12 @@ LABELS['pt']['summaries'].append('Processo, modelo e índice das decisões da ar
 LABELS['en']['titles'].append('Architecture decisions (ADRs)')
 LABELS['en']['summaries'].append('Process, template and index of the decisions on artifacts, catalog, caching and provenance.')
 
+GUIDES += ('graph_explorer',)
+LABELS['pt']['titles'].append('Exploração da rede de similaridade')
+LABELS['pt']['summaries'].append('Busca exata e aproximada, componentes, perfis químicos, limiares, exportações e Gephi.')
+LABELS['en']['titles'].append('Similarity network explorer')
+LABELS['en']['summaries'].append('Exact and approximate search, components, chemical profiles, thresholds, exports and Gephi.')
+
 CSS = '''
 :root{color-scheme:light;--ink:#172b4d;--muted:#526580;--teal:#087f74;--line:#dce5ef;--bg:#f4f7fb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,sans-serif}

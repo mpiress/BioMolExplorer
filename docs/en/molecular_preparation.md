@@ -1,10 +1,14 @@
 # Molecular preparation for docking and redocking
 
+## Tool used
+
 UCSF Chimera is the only preparation tool for Prepare for docking, Redocking,
 Vina docking and DOCK6 docking. Historical `auto` and `python` configurations
 are normalized to `legacy_chimera`, including saved projects and resumed runs.
 AmberTools and Meeko are not selectable preparation backends for these blocks.
 ChimeraX does not interpret the Chimera scripts.
+
+## Configuration
 
 One shared receptor section and one shared ligand section control solvent and
 hydrogen removal, hydrogen addition, minimization and charges. Pair identities,
@@ -18,13 +22,22 @@ chains and cofactors remain associated with the selected structures.
 Chimera may invoke utilities bundled with its own distribution for AM1-BCC.
 No block uses a standalone AmberTools environment. Native Amber Score uses the utilities bundled with DOCK6 6.11.
 
+## Inputs and exports
+
 ChEMBL, PubChem, ZINC and uploaded compounds follow the same preparation route.
 RDKit may generate an initial SMILES conformer; Open Babel converts formats.
 Chimera assigns final charges and performs minimization. MOL2/PDBQT exports
 retain the chosen charge method. Vina and DOCK6 remain the docking engines.
 
-Install Chimera, Open Babel and the selected docking engine in the worker's
-executable search path. The worker interpreter's directory is included in PATH.
+Redocking validates PDB, ligand, residue, chain and cofactors before the
+calculations. Install Chimera, Open Babel and the selected docking engine in the
+worker's executable search path; in redocking only the chosen engine is required
+beyond the preparation tools, and the administrator defines the DOCK6
+installation. The scientific interpreter's directory is included in the worker
+PATH.
+
+## Reuse and diagnosis
+
 Explicitly supplied prepared receptors may be reused. Cache signatures include
 chemistry options and tool identities; native historical preparations are not
 silently relabeled as Chimera results. Pair failures remain isolated and logged.
@@ -34,8 +47,12 @@ locations for receptors and ligands without reconstructing incomplete receptor s
 chains (`incompleteSideChains=False`). Minimization then uses `prep false` to preserve the chosen charges.
 
 Available local CCD definitions guide carbon hybridization and oxime/nitrone
-atom types before protonation. The active ligand path applies available CCD-backed typing before hydrogenation/charging. A historical retry helper exists, but `Docking.prepare_on_chimera` does not invoke a general failed-charge retry; inspect the preserved diagnostics.
-The application does not substitute gas charges for AM1 failures.
+atom types before protonation. A charge failure is not retried automatically: inspect the preserved
+diagnostics. The only automatic retry works around a known Chimera error in
+hydrogen-bond-guided hydrogen addition: the script runs again with
+`addh hbond false`, with charges and minimization unchanged, and the
+`.preparation.json` file records the recovery. The application does not
+substitute gas charges for AM1 failures.
 
 MOL2 export may repair heavy-bond orders from the component definition while
 preserving prepared coordinates and partial charges. Missing atoms are never

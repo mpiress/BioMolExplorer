@@ -50,7 +50,19 @@ Fingerprints, similaridade, grafos e ADMET usam o ambiente científico local. Re
 
 O idioma escolhido vale para essa sessão da interface: menus, formulários, seleções, acompanhamento e mensagens conhecidas usam esse idioma. Nomes fornecidos pelo usuário, arquivos, códigos moleculares, SMILES, parâmetros científicos e chaves JSON não são traduzidos. Logs de motores externos conservam a linguagem produzida pelo motor. Para mudar de idioma durante o uso, utilize o mesmo menu de bandeiras na barra superior, sem sair da conta. A próxima abertura começa com o idioma definido no comando de inicialização.
 
-As contas pertencem ao workspace utilizado na inicialização. Não há recuperação de senha por e-mail nesta versão. **Sair** encerra a sessão; uma sessão expirada retorna à autenticação.
+As contas pertencem ao workspace utilizado na inicialização. **Sair** encerra a sessão; uma sessão expirada retorna à autenticação.
+
+### Recuperar a senha
+
+Se esquecer a senha, clique em **Esqueceu a senha?** na tela de entrada:
+
+1. Informe o e-mail da conta e clique em **Enviar código**. Só e-mails já cadastrados neste workspace recebem código.
+2. Digite o **código de 8 dígitos** recebido e clique em **Validar código**. O código vale por 10 minutos e aceita até cinco tentativas incorretas; depois disso, use **Reenviar código**, que invalida o anterior.
+3. Escolha a nova senha (pelo menos dez caracteres), confirme-a e clique em **Salvar nova senha**. A autorização para salvar vale por 5 minutos após a validação.
+
+Ao salvar, todas as sessões abertas e lembradas dessa conta são encerradas, inclusive em outros navegadores; entre de novo com a senha nova. O código é guardado apenas como hash e somente na memória do processo, de modo que reiniciar a aplicação invalida códigos pendentes.
+
+O envio usa SMTP e depende das variáveis `BIOMOL_SMTP_*` definidas por quem inicia a aplicação; veja [instalação](installation.md#recuperacao-de-senha-por-e-mail). Sem essa configuração, o cartão permanece na etapa do e-mail e informa a falha de envio, sem afirmar que um código foi enviado.
 
 ## 3. Criar um projeto e escolher sua pasta
 
@@ -276,8 +288,9 @@ controles, interpretação e atualização.
 
 O gráfico EGG adapta-se ao painel, identifica compostos ao passar o mouse e permite consultar estrutura e propriedades. As classes BBB/HIA locais não representam uma reprodução validada do BOILED-Egg publicado. Examine também o CSV `_evaluated` e o relatório de métodos e versões. Consulte a [análise científica ADMET](admet_research.md) para interpretar os métodos e seus limites.
 
-Seleções de arquivos já salvas nos blocos dispensam nova escolha durante a execução. Em **Execuções**, cada etapa oferece **Remover todos os resultados**, com confirmação; os arquivos podem ser restaurados pelo histórico. A remoção preserva registro e log e fica bloqueada durante execuções ativas.
+Um EGG pode combinar até oito arquivos. Selecione uma análise e use **Incluir na visualização** ou **Ver somente esta**. **Origem dos dados** lista a procedência e permite remover cada arquivo, exceto o último. O preenchimento do ponto indica a classe BBB; o contorno indica o arquivo. O mesmo composto com TPSA, WLOGP, BBB e HIA iguais em vários arquivos aparece uma vez, com contorno escuro e todas as origens. Registros que discordam em qualquer desses campos ficam separados. Os downloads do gráfico e dos compostos cobrem todos os arquivos incluídos.
 
+Seleções de arquivos já salvas nos blocos dispensam nova escolha durante a execução. Em **Execuções**, cada etapa oferece **Remover todos os resultados**, com confirmação; os arquivos podem ser restaurados pelo histórico. A remoção preserva registro e log e fica bloqueada durante execuções ativas.
 ### Vina, DOCK6 e consenso
 
 **Docking com Vina** e **Docking com DOCK6** recebem compostos de qualquer bloco que publique moléculas: ChEMBL, PubChem, ZINC, ADMET, fingerprints, grafos, consenso ou importação do usuário. Selecione a tabela na entrada de compostos e conecte separadamente o receptor preparado. Não é obrigatório passar por grafos, ADMET ou pelo outro motor.
