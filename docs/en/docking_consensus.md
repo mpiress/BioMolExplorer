@@ -270,3 +270,29 @@ Approximate output: `0.3678794412 0.1353352832 0.2516073622`. The four examples 
 - `consensus_model.py`, `consensus_io.py` and `wrappers/docking.py`: authoritative sources for the adaptation, deduplication, coverage, export and finalization behavior.
 
 Normalization to [0,1], geometric target aggregation and coverage penalties are explicit BioMolExplorer policies, distinguished here from the original published ECR formula. See the [Portuguese guide](../docking_consensus.md) for dated performance evidence; those timings were not remeasured by this documentation update.
+
+## Persistence, performance and earlier evidence
+
+The model has its own scientific identity: legacy consensus results cannot be reused as results of this calculation. Changes to inputs invalidate its cache under the existing contracts. Vina and DOCK6 results and their preparations remain reusable because those algorithms did not change.
+
+Tests check the closed-form equation, positive and negative scores, scale invariance, ties, singleton groups, missing coverage, duplication, input order, stereoisomers, structural context and a cardinality of 1,000 compounds across three targets. These focused checks do not replace prospective validation with actives and decoys. Visible Vina relevance, DOCK6 relevance and consensus cells show three decimals; sorting, calculation and CSV export retain the original precision.
+
+## Execution and finalization
+
+Input transport keeps already authorized absolute references to producing structures. It does not copy every pose to each input; only representative poses are materialized in consensus output. Vina input and its legacy `base_input_path` alias share one preparation. A transport manifest records referenced structural files and their device, inode, size, mtime and ctime signatures so changes can be detected.
+
+When `docking_results.csv` exists at the input root, it is authoritative even if empty; the reader does not traverse pose trees. Legacy directories still use their earlier resolution path. The table is published atomically before the chart. The chart uses Agg directly without a window factory. Visualization failures write `consensus_report.json` without invalidating the calculated table; incomplete or obsolete charts are removed when generation fails.
+
+The worker reports reading, normalization, aggregation, export and completion. Persisted intermediate consensus updates are limited to one every ten seconds. Terminal worker confirmation directly finalizes the block instead of rewriting the whole history in a running state just to publish the last message. Other operations keep their update flow.
+
+A local real-worker check finished 1,729 compounds in about 6.4 seconds using existing scores and attachments, with equivalent calculated factors and unchanged original CSV hashes. That measures the worker, not full UI rendering or publication of the entire pipeline.
+
+## History lookup and memory use
+
+Reuse search for consensus pipelines reads indexed evidence per run and holds at most two decoded runs in memory. The first valid result ends the search; only its presentation descriptors are loaded. Initial result lookup and invalidation preview use this evidence too. Hash, parameter, input, permission and provenance checks remain required.
+
+Pipeline acceptance is captured before scheduler startup so the queue response does not include large reused-result descriptors. During consensus validation the block appears as running with a message about checking available results.
+
+During audit, the full JSON of each consensus run is retained as immutable content under `.history/run-stages`, transferred from SQLite in 1 MiB chunks. Unchanged runs reuse archived content and the previous snapshot is referenced without redecoding. Earlier snapshots and scientific files stay intact. Restoration verifies SHA-256 and reconstructs the same data; explicit export converts compact snapshots to the existing portable format. Initial history conversion costs reading and storage; later runs reuse the blobs.
+
+An additional check read a real history with 18 runs and about 3.4 GB of JSON without writing the original database, retrieving cache from one run. An isolated pipeline with scores for 1,000 compounds across three targets produced exactly 1,000 rows in about 4.2 seconds; cache reuse took 0.28 seconds without starting another worker. These figures cover the test pipeline including audit, not browser rendering.

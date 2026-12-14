@@ -37,8 +37,8 @@ After changing UI code, check the exact Python environment used by the launcher
 before restarting the application:
 
 ```bash
-/home/michel/progs/miniconda3/envs/BioMolExplorer/bin/python scripts/check_ui_installation.py
-/home/michel/progs/miniconda3/envs/BioMolExplorer/bin/biomolexplorer-ui --web
+"$CONDA_PREFIX"/bin/python scripts/check_ui_installation.py
+"$CONDA_PREFIX"/bin/biomolexplorer-ui --web
 ```
 
 The check imports the installed package from outside the repository and compares
@@ -108,6 +108,7 @@ Reuse verifies inputs, settings, processing/tool versions and output integrity; 
 - [Browser portal](docs/index.html) · [Portal em português](docs/pt/index.html) · [Source index](docs/README.md)
 - [User manual](docs/en/user_manual.md) · [Installation](docs/en/installation.md) · [Backend and parameters](docs/en/backend_usage.md)
 - [Architecture](docs/en/architecture.md) · [Project history and migration](docs/en/projects.md) · [Preparation](docs/en/molecular_preparation.md)
+- [Reuse, recompute, clean up and migrate](docs/en/reuse_and_cleanup.md) · [Pose validation](docs/en/pose_validation.md) · [Architecture decisions](docs/en/architecture_decisions.md) · [Declaring a new block](docs/en/block_contracts.md) · [Graph explorer (EN)](docs/en/graph_explorer.md)
 - [Scientific and methodological reference](docs/en/scientific_documentation.md) · [Referência científica em português](docs/scientific_documentation.md)
 - [Documentation review and validation limits](docs/validation/documentation_review_2026-10-31/README.md)
 

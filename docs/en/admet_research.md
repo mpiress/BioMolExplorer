@@ -83,6 +83,8 @@ For example, peripheral oral exploration can combine BBB−, HIA+, oral rules an
 
 ## Visualization and interpretation
 
+An EGG can combine up to eight files. Select an analysis and use **Add to the view** or **Show only this one**. **Data source** lists their lineage and lets you remove each file except the last. Point fill indicates the BBB class; its outline indicates the source file. The same compound with matching TPSA, WLOGP, BBB and HIA in several files appears once, with a dark outline and every source named. Records that disagree on any of those fields remain separate. Chart and compound downloads cover all included files.
+
 The interactive EGG measures its panel and redraws axes, regions and points at the available width. The chart uses a 560 px panel; details and downloads move below it on narrower screens. Coordinates are preserved without jitter, and limits include outliers. Hover identifies compound, TPSA, WLOGP and classes; clicking opens structure/properties. The selector provides access to coincident points.
 
 Orange circles and blue squares reduce dependence on color perception. Subtle grids, units and explicit legends help interpretation. PNG export uses the same geometry and encoding. These interface decisions do not constitute an experimental usability evaluation. [Crameri et al., 2020](https://www.nature.com/articles/s41467-020-19160-7), [Nature Methods, Points of View, 2026](https://www.nature.com/articles/s41592-026-03143-5).

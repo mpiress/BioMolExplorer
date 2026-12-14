@@ -83,6 +83,8 @@ Exemplo: uma hipótese periférica oral pode combinar BBB−, HIA+, regras orais
 
 ## Visualização e interpretação
 
+Um EGG pode combinar até oito arquivos. Selecione uma análise e use **Incluir na visualização** ou **Ver somente esta**. **Origem dos dados** lista a procedência e permite remover cada arquivo, exceto o último. O preenchimento do ponto indica a classe BBB; o contorno indica o arquivo. O mesmo composto com TPSA, WLOGP, BBB e HIA iguais em vários arquivos aparece uma vez, com contorno escuro e todas as origens. Registros que discordam em qualquer desses campos ficam separados. Os downloads do gráfico e dos compostos cobrem todos os arquivos incluídos.
+
 O EGG interativo mede seu próprio painel e redesenha eixos, regiões e pontos na largura disponível. O painel usa altura de 560 px; detalhes e downloads passam para baixo em larguras menores. O ajuste não altera os descritores, não desloca pontos por jitter e inclui outliers com margem nos limites. Hover identifica código, TPSA, WLOGP e classificações; clique permite consultar estrutura e propriedades. Pontos coincidentes continuam disponíveis pelo seletor já existente.
 
 Laranja/azul com círculo/quadrado reduz dependência da percepção de cor. Grade discreta, eixos com unidades, legenda explícita e contraste moderado favorecem leitura. O PNG usa a mesma geometria e codificação. Esta aplicação dos princípios visuais é uma decisão de interface, apoiada na discussão de acessibilidade e transparência das figuras científicas, sem reivindicar avaliação de usabilidade experimental. [Crameri et al., 2020](https://www.nature.com/articles/s41467-020-19160-7), [Nature Methods, Points of View, 2026](https://www.nature.com/articles/s41592-026-03143-5).

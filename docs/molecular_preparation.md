@@ -48,14 +48,17 @@ Chimera para evitar reutilização de resultados incompatíveis. Falhas de pares
 continuam isoladas e registradas; falta de ferramenta gera diagnóstico explícito.
 
 Antes de AddH/AddCharge, o Chimera executa a limpeza estrutural do Dock Prep:
-remove conformações alternativas de receptores e ligantes e reconstitui cadeias
-laterais incompletas do receptor. A minimização usa `prep false` após essas
+remove conformações alternativas de receptores e ligantes; não reconstitui cadeias
+laterais incompletas do receptor (`incompleteSideChains=False`). A minimização usa `prep false` após essas
 etapas, preservando as cargas escolhidas.
 
 Definições CCD locais disponíveis orientam a hibridização de carbonos e a
-tipagem de oximas/nitronas antes da protonação. Uma falha de cargas pode
-consultar a definição do componente e repetir o preparo no Chimera, com o mesmo
-método de cargas. O aplicativo não troca AM1 por gas para contornar falhas.
+tipagem de oximas/nitronas antes da protonação. Uma falha de cargas não é repetida automaticamente: consulte os diagnósticos
+preservados. A única nova tentativa automática corrige um erro conhecido do
+Chimera na adição de hidrogênios guiada por ligações de hidrogênio: o script é
+executado de novo com `addh hbond false`, sem mudar cargas nem minimização, e o
+arquivo `.preparation.json` registra a recuperação. O aplicativo não troca AM1
+por gas para contornar falhas.
 
 A exportação MOL2 pode corrigir ordens de ligação usando a definição do
 componente, preservando coordenadas e cargas calculadas. Conformações

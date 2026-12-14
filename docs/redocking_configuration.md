@@ -20,6 +20,10 @@ Pares que usam o mesmo PDB e a mesma cadeia compartilham o arquivo de receptor p
 
 Quando os pares já foram configurados, o pipeline usa essa seleção sem solicitar novamente. Antes dos cálculos, valida a presença do receptor, ligante, resíduo, cadeia e cofatores na estrutura. Complexos preparados devem conter centros válidos e os formatos do motor escolhido: PDBQT para Vina; MOL2 do receptor e ligante, mais receptor `.noH.pdb`, para DOCK6. A preparação utiliza Chimera clássico e Open Babel; as entradas já preparadas dispensam essas etapas. O motor selecionado deve estar instalado. DOCK6 exige também sphgen, sphere_selector, showbox, grid e seus arquivos de parâmetros na instalação 6.11. Verbosidade permanece desativada.
 
+## Diagnosticar uma execução com falha
+
+Consulte o executável informado e a mensagem do processo no log da execução. Scripts de comando do Chimera com falha são preservados. Um centro de ligante ausente ou inválido e arquivos preparados incompletos impedem o docking. Corrija a configuração ou a instalação e tente novamente; veja [validação do pipeline](pipeline_validation.md) para a cobertura dos testes e os limites da execução nativa.
+
 ## Escolher o método
 
 Em **Método de redocking**, escolha **AutoDock Vina** ou **DOCK6 6.11**. Apenas os campos do motor ativo são exibidos e validados. A troca conserva os valores do outro motor para uma próxima edição.

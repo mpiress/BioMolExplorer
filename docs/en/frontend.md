@@ -89,9 +89,12 @@ Portuguese labels with English explanations; the user manual follows the English
 | Editor | In addition to viewing, configure stages, upload files and run/cancel analyses |
 | Owner | In addition to editing, invite/revoke collaborators and delete the project |
 
-Invitations are delivered inside the application. This version does not send
-email, verify ownership of email addresses, recover passwords or integrate with
-an institutional identity provider. Before publishing an institutional service
+Invitations are delivered inside the application and send no email. The only
+email the application sends is the **Forgot password?** code, through SMTP
+configured in the environment ([installation](installation.md#password-recovery-email));
+it proves access to the inbox at recovery time, but registration does not verify
+ownership of the address, and this version does not integrate with an
+institutional identity provider. Before publishing an institutional service
 on the internet, configure HTTPS, verified identity and infrastructure controls.
 Local workers share the operating system user: isolation is implemented through
 application authorization and path restrictions, not containers.
