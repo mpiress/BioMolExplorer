@@ -18,10 +18,11 @@ from .storage import copy_out
 
 def tools(dock6_app_path,ambertools_path,settings,ambertools_env=''):
     settings=validate_settings(settings)
-    from .docking_tools import AMBER_SCORE_TOOLS,dock6_root
+    from .docking_tools import dock6_root
     root=dock6_root(dock6_app_path)
     if not root:raise ValueError('Configure a instalação DOCK6 antes da dinâmica.')
-    found={name:root/'bin'/name for name in AMBER_SCORE_TOOLS}
+    needed=['dock6','prepare_amber.pl','amberize_receptor','amberize_ligand','amberize_complex','tleap','teLeap','antechamber','parmchk']
+    found={name:root/'bin'/name for name in needed}
     for name,path in found.items():
         if not path.is_file() or name!='prepare_amber.pl' and not os.access(path,os.X_OK):
             raise ScientificToolError('Ferramenta DOCK6 indisponível: '+name,'TOOL_NOT_FOUND','Verifique a instalação DOCK6 e suas ferramentas AMBER.')

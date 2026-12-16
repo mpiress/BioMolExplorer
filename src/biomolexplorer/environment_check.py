@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 from .i18n import runtime_catalog
-from .docking_tools import AMBER_SCORE_TOOLS, DOCK6_DOCKING_TOOLS, DOCK6_PARAMETER_FILE, dock6_root
+from .docking_tools import dock6_root
 from .paths import SOURCE_ROOT
 
 OK, ERROR, WARN, INFO = 'ok', 'error', 'warn', 'info'
@@ -26,6 +26,17 @@ GROUPS = ('core', 'prep', 'dock6', 'amber', 'optional')
 NON_PYTHON = {'python', 'c-compiler', 'cxx-compiler', 'make', 'flex', 'zlib', 'openbabel', 'poppler'}
 DIST_ALIASES = {'pymol-open-source': 'pymol'}
 CHIMERA_CHARGE_TOOLS = ('antechamber', 'parmchk2')
+# These lists are copies of the ones docking_tools.dock6_root and
+# md_engine.tools apply. They are copied, not imported, because both of those
+# files are read by a cache key -- docking_tools through the dynamics_dock6
+# operation closure, md_engine directly -- so adding a shared constant to
+# either would move the identity of finished DOCK6 and Amber Score results and
+# stop them from being reusable. Nothing reads this file for a key, and
+# test_environment_check asserts the copies never drift from the originals.
+DOCK6_DOCKING_TOOLS = ('dock6', 'grid', 'sphgen', 'sphere_selector', 'showbox')
+DOCK6_PARAMETER_FILE = 'parameters/vdw_AMBER_parm99.defn'
+AMBER_SCORE_TOOLS = ('dock6', 'prepare_amber.pl', 'amberize_receptor', 'amberize_ligand',
+                     'amberize_complex', 'tleap', 'teLeap', 'antechamber', 'parmchk')
 
 # Messages live in the runtime catalogs (resources/i18n/runtime_*.json) under "check.<key>".
 
