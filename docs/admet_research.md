@@ -41,6 +41,22 @@ A ficha de cada composto declara, por valor, unidade, método, origem e disponib
 
 Os endpoints do backend treinado são apresentados com o nome, a categoria, a tarefa, a espécie e a unidade registradas em `endpoint_definitions`, e com o **valor bruto** da saída: nenhum limiar genérico de 0,5 é aplicado e nenhum semáforo é exibido. `Pgp_Broccatelli` mede **inibição** de P-gp, não condição de substrato, e `BBB_Martins` é um modelo treinado distinto da heurística BBB local desta ferramenta; ambos são rotulados como tal na interface. Junto deles ficam visíveis `domain_assessment=not_assessed` e `uncertainty=not_provided`: não há verificação de domínio de aplicação nem intervalo de predição. Nenhuma saída é apresentada como risco clínico, toxicidade confirmada ou exposição cerebral livre.
 
+### O modelo publicado e a compatibilidade de descritores
+
+O material suplementar do artigo fornece os parâmetros primários do modelo, e eles passaram a integrar o repositório em `biomolexplorer/boiled_egg.py`. Cada classe é uma elipse no plano TPSA–WLOGP: as Figuras S1 e S2 trazem centro, eixos e ângulo no referencial real; os Dados S1 e S2 trazem os focos e o eixo maior no referencial normalizado; o Método S5 define a pertinência pela soma das distâncias aos dois focos. Os dois conjuntos concordam entre si dentro de 0,006 unidade normalizada, que é o arredondamento das casas decimais impressas. A normalização de cada eixo não é publicada diretamente e foi recuperada ajustando um conjunto contra o outro.
+
+A implementação reproduz **exatamente** as duas classificações publicadas sobre os conjuntos de treinamento do próprio artigo: HIA com 547/67/26/20 (MCC 0,7047; acurácia 0,9303) sobre 660 moléculas, e BBB com 151/82/22/5 (MCC 0,7853; acurácia 0,8962) sobre 260. As 920 moléculas das Tabelas S1 e S2, com SMILES, TPSA, WLOGP e classe do artigo, ficam em `resources/boiled_egg/reference.json` como dado de referência — não são resultado desta plataforma nem evidência experimental.
+
+A reprodução exata, porém, é frágil por natureza: três das 920 moléculas de treinamento ficam a menos de 0,004 unidade normalizada do traço. Qualquer troca de descritor desloca casos de fronteira, e por isso a compatibilidade foi **medida**, não suposta.
+
+O Método S9 pede TPSA pela definição estrita, **incluindo enxofre e fósforo**, e WLOGP em vez de qualquer outro log P. A primeira exigência é atendida: `CalcTPSA(includeSandP=True)` do RDKit difere dos valores publicados por 0,03 Å² na mediana (HIA) e 0,00 Å² (BBB), enquanto o padrão, que exclui S e P, carrega viés de −6,0 e −7,1 Å². Substituir apenas a TPSA não altera nenhuma das contagens publicadas.
+
+A segunda exigência **não** é atendida por nenhuma implementação disponível. O `MolLogP` de Crippen do RDKit, embora também Wildman–Crippen, difere do WLOGP do artigo em 0,81 unidade logarítmica na mediana (HIA) e 0,38 (BBB); apenas 127 das 920 moléculas concordam até 0,01. O logP embutido do OpenBabel — a mesma ferramenta usada pelos autores, mas não o mesmo código — fica ainda mais distante, com medianas de 0,97 e 0,47.
+
+A consequência, medida sobre os conjuntos do próprio artigo com os descritores que esta plataforma calcula, é desigual entre as duas classes. Em HIA o custo é pequeno: MCC de 0,7047 para 0,6943, com 14 das 660 moléculas (2,1%) mudando de lado. Em BBB o custo é grande: MCC de 0,7853 para 0,6683 e acurácia de 0,8962 para 0,8423, com 14 das 260 (5,4%) mudando de lado. Portanto o desempenho publicado **não** pode ser atribuído a um resultado calculado com os descritores desta plataforma, e qualquer uso do modelo precisa declarar a origem dos descritores junto do método.
+
+Nada disso está ligado ao pipeline ainda: o módulo é independente e nenhuma análise existente muda de classificação por causa dele.
+
 ## Bibliotecas avaliadas
 
 | Recurso | Adequação ao BioMolExplorer | Decisão |

@@ -41,6 +41,22 @@ The card of each compound declares, per value, its unit, method, origin and avai
 
 Endpoints of the trained backend are presented with the name, category, task, species and unit recorded in `endpoint_definitions`, and with the **raw value** of the output: no generic 0.5 threshold is applied and no traffic light is shown. `Pgp_Broccatelli` measures P-gp **inhibition**, not substrate status, and `BBB_Martins` is a trained model distinct from this tool's local BBB heuristic; both are labelled as such in the interface. Beside them, `domain_assessment=not_assessed` and `uncertainty=not_provided` are made visible: there is no applicability-domain check and no prediction interval. No output is presented as clinical risk, confirmed toxicity or free brain exposure.
 
+### The published model and descriptor compatibility
+
+The article's supporting information provides the model's primary parameters, and they now live in the repository in `biomolexplorer/boiled_egg.py`. Each class is an ellipse in the TPSA–WLOGP plane: Figures S1 and S2 give the centre, axes and angle in the actual referential; Data S1 and S2 give the foci and the major axis in the normalized one; Methods S5 defines membership by the sum of the distances to the two foci. The two sets agree with each other within 0.006 normalized units, which is the rounding of their printed decimals. The normalization of each axis is not published directly and was recovered by fitting one set against the other.
+
+The implementation reproduces **exactly** both published classifications over the article's own training sets: HIA at 547/67/26/20 (MCC 0.7047; accuracy 0.9303) over 660 molecules, and BBB at 151/82/22/5 (MCC 0.7853; accuracy 0.8962) over 260. The 920 molecules of Tables S1 and S2, with the article's SMILES, TPSA, WLOGP and class, sit in `resources/boiled_egg/reference.json` as reference data — not a result of this platform and not experimental evidence.
+
+That exact reproduction is fragile by nature, though: three of the 920 training molecules lie within 0.004 normalized units of a trace. Any descriptor change moves borderline cases, so compatibility was **measured**, not assumed.
+
+Methods S9 asks for TPSA under the strict definition, **including sulfur and phosphorus**, and for WLOGP rather than any other log P. The first requirement is met: RDKit's `CalcTPSA(includeSandP=True)` differs from the published values by 0.03 Å² at the median (HIA) and 0.00 Å² (BBB), while the default, which excludes S and P, carries a bias of −6.0 and −7.1 Å². Substituting TPSA alone changes none of the published counts.
+
+The second requirement is **not** met by any available implementation. RDKit's Crippen `MolLogP`, though also Wildman–Crippen, differs from the article's WLOGP by 0.81 log units at the median (HIA) and 0.38 (BBB); only 127 of the 920 molecules agree to 0.01. OpenBabel's built-in logP — the same tool the authors used, but not the same code — is further still, with medians of 0.97 and 0.47.
+
+The consequence, measured over the article's own sets with the descriptors this platform computes, is uneven between the two classes. For HIA the cost is small: MCC from 0.7047 to 0.6943, with 14 of the 660 molecules (2.1%) changing sides. For BBB the cost is large: MCC from 0.7853 to 0.6683 and accuracy from 0.8962 to 0.8423, with 14 of the 260 (5.4%) changing sides. The published performance therefore **cannot** be attributed to a result computed with this platform's descriptors, and any use of the model has to declare the descriptor source alongside the method.
+
+None of this is wired into the pipeline yet: the module stands alone and no existing analysis changes classification because of it.
+
 ## Libraries evaluated
 
 | Resource | Role | Integration decision |

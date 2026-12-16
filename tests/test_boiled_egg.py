@@ -1,0 +1,286 @@
+"""The published BOILED-Egg model, and what it costs to feed it our descriptors (#111).
+
+Three things are checked here, in order of what they settle:
+
+1. that the implementation reproduces the two published classifications exactly,
+   which is the only evidence that the geometry is the authors' geometry;
+2. that the two published parameter sets - normalized foci and denormalized
+   ellipse - describe the same ellipse, which is what licenses using either;
+3. what happens to that classification when the authors' own descriptors are
+   replaced by the ones this project can compute. That last one is a
+   measurement, and it is asserted at the value measured so a change in RDKit,
+   in OpenBabel or in our own code cannot pass unnoticed.
+"""
+import math
+import unittest
+
+from biomolexplorer.boiled_egg import (BBB, CLASSES, ELLIPSE, FOCI, HIA, METHOD,
+                                       NORMALIZATION, PUBLISHED, classify, inside,
+                                       margin, performance, reference, trace)
+
+try:
+    from rdkit import Chem, RDLogger
+    from rdkit.Chem import Crippen, rdMolDescriptors
+    RDLogger.DisableLog('rdApp.*')
+except ImportError:  # pragma: no cover - the suite skips what it cannot compute
+    Chem = None
+
+
+class ReferenceTests(unittest.TestCase):
+    """The reference sets are the ones the article published."""
+
+    def test_each_dataset_has_the_size_the_article_reports(self):
+        self.assertEqual(len(reference(HIA)), 660)
+        self.assertEqual(len(reference(BBB)), 260)
+
+    def test_each_dataset_has_the_class_balance_the_article_reports(self):
+        for name, positive, negative in ((HIA, 567, 93), (BBB, 156, 104)):
+            rows = reference(name)
+            self.assertEqual(sum(1 for row in rows if row['class'] == '+'), positive, name)
+            self.assertEqual(sum(1 for row in rows if row['class'] == '-'), negative, name)
+
+    def test_every_molecule_carries_a_name_a_smiles_and_both_descriptors(self):
+        for name in CLASSES:
+            for row in reference(name):
+                self.assertTrue(row['name'], name)
+                self.assertTrue(row['smiles'], row['name'])
+                self.assertIsInstance(row['tpsa'], float)
+                self.assertIsInstance(row['wlogp'], float)
+                self.assertIn(row['class'], ('+', '-'))
+
+    @unittest.skipIf(Chem is None, 'RDKit is not installed')
+    def test_every_published_smiles_is_readable(self):
+        unreadable = [row['name'] for name in CLASSES for row in reference(name)
+                      if Chem.MolFromSmiles(row['smiles']) is None]
+        self.assertEqual(unreadable, [])
+
+
+class GeometryTests(unittest.TestCase):
+    """The two published parameter sets describe one ellipse each."""
+
+    def normalized_from_figure(self, name):
+        """The denormalized ellipse of Figure S1/S2, carried into the normalized plane."""
+        (centre_x, centre_y), major, minor, degrees = ELLIPSE[name]
+        scale_x, scale_y = NORMALIZATION[name]
+        angle = math.radians(degrees)
+        cos, sin = math.cos(angle), math.sin(angle)
+        semi_major, semi_minor = major / 2, minor / 2
+        # The conic of the figure's ellipse, rescaled by the normalization.
+        a = (cos / semi_major) ** 2 + (sin / semi_minor) ** 2
+        b = (sin / semi_major) ** 2 + (cos / semi_minor) ** 2
+        c = 2 * cos * sin * (1 / semi_major ** 2 - 1 / semi_minor ** 2)
+        a, b, c = a * scale_x ** 2, b * scale_y ** 2, c * scale_x * scale_y
+        # Eigenvalues of [[a, c/2], [c/2, b]] give the normalized semi-axes.
+        mean, spread = (a + b) / 2, math.hypot((a - b) / 2, c / 2)
+        low, high = mean - spread, mean + spread
+        new_major, new_minor = 1 / math.sqrt(low), 1 / math.sqrt(high)
+        direction = math.atan2(c / 2, low - b)
+        focal = math.sqrt(new_major ** 2 - new_minor ** 2)
+        centre = (centre_x / scale_x, centre_y / scale_y)
+        offset = (focal * math.cos(direction), focal * math.sin(direction))
+        return ((centre[0] + offset[0], centre[1] + offset[1]),
+                (centre[0] - offset[0], centre[1] - offset[1]), 2 * new_major)
+
+    def test_the_figure_ellipse_and_the_published_foci_agree_within_their_rounding(self):
+        for name in CLASSES:
+            first, second, diameter = self.normalized_from_figure(name)
+            published_first, published_second, published_diameter = FOCI[name]
+            pairs = [(first, published_first), (second, published_second)]
+            if math.dist(first, published_first) > math.dist(first, published_second):
+                pairs = [(first, published_second), (second, published_first)]
+            for got, want in pairs:
+                self.assertAlmostEqual(got[0], want[0], delta=0.01, msg=name)
+                self.assertAlmostEqual(got[1], want[1], delta=0.01, msg=name)
+            self.assertAlmostEqual(diameter, published_diameter, delta=0.01, msg=name)
+
+    #: tPSA and WLOGP range each caption of Figure S1 and S2 states for its ellipse.
+    EXTENT = {HIA: ((0.0, 142.1), (-2.3, 6.8)), BBB: ((-2.9, 79.1), (0.4, 6.0))}
+
+    @staticmethod
+    def extent(outline):
+        return ((min(x for x, _ in outline), max(x for x, _ in outline)),
+                (min(y for _, y in outline), max(y for _, y in outline)))
+
+    def test_the_figure_parameters_reproduce_the_extent_their_own_caption_states(self):
+        """Checks the transcription of ``ELLIPSE`` against the prose beside it."""
+        for name in CLASSES:
+            (centre_x, centre_y), major, minor, degrees = ELLIPSE[name]
+            angle = math.radians(degrees)
+            cos, sin = math.cos(angle), math.sin(angle)
+            semi_major, semi_minor = major / 2, minor / 2
+            reach_x = math.hypot(semi_major * cos, semi_minor * sin)
+            reach_y = math.hypot(semi_major * sin, semi_minor * cos)
+            (low_x, high_x), (low_y, high_y) = self.EXTENT[name]
+            # The captions print one decimal, so this is as tight as it can be.
+            self.assertAlmostEqual(centre_x - reach_x, low_x, delta=0.05, msg=name)
+            self.assertAlmostEqual(centre_x + reach_x, high_x, delta=0.05, msg=name)
+            self.assertAlmostEqual(centre_y - reach_y, low_y, delta=0.05, msg=name)
+            self.assertAlmostEqual(centre_y + reach_y, high_y, delta=0.05, msg=name)
+
+    def test_the_drawn_trace_matches_that_extent_within_the_rounding_between_the_sets(self):
+        """Looser on purpose: the trace follows the foci, the caption the figure.
+
+        The gap measured here, up to 0.24 on tPSA and 0.05 on WLOGP, is the whole
+        visible cost of drawing the boundary that classifies rather than the one
+        the figure prints, and it is far below the width of a plotted marker.
+        """
+        for name in CLASSES:
+            (low, high), (floor, ceiling) = self.extent(trace(name, points=4000))
+            (low_x, high_x), (low_y, high_y) = self.EXTENT[name]
+            self.assertAlmostEqual(low, low_x, delta=0.3, msg=name)
+            self.assertAlmostEqual(high, high_x, delta=0.3, msg=name)
+            self.assertAlmostEqual(floor, low_y, delta=0.06, msg=name)
+            self.assertAlmostEqual(ceiling, high_y, delta=0.06, msg=name)
+
+    def test_every_vertex_of_the_trace_sits_on_the_boundary_the_classifier_uses(self):
+        for name in CLASSES:
+            offsets = [abs(margin(name, x, y)) for x, y in trace(name, points=360)]
+            self.assertLess(max(offsets), 0.01, name)
+
+    def test_the_centre_is_inside_and_a_far_point_is_outside(self):
+        for name in CLASSES:
+            (centre_x, centre_y), _, _, _ = ELLIPSE[name]
+            self.assertTrue(inside(name, centre_x, centre_y), name)
+            self.assertFalse(inside(name, 400.0, 12.0), name)
+
+    def test_classify_reports_both_classes_with_their_method(self):
+        verdict = classify(63.6, 1.31)
+        self.assertEqual(set(verdict), set(CLASSES))
+        self.assertTrue(verdict[HIA]['inside'])
+        self.assertTrue(verdict[BBB]['inside'])
+        for name in CLASSES:
+            self.assertEqual(verdict[name]['method'], METHOD)
+            self.assertEqual(verdict[name]['inside'], verdict[name]['margin'] < 0)
+
+
+class PublishedClassificationTests(unittest.TestCase):
+    """The implementation reproduces Data S1 and Data S2 exactly."""
+
+    def scored(self, name, x='tpsa', y='wlogp', rows=None):
+        rows = rows if rows is not None else reference(name)
+        return performance((inside(name, row[x], row[y]), row['class'] == '+')
+                           for row in rows)
+
+    def test_it_reproduces_the_published_counts_for_both_datasets(self):
+        for name in CLASSES:
+            counts = self.scored(name)
+            expected = PUBLISHED[name]
+            self.assertEqual({key: counts[key] for key in ('TP', 'TN', 'FP', 'FN')},
+                             {key: expected[key] for key in ('TP', 'TN', 'FP', 'FN')},
+                             name)
+
+    def test_it_reproduces_the_published_scores_for_both_datasets(self):
+        for name in CLASSES:
+            counts = self.scored(name)
+            self.assertAlmostEqual(counts['MCC'], PUBLISHED[name]['MCC'], places=4, msg=name)
+            self.assertAlmostEqual(counts['ACC'], PUBLISHED[name]['ACC'], places=4, msg=name)
+
+    def test_performance_scores_a_perfect_and_an_inverted_classification(self):
+        self.assertEqual(performance([(True, True), (False, False)])['MCC'], 1.0)
+        self.assertEqual(performance([(False, True), (True, False)])['MCC'], -1.0)
+        self.assertEqual(performance([])['ACC'], 0.0)
+
+    def test_the_published_counts_rest_on_a_handful_of_borderline_molecules(self):
+        """Why no descriptor substitution can be waved through as equivalent.
+
+        Three of the 920 training molecules sit within 0.004 normalized units of
+        a trace. The published counts are therefore not robust to a descriptor
+        change of any size, and the comparison below has to be made per molecule
+        rather than inferred from the scores.
+        """
+        closest = sorted(abs(margin(name, row['tpsa'], row['wlogp']))
+                         for name in CLASSES for row in reference(name))
+        self.assertLess(closest[0], 0.001)
+        self.assertLess(closest[2], 0.004)
+
+
+@unittest.skipIf(Chem is None, 'RDKit is not installed')
+class DescriptorCompatibilityTests(unittest.TestCase):
+    """What the authors' descriptors cost to replace, measured over their own sets.
+
+    Methods S9 asks for tPSA under the strict definition including sulfur and
+    phosphorus, and for WLOGP rather than any other log P. Both instructions are
+    checked here against the published values, and the second one does not
+    survive: no implementation available to this project reproduces the authors'
+    WLOGP, so the published performance cannot be claimed for a result computed
+    from our descriptors.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = {}
+        for name in CLASSES:
+            rows = reference(name)
+            for row in rows:
+                molecule = Chem.MolFromSmiles(row['smiles'])
+                row['tpsa_plain'] = rdMolDescriptors.CalcTPSA(molecule)
+                row['tpsa_sp'] = rdMolDescriptors.CalcTPSA(molecule, includeSandP=True)
+                row['logp_crippen'] = Crippen.MolLogP(molecule)
+            cls.rows[name] = rows
+
+    @staticmethod
+    def median(values):
+        ordered = sorted(values)
+        middle = len(ordered) // 2
+        if len(ordered) % 2:
+            return ordered[middle]
+        return (ordered[middle - 1] + ordered[middle]) / 2
+
+    def test_rdkit_tpsa_must_include_sulfur_and_phosphorus_to_match_the_article(self):
+        for name in CLASSES:
+            rows = self.rows[name]
+            plain = self.median([abs(row['tpsa_plain'] - row['tpsa']) for row in rows])
+            including = self.median([abs(row['tpsa_sp'] - row['tpsa']) for row in rows])
+            bias = sum(row['tpsa_plain'] - row['tpsa'] for row in rows) / len(rows)
+            self.assertLess(bias, -5.0, name)          # excluding S and P underestimates
+            self.assertLessEqual(including, plain, name)
+            self.assertLess(including, 0.05, name)     # and including them is faithful
+
+    def test_that_tpsa_substitution_leaves_the_published_counts_untouched(self):
+        for name in CLASSES:
+            counts = performance((inside(name, row['tpsa_sp'], row['wlogp']),
+                                  row['class'] == '+') for row in self.rows[name])
+            self.assertEqual({key: counts[key] for key in ('TP', 'TN', 'FP', 'FN')},
+                             {key: PUBLISHED[name][key] for key in ('TP', 'TN', 'FP', 'FN')},
+                             name)
+
+    def test_rdkit_crippen_is_not_the_article_wlogp(self):
+        """Both are Wildman-Crippen, and they still disagree by most of a log unit."""
+        measured = {name: self.median([abs(row['logp_crippen'] - row['wlogp'])
+                                       for row in self.rows[name]]) for name in CLASSES}
+        self.assertAlmostEqual(measured[HIA], 0.813, delta=0.02)
+        self.assertAlmostEqual(measured[BBB], 0.379, delta=0.02)
+        agreeing = sum(1 for name in CLASSES for row in self.rows[name]
+                       if abs(row['logp_crippen'] - row['wlogp']) < 0.005)
+        self.assertLess(agreeing, 150)   # 127 of 920 at the time of writing
+
+    def test_what_our_descriptors_cost_on_the_article_own_training_sets(self):
+        """The number that decides how a result built on them may be described."""
+        expected = {HIA: {'TP': 545, 'TN': 67, 'FP': 26, 'FN': 22, 'moved': 14},
+                    BBB: {'TP': 142, 'TN': 77, 'FP': 27, 'FN': 14, 'moved': 14}}
+        for name in CLASSES:
+            rows = self.rows[name]
+            counts = performance((inside(name, row['tpsa_sp'], row['logp_crippen']),
+                                  row['class'] == '+') for row in rows)
+            moved = sum(1 for row in rows
+                        if inside(name, row['tpsa_sp'], row['logp_crippen'])
+                        != inside(name, row['tpsa'], row['wlogp']))
+            self.assertEqual({key: counts[key] for key in ('TP', 'TN', 'FP', 'FN')},
+                             {key: expected[name][key] for key in ('TP', 'TN', 'FP', 'FN')},
+                             name)
+            self.assertEqual(moved, expected[name]['moved'], name)
+            self.assertLess(counts['MCC'], PUBLISHED[name]['MCC'], name)
+
+    def test_the_loss_is_small_for_absorption_and_large_for_the_brain_barrier(self):
+        """Stated separately because the two classes are not equally affected."""
+        loss = {}
+        for name in CLASSES:
+            counts = performance((inside(name, row['tpsa_sp'], row['logp_crippen']),
+                                  row['class'] == '+') for row in self.rows[name])
+            loss[name] = PUBLISHED[name]['MCC'] - counts['MCC']
+        self.assertLess(loss[HIA], 0.02)
+        self.assertGreater(loss[BBB], 0.10)
+
+
+if __name__ == '__main__':
+    unittest.main()
