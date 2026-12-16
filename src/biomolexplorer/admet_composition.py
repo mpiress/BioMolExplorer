@@ -46,6 +46,21 @@ def _tagged(identifier, node, indexes, members):
                 set_color=SHARED if len(indexes) > 1 else members[indexes[0]]['color'])
 
 
+def _record(node, indexes, members, identifier):
+    """One side of a disagreement: what a file says about this compound.
+
+    Kept as the file wrote it, with the files that say the same thing named
+    together.  ``node`` is the id of the point this record became on the plot,
+    so a reader can go from the list to the point and back.
+    """
+    properties = node.get('properties', {})
+    return {'node': identifier, 'sets': [members[index]['label'] for index in indexes],
+            'paths': [members[index]['path'] for index in indexes],
+            'x': float(node['x']), 'y': float(node['y']),
+            'BBB': str(properties.get('BBB', '')) or None,
+            'HIA': str(properties.get('HIA', '')) or None}
+
+
 def compose(parts):
     """The nodes and the membership of one composed EGG plot.
 
@@ -66,6 +81,8 @@ def compose(parts):
     taken = set()
     shared = 0
     split = []
+    agreed = []
+    divergent = []
     for identifier in order:
         distinct = {}
         for index, node in grouped[identifier]:
@@ -74,11 +91,24 @@ def compose(parts):
             indexes = sorted({index for index, _ in grouped[identifier]})
             if len(indexes) > 1:
                 shared += 1
+                agreed.append(identifier)
             nodes.append(_tagged(_unique(identifier, taken), grouped[identifier][0][1], indexes, members))
             continue
         split.append(identifier)
+        # Every side of the disagreement is kept, and each point carries the
+        # whole disagreement, so selecting one never hides the others.
+        records = []
+        produced = []
         for group in distinct.values():
             indexes = sorted({index for index, _ in group})
             name = identifier + ' · ' + members[indexes[0]]['label']
-            nodes.append(_tagged(_unique(name, taken), group[0][1], indexes, members))
-    return {'nodes': nodes, 'members': members, 'shared': shared, 'split': split}
+            tagged = _tagged(_unique(name, taken), group[0][1], indexes, members)
+            nodes.append(tagged)
+            produced.append(tagged)
+            records.append(_record(group[0][1], indexes, members, tagged['id']))
+        entry = {'id': identifier, 'records': records}
+        divergent.append(entry)
+        for tagged in produced:
+            tagged['divergence'] = entry
+    return {'nodes': nodes, 'members': members, 'shared': shared, 'split': split,
+            'agreed': agreed, 'divergent': divergent}

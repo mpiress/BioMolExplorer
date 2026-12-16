@@ -599,6 +599,8 @@ No resultado, selecione a tabela ADMET, filtre as classes e use hover para ident
 
 A ficha do composto (`ui/admet_card.py` sobre `admet_card.py`) agrupa a linha em identidade, físico-químicos, heurísticas de barreira, critérios, alertas e endpoints de modelos treinados, e atribui a cada valor unidade, método, origem e disponibilidade. O método gravado na própria linha (`BBB_method`, `HIA_method`, `PGP_method`) prevalece sobre o do relatório e sobre o padrão do módulo, e o sufixo `(computed for display)` é mostrado como recálculo de exibição. Rótulos e unidades do projeto são traduzidos; nomes de coluna do arquivo do leitor e metadados do provedor passam por `verbatim`.
 
+A comparação da composição (`ui/admet_comparison.py` sobre `admet_comparison.py`) é calculada sob demanda por `result_files.admet_comparison`, que lê as divergências do próprio `compose` — cada ponto de um composto discordante carrega o conjunto inteiro da divergência em `node['divergence']` — e a hipótese de cada arquivo do relatório daquele arquivo. `admet_composition` passa a devolver `admet_reports`, uma entrada por arquivo incluído, mantendo `admet_report=None` na composição. O rodapé da composição não soma classes de hipóteses diferentes.
+
 ### Exploração estrutural das redes
 
 O explorador oferece layouts force-directed, Kamada–Kawai, circular, organização

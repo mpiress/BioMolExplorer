@@ -41,6 +41,8 @@ A ficha de cada composto declara, por valor, unidade, método, origem e disponib
 
 Os endpoints do backend treinado são apresentados com o nome, a categoria, a tarefa, a espécie e a unidade registradas em `endpoint_definitions`, e com o **valor bruto** da saída: nenhum limiar genérico de 0,5 é aplicado e nenhum semáforo é exibido. `Pgp_Broccatelli` mede **inibição** de P-gp, não condição de substrato, e `BBB_Martins` é um modelo treinado distinto da heurística BBB local desta ferramenta; ambos são rotulados como tal na interface. Junto deles ficam visíveis `domain_assessment=not_assessed` e `uncertainty=not_provided`: não há verificação de domínio de aplicação nem intervalo de predição. Nenhuma saída é apresentada como risco clínico, toxicidade confirmada ou exposição cerebral livre.
 
+Em uma visualização que reúne vários arquivos, cada um conserva sua hipótese e seu relatório; nenhum é eleito o da composição. Os registros que dois arquivos colocam em coordenadas ou classes diferentes permanecem separados e são classificados por tipo de divergência — coordenada, BBB, HIA ou combinação —, com todos os lados exibidos. Como as hipóteses podem diferir, a composição não apresenta denominador único nem taxa de seleção: essas contagens pertencem a cada arquivo.
+
 ## Bibliotecas avaliadas
 
 | Recurso | Adequação ao BioMolExplorer | Decisão |
