@@ -10,6 +10,13 @@ from uuid import uuid4
 from .workspace import AccessDenied
 from .visualizations import MAX_VIEW_BYTES, MAX_GRAPH_BYTES, SUFFIX, egg_view, load_view
 
+# The worker records the method of every class it writes (wrappers/admet.py). A
+# class computed here instead, for a file that carries none, has to say so: the
+# summary and the compound card would otherwise present it as data of the file,
+# and once a second method exists (#111) nothing would tell the two apart.
+DISPLAY_METHODS = {'BBB': 'BioMolExplorer legacy ellipse + penalties v1 (computed for display)',
+                   'HIA': 'BioMolExplorer local ellipse v1 (computed for display)'}
+
 FILTERS = {'all': 'Todos os compostos da tabela', 'BBB+': 'Apenas BBB+',
            'BBB-': 'Apenas BBB−', 'HIA+': 'Apenas HIA+', 'HIA-':'Apenas HIA−',
            'selected':'Atendem à hipótese', 'rejected':'Não atendem à hipótese'}
@@ -647,6 +654,7 @@ class ResultFiles:
                 props = node['properties']
                 if not props.get('HIA'):
                     props['HIA'] = evaluator.classify_hia(node['x'], node['y'])
+                    props.setdefault('HIA_method', DISPLAY_METHODS['HIA'])
                 if not props.get('BBB'):
                     extra = evaluator.calculate_properties(props.get('canonical_smiles', ''))
                     if extra:
@@ -655,6 +663,7 @@ class ResultFiles:
                             return value if type(value) in (int,float) and math.isfinite(value) else extra[name]
                         props['BBB'] = evaluator.classify_bbb(node['x'], node['y'],
                             descriptor('MW'),descriptor('HBD'),descriptor('RB'))
+                        props.setdefault('BBB_method', DISPLAY_METHODS['BBB'])
         if subset in ('selected','rejected'):
             expected=subset=='selected'
             nodes=[n for n in nodes if str(n['properties'].get('ADMET_selected','')).lower()==str(expected).lower()]
@@ -663,6 +672,54 @@ class ResultFiles:
         return dict(model,nodes=nodes,title=path.stem+' · '+FILTERS[subset],
                     dataset_origin=next(c for c in choices if c['path']==filename),
                     admet_report=self.admet_report(token,pid,rid,sid,filename,run=run,choices=choices))
+
+    def admet_summary(self, token, pid, rid, sid, filename, *, limit=20):
+        """Counts of one ADMET analysis, read from the table that holds its denominator.
+
+        The file the reader has open is rarely that table: ``admet_datasets``
+        sorts ``_evaluated.csv`` last, so the visualization opens the main
+        output, which in filter mode holds only the selected compounds.  The
+        summary therefore looks for the evaluated table of the same batch and
+        says, in ``source``, which one it counted and whether the denominator
+        is the batch's or only the open file's.
+
+        The CSV is read as a stream: an evaluated table of a large library
+        passes ``MAX_VIEW_BYTES``, and counting must not depend on holding it.
+        """
+        run = self._run(token, pid, rid)
+        choices = self.admet_datasets(token, pid, rid, sid, run=run)
+        if filename not in {c['path'] for c in choices}:
+            raise AccessDenied('Tabela ADMET não autorizada.')
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError('Limite de motivos inválido.')
+        from .admet_summary import summarize
+        from .artifact_naming import output_role
+        current = Path(filename)
+        stem = self._admet_source_stem(filename)
+        # Same directory and same source stem: a batch is what one ADMET run
+        # wrote, never a filename that merely looks alike elsewhere. This is
+        # the rule admet_alert_page already applies to find its review table.
+        # The role, not the filename, names the evaluated table, so a published
+        # artifact (B01__admet__evaluated.csv) is recognized as readily as the
+        # worker's own output (<stem>_evaluated.csv).
+        evaluated = next((c['path'] for c in choices
+                          if Path(c['path']).parent == current.parent
+                          and self._admet_source_stem(c['path']) == stem
+                          and output_role('admet', c['path'], {}) == 'evaluated'), None)
+        path = self.store.scoped_path(pid, evaluated or filename)
+        if not path.is_file():
+            raise FileNotFoundError('Arquivo indisponível.')
+        with path.open(encoding='utf-8-sig', newline='') as stream:
+            reader = csv.DictReader(stream)
+            columns = list(reader.fieldnames or [])
+            summary = summarize(reader, columns=columns, limit=limit)
+        origins = self.origins(token, pid, rid, run=run)
+        counted = str(evaluated or filename)
+        return dict(summary, columns=columns, source=dict(
+            path=counted, label=origins.describe(counted, sid, rid)['display_name'],
+            evaluated=evaluated is not None, requested=filename,
+            whole_batch=evaluated is not None or output_role('admet', filename, {}) == 'evaluated'),
+            admet_report=self.admet_report(token, pid, rid, sid, counted, run=run, choices=choices))
 
     @staticmethod
     def _composition_paths(filenames):

@@ -33,6 +33,10 @@ BioMolExplorer retains its historical local geometry: HIA center (75, 2), radii 
 
 SwissADME colors indicate predicted P-gp substrate status. Our orange circles and blue squares indicate local BBB+/BBB−. New analyses do not infer P-gp from descriptors: `PGP=not_evaluated`. Legacy mode retains its identified historical heuristic. [SwissADME, Daina et al., 2017](https://www.nature.com/articles/srep42717).
 
+A point of the EGG is a row with finite TPSA and WLOGP: rows without them are not plotted. The number of points is therefore not the denominator of the report, and the **Analysis summary** counts the rows of the batch's `_evaluated` CSV instead, keeping rows, points, selected, rejected and selection-unavailable records apart. An absent class is reported as not evaluated, never as the negative class, and the BBB± and HIA± partitions stay independent.
+
+When an imported file carries no `BBB`/`HIA` column, the platform computes those classes with the local heuristic at display time and records the method with a `(computed for display)` suffix. That record tells a class computed for display from a class the worker wrote, so the summary and the exports do not present it as data of the source file.
+
 ## Libraries evaluated
 
 | Resource | Role | Integration decision |

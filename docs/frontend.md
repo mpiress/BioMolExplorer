@@ -595,6 +595,8 @@ No bloco **Avaliar ADMET**, comece pelo perfil e modo de saída; depois ajuste B
 
 No resultado, selecione a tabela ADMET, filtre as classes e use hover para identificar pontos. Clique para abrir a estrutura 2D; quando pontos coincidem, procure pelo código do composto. Zoom, recentrar e ajustar à tela ajudam a explorar o painel. Downloads exportam gráfico PNG e arquivo selecionado. Para comparar conjuntos, inclua vários arquivos no mesmo EGG: o contorno de cada ponto indica o arquivo de origem e **Origem dos dados** permite remover qualquer um deles. Cores/formas indicam BBB local, não substrato de P-gp. Veja [métodos e perfis ADMET](admet_research.md) para interpretar os arquivos de auditoria e os limites científicos.
 
+**Resumo da análise**, abaixo do gráfico, conta as linhas da tabela avaliada do lote e distingue linhas, pontos plotáveis, selecionados, rejeitados e sem informação de seleção, com matriz BBB × HIA, motivos por critério, alertas e distribuição dos descritores. É calculado sob demanda, ao expandir o painel, e exportável em JSON com origem, filtro, métodos e limitações.
+
 ### Exploração estrutural das redes
 
 O explorador oferece layouts force-directed, Kamada–Kawai, circular, organização

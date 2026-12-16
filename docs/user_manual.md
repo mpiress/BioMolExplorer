@@ -291,6 +291,10 @@ O gráfico EGG adapta-se ao painel, identifica compostos ao passar o mouse e per
 
 Um EGG pode combinar até oito arquivos. Selecione uma análise e use **Incluir na visualização** ou **Ver somente esta**. **Origem dos dados** lista a procedência e permite remover cada arquivo, exceto o último. O preenchimento do ponto indica a classe BBB; o contorno indica o arquivo. O mesmo composto com TPSA, WLOGP, BBB e HIA iguais em vários arquivos aparece uma vez, com contorno escuro e todas as origens. Registros que discordam em qualquer desses campos ficam separados. Os downloads do gráfico e dos compostos cobrem todos os arquivos incluídos.
 
+**Resumo da análise** é um painel recolhível abaixo do gráfico. Ele conta as linhas da tabela, e não os pontos do gráfico: uma linha sem TPSA ou WLOGP finitos não é plotada, então o número de pontos nunca foi o denominador do relatório. O painel separa linhas da tabela, pontos no EGG, linhas não plotáveis, compostos que atendem à hipótese, os que não atendem e os sem informação de seleção; mostra a matriz BBB × HIA, os motivos de rejeição por critério, os alertas por catálogo e a distribuição dos descritores. Uma classe ausente aparece como **Não avaliado**, nunca como a classe negativa.
+
+As contagens vêm do CSV `_evaluated` do mesmo lote, que preserva todo composto válido mesmo no modo **Filtrar pela hipótese**; o painel nomeia o arquivo que contou. Quando esse arquivo não existe, em resultados antigos ou importados, o painel avisa que o denominador é o do arquivo aberto, não o da análise inteira. O cálculo só ocorre quando você expande o painel, de modo que uma biblioteca grande não atrasa a abertura do EGG. **Baixar resumo** exporta as contagens, a origem, o filtro aplicado, os métodos e as limitações em JSON.
+
 Seleções de arquivos já salvas nos blocos dispensam nova escolha durante a execução. Em **Execuções**, cada etapa oferece **Remover todos os resultados**, com confirmação; os arquivos podem ser restaurados pelo histórico. A remoção preserva registro e log e fica bloqueada durante execuções ativas.
 ### Vina, DOCK6 e consenso
 

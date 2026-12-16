@@ -431,5 +431,12 @@
   "{0} compostos · BBB+: {1} · BBB−: {2} · {3} análises incluídas": "{0} compounds · BBB+: {1} · BBB−: {2} · {3} analyses included",
   "{0} compostos estão em mais de um arquivo incluído; seu contorno é escuro.": "{0} compounds are in more than one included file; their outline is dark.",
   "{0} compostos têm descritores diferentes entre os arquivos incluídos e permanecem separados, identificados pelo nome do conjunto.": "{0} compounds have different descriptors across the included files and are kept apart, named after their set.",
-  "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra.": "The view already holds the maximum of {0} analyses. Remove one under Data source to add another."
+  "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra.": "The view already holds the maximum of {0} analyses. Remove one under Data source to add another.",
+  "Contado em: {0}": "Counted in: {0}",
+  "Linhas da tabela: {0} · Pontos no gráfico EGG: {1} · Linhas não plotáveis: {2}": "Table rows: {0} · Points on the EGG plot: {1} · Rows that cannot be plotted: {2}",
+  "Atendem à hipótese: {0} · Não atendem: {1} · Sem informação de seleção: {2}": "Meet the hypothesis: {0} · Do not meet it: {1} · No selection information: {2}",
+  "Compostos com pelo menos um alerta: {0}. Um alerta é sinal para revisão, não prova de toxicidade.": "Compounds with at least one alert: {0}. An alert is a signal for review, not proof of toxicity.",
+  "Filtro aplicado ao gráfico: {0}": "Filter applied to the plot: {0}",
+  "{0} motivos detalhados não listados.": "{0} detailed reasons not listed.",
+  "Colunas ausentes neste arquivo: {0}": "Columns absent from this file: {0}"
 }

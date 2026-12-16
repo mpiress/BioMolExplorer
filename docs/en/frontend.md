@@ -561,6 +561,8 @@ In **Evaluate ADMET**, start with profile and output mode, then adjust BBB/HIA a
 
 In results, select the ADMET table, filter classes and hover to identify points. Click to inspect the 2D structure; use compound lookup for coincident points. Zoom, recenter and fit-to-screen help navigate. Downloads export PNG and the selected file. To compare sets, include several files in the same EGG: the outline of each point states which file it came from, and **Data source** lets any of them be removed. Colors/shapes indicate local BBB rather than P-gp substrate status. See [ADMET methods and profiles](admet_research.md) for audit files and scientific limits.
 
+**Analysis summary**, below the plot, counts the rows of the batch's evaluated table and keeps rows, plottable points, selected, rejected and selection-unavailable compounds apart, with the BBB × HIA matrix, reasons by criterion, alerts and the descriptor distribution. It is computed on demand, when the panel is expanded, and exported as JSON with its source, filter, methods and limitations.
+
 ### Structural network exploration
 
 The explorer offers force-directed, Kamada–Kawai, circular, community layouts and
