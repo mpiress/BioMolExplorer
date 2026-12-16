@@ -735,5 +735,19 @@
   "{0} compounds have different descriptors across the included files and are kept apart, named after their set.": "{0} compostos têm descritores diferentes entre os arquivos incluídos e permanecem separados, identificados pelo nome do conjunto.",
   "{0} compostos têm descritores diferentes entre os arquivos incluídos e permanecem separados, identificados pelo nome do conjunto.": "{0} compostos têm descritores diferentes entre os arquivos incluídos e permanecem separados, identificados pelo nome do conjunto.",
   "The view already holds the maximum of {0} analyses. Remove one under Data source to add another.": "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra.",
-  "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra.": "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra."
+  "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra.": "A visualização já reúne o máximo de {0} análises. Remova uma em Origem dos dados para incluir outra.",
+  "Counted in: {0}": "Contado em: {0}",
+  "Table rows: {0} · Points on the EGG plot: {1} · Rows that cannot be plotted: {2}": "Linhas da tabela: {0} · Pontos no gráfico EGG: {1} · Linhas não plotáveis: {2}",
+  "Meet the hypothesis: {0} · Do not meet it: {1} · No selection information: {2}": "Atendem à hipótese: {0} · Não atendem: {1} · Sem informação de seleção: {2}",
+  "Compounds with at least one alert: {0}. An alert is a signal for review, not proof of toxicity.": "Compostos com pelo menos um alerta: {0}. Um alerta é sinal para revisão, não prova de toxicidade.",
+  "Filter applied to the plot: {0}": "Filtro aplicado ao gráfico: {0}",
+  "{0} detailed reasons not listed.": "{0} motivos detalhados não listados.",
+  "Columns absent from this file: {0}": "Colunas ausentes neste arquivo: {0}",
+  "Contado em: {0}": "Contado em: {0}",
+  "Linhas da tabela: {0} · Pontos no gráfico EGG: {1} · Linhas não plotáveis: {2}": "Linhas da tabela: {0} · Pontos no gráfico EGG: {1} · Linhas não plotáveis: {2}",
+  "Atendem à hipótese: {0} · Não atendem: {1} · Sem informação de seleção: {2}": "Atendem à hipótese: {0} · Não atendem: {1} · Sem informação de seleção: {2}",
+  "Compostos com pelo menos um alerta: {0}. Um alerta é sinal para revisão, não prova de toxicidade.": "Compostos com pelo menos um alerta: {0}. Um alerta é sinal para revisão, não prova de toxicidade.",
+  "Filtro aplicado ao gráfico: {0}": "Filtro aplicado ao gráfico: {0}",
+  "{0} motivos detalhados não listados.": "{0} motivos detalhados não listados.",
+  "Colunas ausentes neste arquivo: {0}": "Colunas ausentes neste arquivo: {0}"
 }

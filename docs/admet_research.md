@@ -33,6 +33,10 @@ O EGG do BioMolExplorer conserva a geometria histórica local: HIA usa centro (7
 
 No SwissADME original, a cor dos pontos informa a predição de substrato de P-gp; em nossa ferramenta, laranja/círculo e azul/quadrado informam BBB+/BBB−. A distinção aparece na interface. Não se atribui P-gp por descritores nas análises novas; `PGP=not_evaluated`. O perfil legado conserva a antiga heurística e identifica seu método. [SwissADME, Daina et al., 2017](https://www.nature.com/articles/srep42717).
 
+Um ponto do EGG é uma linha com TPSA e WLOGP finitos: linhas sem esses valores não são plotadas. Por isso o número de pontos não é o denominador do relatório, e o **Resumo da análise** conta as linhas do CSV `_evaluated` do lote, separando linhas, pontos, selecionados, rejeitados e registros sem informação de seleção. Uma classe ausente é relatada como não avaliada, nunca como a classe negativa, e as partições BBB± e HIA± permanecem independentes.
+
+Quando um arquivo importado não traz as colunas `BBB`/`HIA`, a plataforma calcula essas classes com a heurística local no momento da exibição e registra o método com o sufixo `(computed for display)`. Esse registro distingue a classe calculada na exibição da classe gravada pelo worker, de modo que o resumo e as exportações não a apresentem como dado do arquivo de origem.
+
 ## Bibliotecas avaliadas
 
 | Recurso | Adequação ao BioMolExplorer | Decisão |

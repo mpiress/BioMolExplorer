@@ -16,6 +16,7 @@ class StageResults:
         self.token=ui.token;self.active=True;self.loaded=False;self.expanded=False;self.sequence=0
         self.loading_results=False
         self.writable=writable;self.child=None;self.checkpoint_children=[]
+        self.summary_panel=None
         self.service=ResultFiles(ui.store)
         self.root=ft.Column([ft.Text('Expanda para consultar os resultados.',size=13,color='#64748B')],spacing=20)
         self.loading=ft.Container(visible=False)
@@ -306,7 +307,12 @@ class StageResults:
             self.child=ResultsViewer(self.ui,self.project_id,model,popup=True,actions=buttons,
                 on_remove_member=self.remove_from_composition)
             self.describe_composition()
-            self.graph.controls=[self.child.build()];self.ui.page.update()
+            # The counts belong to one analysis, so the panel names the file it
+            # counted. It stays closed until the reader asks for it, which is
+            # why a large library never delays the plot above.
+            from .admet_summary import ADMETSummaryPanel
+            self.summary_panel=ADMETSummaryPanel(self,filename,FILTERS.get(subset,''))
+            self.graph.controls=[self.child.build(),self.summary_panel.build()];self.ui.page.update()
         if e is None:await action()
         else:await self.ui.guard(action)
 

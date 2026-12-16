@@ -287,6 +287,10 @@ Inspect the responsive EGG, click points for molecular structures, and review `_
 
 An EGG can combine up to eight files. Select an analysis and use **Add to the view** or **Show only this one**. **Data source** lists their lineage and lets you remove each file except the last. Point fill indicates the BBB class; its outline indicates the source file. The same compound with matching TPSA, WLOGP, BBB and HIA in several files appears once, with a dark outline and every source named. Records that disagree on any of those fields remain separate. Chart and compound downloads cover all included files.
 
+**Analysis summary** is a collapsible panel below the plot. It counts the rows of the table, not the points of the plot: a row without finite TPSA or WLOGP is not plotted, so the number of points has never been the denominator of the report. The panel keeps table rows, points on the EGG, rows that cannot be plotted, compounds that meet the hypothesis, those that do not and those with no selection information as separate counts; it shows the BBB × HIA matrix, rejection reasons by criterion, alerts by catalog and the descriptor distribution. An absent class reads **Not evaluated**, never the negative class.
+
+The counts come from the `_evaluated` CSV of the same batch, which keeps every valid compound even in **Filter by hypothesis** mode; the panel names the file it counted. When that file is missing, in legacy or imported results, the panel states that the denominator is the open file's, not the whole analysis'. Counting happens only when you expand the panel, so a large library never delays the EGG plot. **Download summary** exports the counts, the source, the applied filter, the methods and the limitations as JSON.
+
 ### Vina, DOCK6 and consensus
 
 **Docking with Vina** and **Docking with DOCK6** accept compounds from any block publishing molecules: ChEMBL, PubChem, ZINC, ADMET, fingerprints, graphs, consensus or user imports. Select a table at the compound input and connect the prepared receptor separately. Graphs, ADMET and the other engine are optional.
