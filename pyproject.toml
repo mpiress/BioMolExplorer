@@ -17,6 +17,7 @@ ui = ["flet[desktop]==1.0.3", "flet-web==1.0.3"]
 [project.scripts]
 biomolexplorer = "biomolexplorer.__main__:main"
 biomolexplorer-ui = "biomolexplorer.ui.app:main"
+biomolexplorer-check = "biomolexplorer.environment_check:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

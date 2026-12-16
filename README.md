@@ -28,10 +28,11 @@ Follow the [step-by-step installation guide](docs/en/installation.md). From the 
 conda env create -f requirements.yml
 conda activate BioMolExplorer
 python -m pip install -e '.[ui]'
-python -m pip check
-biomolexplorer-ui --help
+biomolexplorer-check
 biomolexplorer-ui --web --language en
 ```
+
+`biomolexplorer-check` reports, item by item, whether the Python environment, Chimera 1.17 and DOCK6 6.11 are ready, and how to fix what is missing. DOCK6 is found through `BIOMOL_DOCK6_ROOT`, `PATH` or the usual install folders, so `--dock6-path` is only needed for an installation elsewhere.
 
 After changing UI code, check the exact Python environment used by the launcher
 before restarting the application:

@@ -301,10 +301,13 @@ criteria require scientific validation with study data. The alternative
 `caad/redocking.py` module remains available, but the active wrapper uses
 `caad/docking.py`; consolidating them requires comparing their results.
 
-The `install.sh` installer has behavior independent of this architecture,
-including privileged installation, terms acceptance and reliance on local
-installers. It was not rewritten in this stage. Scientific tools still need to
-be installed for docking execution.
+There is no automatic installer: the former `install.sh` was removed on
+2026-12-15 because it did not install the package, relied on local installers
+and `sudo`, and reported success even after failures. The
+[installation guide](installation.md) describes the Conda environment and the
+external tools, and `biomolexplorer-check` verifies the environment, Chimera and
+DOCK6 before execution. Scientific tools still need to be installed for docking
+execution.
 
 The CLI accepts trusted local paths, including absolute paths. The Flet workspace
 applies project-level authorization and restricts inputs, artifacts and

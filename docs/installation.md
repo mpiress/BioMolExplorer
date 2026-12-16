@@ -1,6 +1,6 @@
 # Instalação e configuração do BioMolExplorer
 
-> Sincronização com o código: 13/11/2026. Consulte a [referência do código atual](current_reference.md) para parâmetros registrados, padrões, compatibilidade e comportamentos não oferecidos. O texto descreve o checkout, não comprova instalação ou aceitação global da release.
+> Sincronização com o código: 15/12/2026. Consulte a [referência do código atual](current_reference.md) para parâmetros registrados, padrões, compatibilidade e comportamentos não oferecidos. O texto descreve o checkout, não comprova instalação ou aceitação global da release.
 
 
 [Documentação](README.md) · Português · [English](en/installation.md)
@@ -8,6 +8,22 @@
 Siga esta ordem: baixar o projeto → instalar as ferramentas externas → preparar o ambiente Conda → configurar e verificar os executáveis → iniciar o BioMolExplorer. Os exemplos de terminal deste guia usam Linux e Bash, ambiente de execução do backend atual. Instale previamente Git e Anaconda ou Miniconda.
 
 **Antes de iniciar a aplicação, instale e configure UCSF Chimera 1.17 e DOCK6 6.11 no computador que executará os cálculos.** Instalar o pacote Python ou a interface não instala essas duas ferramentas. A interface pode abrir mesmo sem elas, mas etapas de preparação, redocking e docking que dependem delas falharão durante a execução.
+
+### Instalação rápida
+
+Para quem já tem Conda, Chimera 1.17 e DOCK6 6.11 instalados. Cada etapa está detalhada nas seções seguintes.
+
+```bash
+git clone https://github.com/mpiress/BioMolExplorer.git
+cd BioMolExplorer
+conda env create -f requirements.yml
+conda activate BioMolExplorer
+python -m pip install -e '.[ui]'
+biomolexplorer-check
+biomolexplorer-ui --web --language pt
+```
+
+`biomolexplorer-check` confere o ambiente e as ferramentas externas e diz, item por item, o que falta e como corrigir. Só inicie a interface quando o resumo mostrar **pronto** para os protocolos que você vai usar.
 
 ## 1. Baixar o projeto do GitHub
 
@@ -29,9 +45,9 @@ A pasta do código é diferente da pasta de cada projeto de pesquisa. Você esco
 | UCSF Chimera | 1.17 | Preparação ativa de receptores e ligantes | [Downloads de versões anteriores da UCSF](https://www.cgl.ucsf.edu/chimera/olddownload.html) e [instruções de instalação](https://www.cgl.ucsf.edu/chimera/download.html) |
 | DOCK6 | 6.11 | Docking, refinamento e cálculo de scores, com seus programas auxiliares | [Página oficial DOCK 6](https://dock.compbio.ucsf.edu/DOCK_6/index.htm), [notas da versão 6.11](https://dock.compbio.ucsf.edu/DOCK_6/new_in_6.11.txt) e manual incluído na distribuição |
 
-Instale UCSF Chimera 1.17, Open Babel e Vina para a preparação/redocking; instale DOCK6 6.11 para seus blocos de docking. Não é necessário ambiente AmberTools separado. ChimeraX não interpreta os scripts Chimera.
+Somente estas duas ferramentas são instaladas fora do Conda. Open Babel, AutoDock Vina e Poppler já fazem parte do ambiente criado na etapa 3. Não é necessário ambiente AmberTools separado. Use o Chimera clássico: o ChimeraX não interpreta os scripts Chimera.
 
-Instale o Chimera com o instalador adequado ao sistema. Para DOCK6, siga as instruções da distribuição 6.11, compile também os programas auxiliares e mantenha a instalação completa, incluindo `bin/` e `parameters/`. Execute os testes fornecidos pelo DOCK6 conforme seu manual.
+Instale o Chimera com o instalador adequado ao sistema; os utilitários de carga que acompanham o Chimera (`antechamber`, `parmchk2`) também são usados. O DOCK6 é distribuído mediante licença e compilado a partir do código-fonte: siga as instruções da distribuição 6.11 (`cd install`, `./configure gnu`, `make install`) e mantenha a instalação completa, incluindo `bin/` e `parameters/`. Para o **Amber Score**, compile também os programas AMBER da distribuição (`prepare_amber.pl`, `amberize_*`, `tleap`, `antechamber`, `parmchk`); o Perl do sistema executa `prepare_amber.pl`. Execute os testes fornecidos pelo DOCK6 conforme seu manual.
 
 A superfície molecular é calculada nativamente em Python com NumPy e SciPy. Não é necessário instalar DMS; consulte o [porte e sua validação](dms_migration.md).
 
@@ -45,54 +61,47 @@ Na raiz do código baixado:
 conda env create -f requirements.yml
 conda activate BioMolExplorer
 python -m pip install -e '.[ui]'
-python -m pip check
-command -v biomolexplorer-ui
-biomolexplorer-ui --help
 ```
 
-Execute uma linha por vez e aguarde terminar sem erro antes de continuar. O comando `pip install` é obrigatório: instalar as bibliotecas pelo Conda não registra os comandos do BioMolExplorer. A opção `-e` mantém a instalação ligada à pasta do código; não a remova nem a mova depois. `.[ui]` inclui a interface web e desktop. O comando `--help` deve mostrar as opções sem abrir a aplicação.
+Execute uma linha por vez e aguarde terminar sem erro antes de continuar. A criação do ambiente baixa cerca de 3,5 GB e leva alguns minutos. O comando `pip install` é obrigatório: instalar as bibliotecas pelo Conda não registra os comandos `biomolexplorer-ui` e `biomolexplorer-check`. A opção `-e` mantém a instalação ligada à pasta do código; não a remova nem a mova depois. `.[ui]` inclui a interface web e desktop.
 
-Se o ambiente já existe, atualize-o com `conda env update -f requirements.yml --prune` e depois ative-o. Repita `python -m pip install -e '.[ui]'` e as verificações acima. O ambiente inclui Open Babel, Vina e a interface; ele não substitui Chimera e DOCK6, que continuam instalações externas. O arquivo mantém faixas compatíveis — em especial NumPy 1.x e pandas 2.x — para impedir que extras de aprendizado de máquina alterem silenciosamente o worker científico. O pacote requer Python 3.12.
+Se o ambiente já existe, atualize-o com `conda env update -f requirements.yml --prune` e depois ative-o. Repita `python -m pip install -e '.[ui]'`. O ambiente inclui Open Babel, Vina e a interface; ele não substitui Chimera e DOCK6, que continuam instalações externas. O `requirements.yml` fixa versões exatas (por exemplo, NumPy 1.26.4 e pandas 2.1.4) para impedir que extras de aprendizado de máquina alterem silenciosamente o worker científico; somente `meeko` e `gemmi` aceitam uma faixa. O pacote requer Python 3.12.
 
 ## 4. Configurar caminhos e conferir a instalação
 
-Com o ambiente Conda ativo, adicione ao `PATH` os diretórios que contêm os executáveis. Substitua todos os caminhos de exemplo pelos caminhos reais da sua instalação:
+Com o ambiente Conda ativo, rode o verificador:
+
+```bash
+biomolexplorer-check
+```
+
+Ele confere o Python, os pacotes do `requirements.yml` e as ferramentas externas, e termina com um resumo de quais protocolos estão prontos. Cada item marcado como **FALTA** ou **AVISO** vem com a correção sugerida. O código de saída é `0` quando tudo está pronto, `1` quando o próprio ambiente Python precisa de correção e `2` quando o ambiente funciona, mas algum protocolo estrutural (Chimera, DOCK6 ou Amber Score) ainda não pode rodar. Recuperação, descritores, fingerprints, similaridade, grafos e ADMET local não dependem de Chimera nem de DOCK6.
+
+**Chimera** precisa estar no `PATH`. O instalador costuma oferecer um atalho em `/usr/local/bin`; se não o criou, adicione a pasta `bin/` do Chimera:
+
+```bash
+export PATH="/caminho/para/chimera-1.17/bin:$PATH"
+```
+
+**DOCK6** é localizado automaticamente, nesta ordem: opção `--dock6-path`, variável `BIOMOL_DOCK6_ROOT`, executável `dock6` no `PATH` e as pastas `~/progs/dock6`, `~/dock6`, `/opt/dock6` e `/usr/local/dock6`. Se o DOCK6 estiver em outro lugar, defina a raiz da instalação, a pasta que contém `bin/` e `parameters/`, e não apenas o executável ou a pasta `bin/`:
 
 ```bash
 export BIOMOL_DOCK6_ROOT="/caminho/para/dock6-6.11"
-export PATH="/caminho/para/chimera-1.17/bin:$BIOMOL_DOCK6_ROOT/bin:$PATH"
 ```
 
-`BIOMOL_DOCK6_ROOT` é uma variável de conveniência deste guia. A aplicação recebe esse caminho pela opção `--dock6-path`, mostrada abaixo. Informe a raiz do DOCK6, que contém `bin/` e `parameters/`, e não apenas o executável ou a pasta `bin/`. O mesmo terminal deve iniciar a aplicação para que os workers herdem o `PATH`. Para manter a configuração entre sessões, inclua os exports com os caminhos reais no arquivo de inicialização do seu shell e abra um novo terminal.
+O mesmo terminal deve iniciar a aplicação para que os workers herdem essas variáveis. Para mantê-las entre sessões, inclua os exports com os caminhos reais no `~/.bashrc` e abra um novo terminal. Rode `biomolexplorer-check` de novo depois de cada ajuste.
 
-Confira os executáveis antes de iniciar:
-
-```bash
-for ferramenta in chimera dock6 sphgen showbox grid obabel vina; do
-    if command -v "$ferramenta"; then
-        printf 'OK: %s disponível\n' "$ferramenta"
-    else
-        printf 'FALTA: %s — instale ou corrija o PATH antes de iniciar\n' "$ferramenta"
-    fi
-done
-if test -d "$BIOMOL_DOCK6_ROOT/parameters"; then
-    echo 'OK: diretório parameters do DOCK6 encontrado'
-else
-    echo 'FALTA: diretório parameters — confira a raiz da instalação DOCK6'
-fi
-```
-
-**Não execute um protocolo enquanto faltar alguma ferramenta ou pasta exigida por ele.** Confirme os caminhos das ferramentas realmente usadas; Chimera 1.17 é exigido para preparação e DOCK6 6.11 apenas por seus protocolos, especialmente se houver várias versões instaladas. A localização de um executável confirma sua presença no `PATH`, mas não valida sua versão nem o funcionamento do protocolo. Confira as versões nas ferramentas/distribuições e faça uma execução com um caso de referência antes de iniciar seu estudo.
+**Não execute um protocolo enquanto o resumo o mostrar como indisponível.** O verificador confere a presença das ferramentas, a versão do Chimera (1.17) e a do DOCK6 (6.11), mas não valida o funcionamento científico do protocolo. Faça uma execução com um caso de referência antes de iniciar seu estudo.
 
 ## 5. Iniciar a aplicação configurada
 
 Ainda no mesmo terminal, com o ambiente ativo e as verificações concluídas:
 
 ```bash
-biomolexplorer-ui --web --language pt --dock6-path "$BIOMOL_DOCK6_ROOT"
+biomolexplorer-ui --web --language pt
 ```
 
-Abra `http://127.0.0.1:8550`. Para desktop, omita `--web`. Para servir sem abrir um navegador automaticamente, use `--web --no-browser`. Se selecionar outro interpretador com `--worker-python`, prepare também esse ambiente científico e garanta que os workers tenham acesso às ferramentas externas.
+Abra `http://127.0.0.1:8550`. Acrescente `--dock6-path /caminho/para/dock6-6.11` somente se o verificador não tiver encontrado o DOCK6 sozinho. Para desktop, omita `--web`. Para servir sem abrir um navegador automaticamente, use `--web --no-browser`. Se selecionar outro interpretador com `--worker-python`, prepare também esse ambiente científico e garanta que os workers tenham acesso às ferramentas externas.
 
 Para acessar de outro dispositivo na mesma rede, use `biomolexplorer-ui --web-server --no-browser --port 8550` e abra `http://IP_DA_MAQUINA:8550`. Talvez seja necessário liberar a porta TCP 8550 no firewall. Esse servidor usa HTTP sem criptografia; utilize uma rede confiável e não o publique diretamente na internet.
 
@@ -108,10 +117,10 @@ Para acessar de outro dispositivo na mesma rede, use `biomolexplorer-ui --web-se
 | `--port N` | Porta HTTP; padrão `8550` |
 | `--language pt` ou `en` | Idioma inicial; pode ser trocado na tela de entrada |
 | `--worker-python CAMINHO` | Interpretador usado pelos workers científicos |
-| `--dock6-path CAMINHO` | Instalação DOCK6 6.11 |
+| `--dock6-path CAMINHO` | Raiz da instalação DOCK6 6.11; opcional quando o DOCK6 é localizado automaticamente (etapa 4) |
 | `--log-dir CAMINHO` | Diretório central dos logs da interface e dos workers |
 
-### Recuperação de senha por e-mail
+## Recuperação de senha por e-mail
 
 A opção **Esqueceu a senha?** envia um código de 8 dígitos por SMTP. Defina a conta de envio no ambiente do processo antes de iniciar a interface; as credenciais nunca são gravadas no banco do workspace nem no repositório:
 
@@ -174,13 +183,15 @@ Consulte [ADMET por hipótese](admet_research.md) para unidades, perfis, alertas
 
 ## Reabrir a aplicação e resolver erros comuns
 
-Em um novo terminal, execute `conda activate BioMolExplorer`, reaplique os caminhos da etapa 4 se não os salvou no shell e execute o comando da etapa 5. Não é necessário reinstalar a cada abertura.
+Em um novo terminal, execute `conda activate BioMolExplorer`, reaplique os exports da etapa 4 se não os salvou no `~/.bashrc` e execute o comando da etapa 5. Não é necessário reinstalar a cada abertura. Se algo deixar de funcionar, rode `biomolexplorer-check` antes de investigar.
 
 | Mensagem ou situação | Como resolver |
 | --- | --- |
 | `conda: command not found` | Instale Miniconda/Anaconda e abra um novo terminal Bash. Se necessário, inicialize Bash conforme as instruções do instalador. |
 | `CondaError: Run conda init before conda activate` | Execute `conda init bash`, feche o terminal e abra outro. |
-| `biomolexplorer-ui: command not found` | Ative `BioMolExplorer`, volte à pasta com `pyproject.toml` e repita `python -m pip install -e '.[ui]'`. Confira `python -m pip --version` e `command -v biomolexplorer-ui`: ambos devem apontar para o ambiente ativo. |
+| `biomolexplorer-ui: command not found` ou `biomolexplorer-check: command not found` | Ative `BioMolExplorer`, volte à pasta com `pyproject.toml` e repita `python -m pip install -e '.[ui]'`. Confira `python -m pip --version` e `command -v biomolexplorer-ui`: ambos devem apontar para o ambiente ativo. |
+| `biomolexplorer-check` mostra **FALTA** em Chimera ou DOCK6 | Siga a correção impressa abaixo do item. Em geral, falta pôr a pasta `bin/` do Chimera no `PATH` ou definir `BIOMOL_DOCK6_ROOT` (etapa 4). |
+| `biomolexplorer-check` mostra **AVISO** de versão de pacote | O ambiente foi criado com outro `requirements.yml`. Rode `conda env update -f requirements.yml --prune`. |
 | `pyproject.toml` não encontrado | Entre na pasta extraída/clonada do código, não em `src`. |
 | Erro na instalação ou em `pip check` | Pare e registre a mensagem completa. Não use `sudo pip` nem instale no Python do sistema. Em ambientes antigos, prefira criar um novo com `conda env create -n BioMolExplorer-clean -f requirements.yml` e ativá-lo antes da instalação editável. |
 | Interface desktop não abre | Tente o modo `--web --no-browser` e abra o endereço mostrado no terminal. |
