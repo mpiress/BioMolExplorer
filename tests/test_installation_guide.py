@@ -20,9 +20,10 @@ class InstallationGuideTests(unittest.TestCase):
         for path in (ROOT / 'docs/installation.md', ROOT / 'docs/en/installation.md'):
             text = path.read_text()
             self.assertIn("python -m pip install -e '.[ui]'", text)
+            # The checker is a console script, so the guide must install before it runs it.
             self.assertLess(text.index("python -m pip install -e '.[ui]'"),
-                            text.index('biomolexplorer-ui --help'))
-            self.assertIn('in chimera dock6 sphgen showbox grid obabel vina;', text)
+                            text.index('biomolexplorer-check'))
+            self.assertIn('BIOMOL_DOCK6_ROOT', text)
             for block in re.findall(r'```bash\n(.*?)```', text, re.S):
                 subprocess.run(['bash', '-n'], input=block, text=True, check=True)
 
@@ -42,7 +43,7 @@ class InstallationGuideTests(unittest.TestCase):
             subprocess.run([str(python), '-m', 'pip', 'install', '--no-deps',
                             '--no-build-isolation', '-e', str(ROOT) + '[ui]'],
                            env=env, cwd=target, check=True, capture_output=True, text=True)
-            for name in ('biomolexplorer', 'biomolexplorer-ui'):
+            for name in ('biomolexplorer', 'biomolexplorer-ui', 'biomolexplorer-check'):
                 result = subprocess.run([str(target / 'env/bin' / name), '--help'],
                                         env=env, cwd=target, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

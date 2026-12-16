@@ -24,19 +24,20 @@ Without Git, use **Code → Download ZIP**, extract the archive and open a termi
 
 1. Create the scientific environment from the downloaded source code root.
 2. Activate the environment and install the interface.
-3. Configure external tool directories on `PATH` and replace `/path/to/dock6-6.11` with the actual DOCK6 root containing `bin/` and `parameters/`.
-4. Start browser or desktop mode after checking the executables.
+3. Run `biomolexplorer-check`: it checks the environment, Chimera and DOCK6 and explains how to fix anything missing. The [installation guide](installation.md#4-configure-paths-and-check-the-installation) covers each item.
+4. Start browser or desktop mode.
 
 ```bash
 conda env create -f requirements.yml
 conda activate BioMolExplorer
-# Source-checkout alternative; package installation also provides console commands.
-biomolexplorer-ui --web --language en --dock6-path /path/to/dock6-6.11
+python -m pip install -e '.[ui]'
+biomolexplorer-check
+biomolexplorer-ui --web --language en
 ```
 
 In your browser, open `http://127.0.0.1:8550`. For desktop mode, omit `--web`. Without `--language`, the application starts in English. Use `--language pt` to start in Portuguese; this option also works in desktop mode.
 
-For access from another computer on the same network, run `biomolexplorer-ui --web-server --no-browser --port 8550` and open `http://MACHINE_IP:8550` in the remote browser. `--web` remains restricted to the local machine. Allow TCP port 8550 through the firewall if necessary. The built-in server uses unencrypted HTTP: keep it on a trusted network and do not expose it directly to the internet. `--data-dir /path/workspace` selects storage for accounts and project indexes; use the same path on subsequent launches. `--worker-python /path/python` selects another Python interpreter for calculations. `--dock6-path /path/dock6` specifies the DOCK6 installation.
+For access from another computer on the same network, run `biomolexplorer-ui --web-server --no-browser --port 8550` and open `http://MACHINE_IP:8550` in the remote browser. `--web` remains restricted to the local machine. Allow TCP port 8550 through the firewall if necessary. The built-in server uses unencrypted HTTP: keep it on a trusted network and do not expose it directly to the internet. `--data-dir /path/workspace` selects storage for accounts and project indexes; use the same path on subsequent launches. `--worker-python /path/python` selects another Python interpreter for calculations. `--dock6-path /path/dock6` specifies the DOCK6 installation when it is not located automatically.
 
 Fingerprints, similarity, graphs and ADMET use the local scientific environment. Retrieval queries external providers. Preparation and docking need the corresponding engines: Chimera, Open Babel, Vina and, for DOCK6, that protocol's executables and resources. Installing the interface does not install these engines. The backend guide explains the dependencies; validate a docking protocol against a reference case before using it in your study.
 

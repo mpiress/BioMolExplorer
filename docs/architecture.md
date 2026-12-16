@@ -304,10 +304,12 @@ consenso de docking exigem validação científica com os dados do estudo. O mó
 alternativo `caad/redocking.py` continua disponível, mas o wrapper ativo usa
 `caad/docking.py`; consolidar essas implementações exige comparar seus resultados.
 
-O instalador `install.sh` tem comportamentos independentes da arquitetura,
-incluindo instalação com privilégios, aceitação de termos e dependência de
-instaladores locais. Seu conteúdo não foi reescrito nesta etapa. Instalar as
-ferramentas científicas continua sendo necessário para executar docking.
+Não há instalador automático: o antigo `install.sh` foi removido em 15/12/2026,
+porque não instalava o pacote, dependia de instaladores locais e de `sudo` e
+relatava sucesso mesmo após falhas. O [guia de instalação](installation.md)
+descreve o ambiente Conda e as ferramentas externas, e `biomolexplorer-check`
+confere o ambiente, Chimera e DOCK6 antes da execução. Instalar as ferramentas
+científicas continua sendo necessário para executar docking.
 
 A CLI aceita caminhos locais confiáveis, incluindo caminhos absolutos. O workspace
 Flet aplica autorização por projeto e restringe entradas, artefatos e configurações
