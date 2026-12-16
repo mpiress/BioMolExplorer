@@ -531,7 +531,7 @@ class AdmetCompositionTests(unittest.TestCase):
         self.assertEqual([member['label'] for member in result['members']],['Primeira','Segunda'])
         self.assertEqual([member['color'] for member in result['members']],list(PALETTE[:2]))
         self.assertEqual([node['id'] for node in result['nodes']],['A','B'])
-        self.assertEqual(compose([]),{'nodes':[],'members':[],'shared':0,'split':[]})
+        self.assertEqual(compose([]),{'nodes':[],'members':[],'shared':0,'split':[],'agreed':[],'divergent':[]})
 
     def test_a_shared_compound_keeps_one_point_and_names_both_sets(self):
         from biomolexplorer.admet_composition import SET_KEY,SHARED,compose
