@@ -96,6 +96,19 @@ class Dock6CheckTests(unittest.TestCase):
         self.assertEqual({c.group for c in checks if c.status == check.ERROR}, {'dock6', 'amber'})
 
 
+class PythonCommandTests(unittest.TestCase):
+    def test_a_python_ahead_of_the_environment_is_reported(self):
+        # Chimera's bin/ ships python 2.7; prepending it to PATH hides the environment's python.
+        with tempfile.TemporaryDirectory() as folder:
+            chimera = Path(folder) / 'python'
+            chimera.write_text('#!/bin/sh\n'); chimera.chmod(0o755)
+            with patch.dict(os.environ, {'PATH': folder + os.pathsep + os.environ.get('PATH', '')}):
+                warning, = check.check_python_command()
+            self.assertEqual((warning.status, warning.key, warning.args), (check.WARN, 'python.shadowed', (str(chimera),)))
+            with patch.dict(os.environ, {'PATH': str(Path(check.sys.executable).parent) + os.pathsep + folder}):
+                self.assertEqual(check.check_python_command(), [])
+
+
 class ReportTests(unittest.TestCase):
     def test_exit_status_separates_broken_environment_from_missing_protocol_tools(self):
         ok = check.Check('core', check.OK, 'pipcheck')

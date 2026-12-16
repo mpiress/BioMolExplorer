@@ -77,11 +77,13 @@ biomolexplorer-check
 
 Ele confere o Python, os pacotes do `requirements.yml` e as ferramentas externas, e termina com um resumo de quais protocolos estão prontos. Cada item marcado como **FALTA** ou **AVISO** vem com a correção sugerida. O código de saída é `0` quando tudo está pronto, `1` quando o próprio ambiente Python precisa de correção e `2` quando o ambiente funciona, mas algum protocolo estrutural (Chimera, DOCK6 ou Amber Score) ainda não pode rodar. Recuperação, descritores, fingerprints, similaridade, grafos e ADMET local não dependem de Chimera nem de DOCK6.
 
-**Chimera** precisa estar no `PATH`. O instalador costuma oferecer um atalho em `/usr/local/bin`; se não o criou, adicione a pasta `bin/` do Chimera:
+**Chimera** precisa estar no `PATH`. O instalador costuma oferecer um atalho em `/usr/local/bin`, que basta. Se não o criou, acrescente a pasta `bin/` do Chimera **ao fim** do `PATH`:
 
 ```bash
-export PATH="/caminho/para/chimera-1.17/bin:$PATH"
+export PATH="$PATH:/caminho/para/chimera-1.17/bin"
 ```
+
+A ordem importa: essa pasta contém `python` e `pip` do Python 2.7 embutido no Chimera. Se ela vier antes do ambiente Conda, `python -m pip ...` e `python -m biomolexplorer ...` passam a usar o Python do Chimera. O `biomolexplorer-check` avisa quando isso acontece.
 
 **DOCK6** é localizado automaticamente, nesta ordem: opção `--dock6-path`, variável `BIOMOL_DOCK6_ROOT`, executável `dock6` no `PATH` e as pastas `~/progs/dock6`, `~/dock6`, `/opt/dock6` e `/usr/local/dock6`. Se o DOCK6 estiver em outro lugar, defina a raiz da instalação, a pasta que contém `bin/` e `parameters/`, e não apenas o executável ou a pasta `bin/`:
 
