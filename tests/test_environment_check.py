@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from biomolexplorer import environment_check as check
-from biomolexplorer.docking_tools import AMBER_SCORE_TOOLS, DOCK6_DOCKING_TOOLS, DOCK6_PARAMETER_FILE
+from biomolexplorer.environment_check import AMBER_SCORE_TOOLS, DOCK6_DOCKING_TOOLS, DOCK6_PARAMETER_FILE
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -94,6 +94,62 @@ class Dock6CheckTests(unittest.TestCase):
         checks, found = check.check_dock6()
         self.assertIsNone(found)
         self.assertEqual({c.group for c in checks if c.status == check.ERROR}, {'dock6', 'amber'})
+
+
+class PythonCommandTests(unittest.TestCase):
+    def test_a_python_ahead_of_the_environment_is_reported(self):
+        # Chimera's bin/ ships python 2.7; prepending it to PATH hides the environment's python.
+        with tempfile.TemporaryDirectory() as folder:
+            chimera = Path(folder) / 'python'
+            chimera.write_text('#!/bin/sh\n'); chimera.chmod(0o755)
+            with patch.dict(os.environ, {'PATH': folder + os.pathsep + os.environ.get('PATH', '')}):
+                warning, = check.check_python_command()
+            self.assertEqual((warning.status, warning.key, warning.args), (check.WARN, 'python.shadowed', (str(chimera),)))
+            with patch.dict(os.environ, {'PATH': str(Path(check.sys.executable).parent) + os.pathsep + folder}):
+                self.assertEqual(check.check_python_command(), [])
+
+
+class ToolListTests(unittest.TestCase):
+    """The checker copies the tool lists; these tests keep the copies honest.
+
+    Both authoritative files are read by a cache key -- docking_tools through
+    the dynamics_dock6 operation closure, md_engine directly -- so a shared
+    constant there would move the identity of finished DOCK6 and Amber Score
+    results. The copies live in environment_check, which no key reads, and
+    these tests are what stops them from drifting.
+    """
+
+    def source(self, name, function):
+        import ast
+        tree = ast.parse((ROOT / 'src/biomolexplorer' / name).read_text())
+        return next(node for node in ast.walk(tree)
+                    if isinstance(node, ast.FunctionDef) and node.name == function)
+
+    def test_the_amber_helper_list_matches_the_one_the_engine_checks(self):
+        import ast
+        function = self.source('md_engine.py', 'tools')
+        assigned = next(node for node in ast.walk(function)
+                        if isinstance(node, ast.Assign)
+                        and getattr(node.targets[0], 'id', None) == 'needed')
+        self.assertEqual(tuple(ast.literal_eval(assigned.value)), AMBER_SCORE_TOOLS)
+
+    def test_the_docking_list_and_parameter_file_match_the_resolver(self):
+        import ast
+        function = self.source('docking_tools.py', 'dock6_root')
+        iterables = [ast.literal_eval(generator.iter)
+                     for node in ast.walk(function) if isinstance(node, ast.GeneratorExp)
+                     for generator in node.generators if isinstance(generator.iter, ast.Tuple)]
+        self.assertIn(DOCK6_DOCKING_TOOLS, [tuple(names) for names in iterables])
+        constants = {node.value for node in ast.walk(function)
+                     if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+        self.assertIn(DOCK6_PARAMETER_FILE, constants)
+
+    def test_the_checker_resolves_dock6_through_the_application_resolver(self):
+        """Not a second search path: the checker must report what the app finds."""
+        import inspect
+        from biomolexplorer import docking_tools
+        self.assertIs(check.dock6_root, docking_tools.dock6_root)
+        self.assertIn('dock6_root', inspect.getsource(check.check_dock6))
 
 
 class ReportTests(unittest.TestCase):

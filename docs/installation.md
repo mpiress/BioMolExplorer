@@ -67,6 +67,26 @@ Execute uma linha por vez e aguarde terminar sem erro antes de continuar. A cria
 
 Se o ambiente já existe, atualize-o com `conda env update -f requirements.yml --prune` e depois ative-o. Repita `python -m pip install -e '.[ui]'`. O ambiente inclui Open Babel, Vina e a interface; ele não substitui Chimera e DOCK6, que continuam instalações externas. O `requirements.yml` fixa versões exatas (por exemplo, NumPy 1.26.4 e pandas 2.1.4) para impedir que extras de aprendizado de máquina alterem silenciosamente o worker científico; somente `meeko` e `gemmi` aceitam uma faixa. O pacote requer Python 3.12.
 
+### Instalação reproduzível com lock (opcional)
+
+O `requirements.yml` fixa as versões principais, mas o Conda ainda escolhe as dependências indiretas no momento da instalação. Para reproduzir exatamente o ambiente validado, com os mesmos 269 pacotes, use os arquivos de `locks/`, gerados para Linux x86-64:
+
+```bash
+conda create -n BioMolExplorer --file locks/linux-64.conda.lock
+conda activate BioMolExplorer
+python -m pip install --no-deps -r locks/linux-64.pip.lock
+python -m pip install -e '.[ui]'
+```
+
+Use esse caminho no lugar do `conda env create`, não depois dele. O lock do Conda lista cada pacote com URL e SHA256 e é instalado sem resolver dependências; o lock do pip fixa as versões exatas dos pacotes PyPI. Ele serve para outro computador Linux x86-64 e para reproduzir um estudo; em outra plataforma, use o `requirements.yml`.
+
+Mantenedores: depois de alterar o `requirements.yml`, regenere o lock a partir de um ambiente limpo, sem o BioMolExplorer instalado, e faça o commit junto. O teste `tests/test_environment_lock.py` falha enquanto o lock não corresponder ao `requirements.yml`.
+
+```bash
+conda env create -p /tmp/biomol-lock -f requirements.yml
+python scripts/lock_environment.py /tmp/biomol-lock
+```
+
 ## 4. Configurar caminhos e conferir a instalação
 
 Com o ambiente Conda ativo, rode o verificador:
@@ -77,11 +97,13 @@ biomolexplorer-check
 
 Ele confere o Python, os pacotes do `requirements.yml` e as ferramentas externas, e termina com um resumo de quais protocolos estão prontos. Cada item marcado como **FALTA** ou **AVISO** vem com a correção sugerida. O código de saída é `0` quando tudo está pronto, `1` quando o próprio ambiente Python precisa de correção e `2` quando o ambiente funciona, mas algum protocolo estrutural (Chimera, DOCK6 ou Amber Score) ainda não pode rodar. Recuperação, descritores, fingerprints, similaridade, grafos e ADMET local não dependem de Chimera nem de DOCK6.
 
-**Chimera** precisa estar no `PATH`. O instalador costuma oferecer um atalho em `/usr/local/bin`; se não o criou, adicione a pasta `bin/` do Chimera:
+**Chimera** precisa estar no `PATH`. O instalador costuma oferecer um atalho em `/usr/local/bin`, que basta. Se não o criou, acrescente a pasta `bin/` do Chimera **ao fim** do `PATH`:
 
 ```bash
-export PATH="/caminho/para/chimera-1.17/bin:$PATH"
+export PATH="$PATH:/caminho/para/chimera-1.17/bin"
 ```
+
+A ordem importa: essa pasta contém `python` e `pip` do Python 2.7 embutido no Chimera. Se ela vier antes do ambiente Conda, `python -m pip ...` e `python -m biomolexplorer ...` passam a usar o Python do Chimera. O `biomolexplorer-check` avisa quando isso acontece.
 
 **DOCK6** é localizado automaticamente, nesta ordem: opção `--dock6-path`, variável `BIOMOL_DOCK6_ROOT`, executável `dock6` no `PATH` e as pastas `~/progs/dock6`, `~/dock6`, `/opt/dock6` e `/usr/local/dock6`. Se o DOCK6 estiver em outro lugar, defina a raiz da instalação, a pasta que contém `bin/` e `parameters/`, e não apenas o executável ou a pasta `bin/`:
 
@@ -200,7 +222,7 @@ Em um novo terminal, execute `conda activate BioMolExplorer`, reaplique os expor
 
 O caminho recomendado usa `requirements.yml` para as dependências científicas e `python -m pip install -e '.[ui]'` para registrar o aplicativo. Chimera, DOCK6 e Conda são ferramentas externas, não dependências pip. O extra `ui` sozinho não instala o ambiente científico completo. ADMET-AI permanece opcional e isolado; não instale `.[admet-ml]` no ambiente de docking.
 
-Este guia usa Linux/Bash e Python 3.12. Não há lock Linux distribuído neste checkout; não use um arquivo de lock inexistente. Uma instalação limpa requer rede e disponibilidade dos pacotes declarados. `pip check` verifica metadados Python, não executa os protocolos científicos. Valide as ferramentas externas e um caso de referência antes de usar os resultados em pesquisa.
+Este guia usa Linux/Bash e Python 3.12. O lock em `locks/` reproduz o ambiente validado em Linux x86-64. Uma instalação limpa, com ou sem lock, requer rede e disponibilidade dos pacotes declarados. `pip check` verifica metadados Python, não executa os protocolos científicos. Valide as ferramentas externas e um caso de referência antes de usar os resultados em pesquisa.
 
 ## Suporte estrutural AMBER nativo
 
