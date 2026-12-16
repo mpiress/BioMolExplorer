@@ -67,6 +67,26 @@ Run one line at a time and wait for it to finish without errors. Creating the en
 
 If the environment already exists, update it with `conda env update -f requirements.yml --prune`, then activate it. Repeat `python -m pip install -e '.[ui]'`. The environment includes Open Babel, Vina and the UI. It does not replace Chimera and DOCK6, which remain external installations. `requirements.yml` pins exact versions (for example NumPy 1.26.4 and pandas 2.1.4) so that machine-learning extras cannot silently replace the scientific worker stack; only `meeko` and `gemmi` accept a range. The package requires Python 3.12.
 
+### Reproducible installation from the lock (optional)
+
+`requirements.yml` pins the main versions, but Conda still picks the indirect dependencies at install time. To reproduce the validated environment exactly, with the same 269 packages, use the files in `locks/`, generated for Linux x86-64:
+
+```bash
+conda create -n BioMolExplorer --file locks/linux-64.conda.lock
+conda activate BioMolExplorer
+python -m pip install --no-deps -r locks/linux-64.pip.lock
+python -m pip install -e '.[ui]'
+```
+
+Use this path instead of `conda env create`, not after it. The Conda lock lists every package with its URL and SHA256 and installs without a dependency solve; the pip lock pins the exact PyPI versions. It targets another Linux x86-64 computer and the reproduction of a study; on other platforms, use `requirements.yml`.
+
+Maintainers: after changing `requirements.yml`, regenerate the lock from a clean environment, without BioMolExplorer installed, and commit both together. `tests/test_environment_lock.py` fails while the lock does not match `requirements.yml`.
+
+```bash
+conda env create -p /tmp/biomol-lock -f requirements.yml
+python scripts/lock_environment.py /tmp/biomol-lock
+```
+
 ## 4. Configure paths and check the installation
 
 With the Conda environment active, run the checker:
@@ -202,7 +222,7 @@ In a new terminal, run `conda activate BioMolExplorer`, repeat the exports from 
 
 The recommended route uses `requirements.yml` for scientific dependencies and `python -m pip install -e '.[ui]'` to register the application. Chimera, DOCK6 and Conda are external tools, not pip dependencies. The `ui` extra alone does not install the full scientific environment. ADMET-AI remains optional and isolated; do not install `.[admet-ml]` in the docking environment.
 
-This guide uses Linux/Bash and Python 3.12. No Linux lock is distributed in this checkout; do not use a nonexistent lock file. A clean installation requires network access and availability of the declared packages. `pip check` checks Python metadata, not scientific protocols. Validate external tools and a reference case before using results in research.
+This guide uses Linux/Bash and Python 3.12. The lock in `locks/` reproduces the validated environment on Linux x86-64. A clean installation, with or without the lock, requires network access and availability of the declared packages. `pip check` checks Python metadata, not scientific protocols. Validate external tools and a reference case before using results in research.
 
 ## Native AMBER structural support
 
