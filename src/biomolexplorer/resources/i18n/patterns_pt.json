@@ -749,5 +749,17 @@
   "Compostos com pelo menos um alerta: {0}. Um alerta é sinal para revisão, não prova de toxicidade.": "Compostos com pelo menos um alerta: {0}. Um alerta é sinal para revisão, não prova de toxicidade.",
   "Filtro aplicado ao gráfico: {0}": "Filtro aplicado ao gráfico: {0}",
   "{0} motivos detalhados não listados.": "{0} motivos detalhados não listados.",
-  "Colunas ausentes neste arquivo: {0}": "Colunas ausentes neste arquivo: {0}"
+  "Colunas ausentes neste arquivo: {0}": "Colunas ausentes neste arquivo: {0}",
+  "Applicability domain: {0}": "Domínio de aplicação: {0}",
+  "Domínio de aplicação: {0}": "Domínio de aplicação: {0}",
+  "Uncertainty: {0}": "Incerteza: {0}",
+  "Incerteza: {0}": "Incerteza: {0}",
+  "Source of the predictions: {0}": "Origem das predições: {0}",
+  "Origem das predições: {0}": "Origem das predições: {0}",
+  "Version: {0}": "Versão: {0}",
+  "Versão: {0}": "Versão: {0}",
+  "Model task: {0}": "Tarefa do modelo: {0}",
+  "Tarefa do modelo: {0}": "Tarefa do modelo: {0}",
+  "Species of the training data: {0}": "Espécie dos dados de treino: {0}",
+  "Espécie dos dados de treino: {0}": "Espécie dos dados de treino: {0}"
 }

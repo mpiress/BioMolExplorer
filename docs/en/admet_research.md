@@ -37,6 +37,10 @@ A point of the EGG is a row with finite TPSA and WLOGP: rows without them are no
 
 When an imported file carries no `BBB`/`HIA` column, the platform computes those classes with the local heuristic at display time and records the method with a `(computed for display)` suffix. That record tells a class computed for display from a class the worker wrote, so the summary and the exports do not present it as data of the source file.
 
+The card of each compound declares, per value, its unit, method, origin and availability, and separates four natures of evidence: computed descriptor, this project's heuristic, trained model, and experimental evidence — the last only to record that the platform produces none. The `ADMET_warnings` (salt or mixture, charged structure, large or polar structure) travel with the barrier heuristics they bound. An absent field is `not provided`; never zero and never the negative class.
+
+Endpoints of the trained backend are presented with the name, category, task, species and unit recorded in `endpoint_definitions`, and with the **raw value** of the output: no generic 0.5 threshold is applied and no traffic light is shown. `Pgp_Broccatelli` measures P-gp **inhibition**, not substrate status, and `BBB_Martins` is a trained model distinct from this tool's local BBB heuristic; both are labelled as such in the interface. Beside them, `domain_assessment=not_assessed` and `uncertainty=not_provided` are made visible: there is no applicability-domain check and no prediction interval. No output is presented as clinical risk, confirmed toxicity or free brain exposure.
+
 ## Libraries evaluated
 
 | Resource | Role | Integration decision |

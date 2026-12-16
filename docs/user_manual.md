@@ -295,6 +295,12 @@ Um EGG pode combinar até oito arquivos. Selecione uma análise e use **Incluir 
 
 As contagens vêm do CSV `_evaluated` do mesmo lote, que preserva todo composto válido mesmo no modo **Filtrar pela hipótese**; o painel nomeia o arquivo que contou. Quando esse arquivo não existe, em resultados antigos ou importados, o painel avisa que o denominador é o do arquivo aberto, não o da análise inteira. O cálculo só ocorre quando você expande o painel, de modo que uma biblioteca grande não atrasa a abertura do EGG. **Baixar resumo** exporta as contagens, a origem, o filtro aplicado, os métodos e as limitações em JSON.
 
+**Informações do composto**, ao clicar em um ponto, deixa de ser uma lista única de colunas. A ficha é agrupada em identidade e estrutura, propriedades físico-químicas calculadas, heurísticas de barreira, critérios de triagem e motivos, alertas estruturais por catálogo e endpoints de modelos treinados. Cada valor informa sua unidade, o método que o produziu e sua origem: calculado nesta análise, copiado do arquivo submetido, produzido por modelo treinado ou recalculado apenas para exibição. Um campo ausente aparece como **não fornecido** — nunca como zero e nunca como a classe negativa.
+
+O recolhível **O que cada origem significa** separa as quatro naturezas de evidência: descritor calculado, heurística deste projeto, modelo treinado e evidência experimental. A última existe na lista para dizer que o BioMolExplorer não produz nenhuma: nada na ficha é resultado de ensaio.
+
+Os **avisos sobre a estrutura submetida** — sal ou mistura, estrutura carregada, estrutura grande ou polar — aparecem junto das heurísticas de barreira que eles limitam, e não em uma lista separada. Quando a análise usou ADMET-AI, os endpoints aparecem agrupados pela categoria dos metadados, com nome, tarefa, espécie, unidade e **valor bruto**, sem semáforo e sem corte de 0,5. `ML_Pgp_Broccatelli` é rotulado como inibição de P-gp, não como condição de substrato, e `ML_BBB_Martins` como modelo treinado distinto da heurística BBB local. Ao lado deles, a ficha declara que o domínio de aplicação **não foi avaliado** e que a incerteza **não foi fornecida**.
+
 Seleções de arquivos já salvas nos blocos dispensam nova escolha durante a execução. Em **Execuções**, cada etapa oferece **Remover todos os resultados**, com confirmação; os arquivos podem ser restaurados pelo histórico. A remoção preserva registro e log e fica bloqueada durante execuções ativas.
 ### Vina, DOCK6 e consenso
 
