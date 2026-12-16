@@ -438,5 +438,11 @@
   "Compostos com pelo menos um alerta: {0}. Um alerta é sinal para revisão, não prova de toxicidade.": "Compounds with at least one alert: {0}. An alert is a signal for review, not proof of toxicity.",
   "Filtro aplicado ao gráfico: {0}": "Filter applied to the plot: {0}",
   "{0} motivos detalhados não listados.": "{0} detailed reasons not listed.",
-  "Colunas ausentes neste arquivo: {0}": "Columns absent from this file: {0}"
+  "Colunas ausentes neste arquivo: {0}": "Columns absent from this file: {0}",
+  "Domínio de aplicação: {0}": "Applicability domain: {0}",
+  "Incerteza: {0}": "Uncertainty: {0}",
+  "Origem das predições: {0}": "Source of the predictions: {0}",
+  "Versão: {0}": "Version: {0}",
+  "Tarefa do modelo: {0}": "Model task: {0}",
+  "Espécie dos dados de treino: {0}": "Species of the training data: {0}"
 }

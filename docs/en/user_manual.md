@@ -291,6 +291,12 @@ An EGG can combine up to eight files. Select an analysis and use **Add to the vi
 
 The counts come from the `_evaluated` CSV of the same batch, which keeps every valid compound even in **Filter by hypothesis** mode; the panel names the file it counted. When that file is missing, in legacy or imported results, the panel states that the denominator is the open file's, not the whole analysis'. Counting happens only when you expand the panel, so a large library never delays the EGG plot. **Download summary** exports the counts, the source, the applied filter, the methods and the limitations as JSON.
 
+**Compound information**, on clicking a point, is no longer a single list of columns. The card is grouped into identity and structure, computed physicochemical properties, barrier heuristics, screening criteria and reasons, structural alerts by catalog, and trained-model endpoints. Every value states its unit, the method that produced it and its origin: computed in this analysis, copied from the submitted file, produced by a trained model, or recomputed for display only. An absent field reads **not provided** — never zero and never the negative class.
+
+The collapsible **What each origin means** separates the four natures of evidence: computed descriptor, this project's heuristic, trained model, and experimental evidence. The last is on the list in order to say that BioMolExplorer produces none: nothing on the card is an assay result.
+
+The **warnings about the submitted structure** — salt or mixture, charged structure, large or polar structure — appear next to the barrier heuristics they bound, rather than in a list of their own. When the analysis used ADMET-AI, its endpoints are grouped by the category of their metadata, with name, task, species, unit and **raw value**, with no traffic light and no 0.5 cutoff. `ML_Pgp_Broccatelli` is labelled as P-gp inhibition rather than substrate status, and `ML_BBB_Martins` as a trained model distinct from the local BBB heuristic. Beside them the card states that the applicability domain was **not assessed** and that uncertainty was **not provided**.
+
 ### Vina, DOCK6 and consensus
 
 **Docking with Vina** and **Docking with DOCK6** accept compounds from any block publishing molecules: ChEMBL, PubChem, ZINC, ADMET, fingerprints, graphs, consensus or user imports. Select a table at the compound input and connect the prepared receptor separately. Graphs, ADMET and the other engine are optional.
