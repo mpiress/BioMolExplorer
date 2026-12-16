@@ -540,19 +540,23 @@ class ResultsViewer:
             from biomolexplorer.molecular_network import numeric_properties
             properties=numeric_properties([node],self.molecular_enrichment)[0][identifier]
             if self.molecular_enrichment:controls.append(ft.Text('Fonte molecular adicional: '+str(self.molecular_enrichment['source']['stage_name'])+' · '+str(self.molecular_enrichment['source']['run_id']),size=11))
-        for key, value in properties.items():
-            if key in ('molecule_properties','properties') and any(k.startswith(key+'.') for k in properties):continue
-            from biomolexplorer.admet_config import DESCRIPTORS
-            label = DESCRIPTORS.get(key,str(key)) if self.data['kind']=='egg' else str(key)
-            if self.data['kind']=='graph' and key in ('degree','degree_density','component'):label+=' · registrado no Full Graph'
-            if str(key).startswith('ML_'):
-                definition=(self.data.get('admet_report') or {}).get('provider',{}).get('endpoint_definitions',{}).get(str(key)[3:],{})
-                label=str(key)+' · '+definition.get('units','unidade do endpoint')
-            if self.data['kind']=='graph' and self.molecular_enrichment:
-                label+=' · '+('grafo' if self.nodes[identifier]['properties'].get(key.split('.')[0]) is not None else 'fonte selecionada')
-            rendered = '—' if value is None else json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else f'{value:.5g}' if isinstance(value,float) else str(value)
-            controls.append(ft.Column([ft.Text(label, size=11, color='#64748B'),
-                                       verbatim(ft.Text(rendered, size=13, selectable=True))], spacing=4))
+        if self.data['kind']=='egg':
+            # The ADMET card groups the row and attributes every value; a flat
+            # list of columns cannot say what each number is (#109).
+            from .admet_card import controls as admet_controls
+            shown={k:v for k,v in properties.items()
+                   if not (k in ('molecule_properties','properties') and any(j.startswith(k+'.') for j in properties))}
+            controls.extend(admet_controls(shown,self.data.get('admet_report')))
+        else:
+            for key, value in properties.items():
+                if key in ('molecule_properties','properties') and any(k.startswith(key+'.') for k in properties):continue
+                label = str(key)
+                if key in ('degree','degree_density','component'):label+=' · registrado no Full Graph'
+                if self.molecular_enrichment:
+                    label+=' · '+('grafo' if self.nodes[identifier]['properties'].get(key.split('.')[0]) is not None else 'fonte selecionada')
+                rendered = '—' if value is None else json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else f'{value:.5g}' if isinstance(value,float) else str(value)
+                controls.append(ft.Column([ft.Text(label, size=11, color='#64748B'),
+                                           verbatim(ft.Text(rendered, size=13, selectable=True))], spacing=4))
         if self.data['kind'] == 'graph':
             if self.explorer:
                 metric=self.explorer.metric;values,notice=self.analysis.metrics(self.mode,metric)

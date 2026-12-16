@@ -597,6 +597,8 @@ No resultado, selecione a tabela ADMET, filtre as classes e use hover para ident
 
 **Resumo da análise**, abaixo do gráfico, conta as linhas da tabela avaliada do lote e distingue linhas, pontos plotáveis, selecionados, rejeitados e sem informação de seleção, com matriz BBB × HIA, motivos por critério, alertas e distribuição dos descritores. É calculado sob demanda, ao expandir o painel, e exportável em JSON com origem, filtro, métodos e limitações.
 
+A ficha do composto (`ui/admet_card.py` sobre `admet_card.py`) agrupa a linha em identidade, físico-químicos, heurísticas de barreira, critérios, alertas e endpoints de modelos treinados, e atribui a cada valor unidade, método, origem e disponibilidade. O método gravado na própria linha (`BBB_method`, `HIA_method`, `PGP_method`) prevalece sobre o do relatório e sobre o padrão do módulo, e o sufixo `(computed for display)` é mostrado como recálculo de exibição. Rótulos e unidades do projeto são traduzidos; nomes de coluna do arquivo do leitor e metadados do provedor passam por `verbatim`.
+
 ### Exploração estrutural das redes
 
 O explorador oferece layouts force-directed, Kamada–Kawai, circular, organização

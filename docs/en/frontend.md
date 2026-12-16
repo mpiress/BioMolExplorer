@@ -563,6 +563,8 @@ In results, select the ADMET table, filter classes and hover to identify points.
 
 **Analysis summary**, below the plot, counts the rows of the batch's evaluated table and keeps rows, plottable points, selected, rejected and selection-unavailable compounds apart, with the BBB × HIA matrix, reasons by criterion, alerts and the descriptor distribution. It is computed on demand, when the panel is expanded, and exported as JSON with its source, filter, methods and limitations.
 
+The compound card (`ui/admet_card.py` over `admet_card.py`) groups the row into identity, physicochemical properties, barrier heuristics, criteria, alerts and trained-model endpoints, and attributes unit, method, origin and availability to every value. A method recorded in the row itself (`BBB_method`, `HIA_method`, `PGP_method`) wins over the report's and over the module default, and the `(computed for display)` suffix is shown as a display recomputation. The project's own labels and units are translated; column names from the reader's file and provider metadata go through `verbatim`.
+
 ### Structural network exploration
 
 The explorer offers force-directed, Kamada–Kawai, circular, community layouts and

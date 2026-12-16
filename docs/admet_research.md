@@ -37,6 +37,10 @@ Um ponto do EGG é uma linha com TPSA e WLOGP finitos: linhas sem esses valores 
 
 Quando um arquivo importado não traz as colunas `BBB`/`HIA`, a plataforma calcula essas classes com a heurística local no momento da exibição e registra o método com o sufixo `(computed for display)`. Esse registro distingue a classe calculada na exibição da classe gravada pelo worker, de modo que o resumo e as exportações não a apresentem como dado do arquivo de origem.
 
+A ficha de cada composto declara, por valor, unidade, método, origem e disponibilidade, e separa quatro naturezas de evidência: descritor calculado, heurística deste projeto, modelo treinado e evidência experimental — esta última apenas para registrar que a plataforma não produz nenhuma. Os avisos `ADMET_warnings` (sal ou mistura, estrutura carregada, estrutura grande ou polar) acompanham as heurísticas de barreira que eles limitam. Um campo ausente é `não fornecido`; nunca zero e nunca a classe negativa.
+
+Os endpoints do backend treinado são apresentados com o nome, a categoria, a tarefa, a espécie e a unidade registradas em `endpoint_definitions`, e com o **valor bruto** da saída: nenhum limiar genérico de 0,5 é aplicado e nenhum semáforo é exibido. `Pgp_Broccatelli` mede **inibição** de P-gp, não condição de substrato, e `BBB_Martins` é um modelo treinado distinto da heurística BBB local desta ferramenta; ambos são rotulados como tal na interface. Junto deles ficam visíveis `domain_assessment=not_assessed` e `uncertainty=not_provided`: não há verificação de domínio de aplicação nem intervalo de predição. Nenhuma saída é apresentada como risco clínico, toxicidade confirmada ou exposição cerebral livre.
+
 ## Bibliotecas avaliadas
 
 | Recurso | Adequação ao BioMolExplorer | Decisão |
