@@ -19,6 +19,11 @@ from biomolexplorer.boiled_egg import (BBB, CLASSES, ELLIPSE, FOCI, HIA, METHOD,
                                        margin, performance, reference, trace)
 
 try:
+    from biomolexplorer.ui import results_viewer as viewer_module
+except ImportError:  # pragma: no cover - the ui extra is optional
+    viewer_module = None
+
+try:
     from rdkit import Chem, RDLogger
     from rdkit.Chem import Crippen, rdMolDescriptors
     RDLogger.DisableLog('rdApp.*')
@@ -415,6 +420,125 @@ class PublishedPathTests(unittest.TestCase):
             self.assertEqual(published.components['parameters']['barrier'], 'boiled_egg')
             self.assertTrue(local.superseded)
             self.assertFalse(published.superseded)
+
+
+class InteractiveViewerTests(unittest.TestCase):
+    """What the on-screen EGG says and draws must come from the result's model.
+
+    The exported figure already honoured the model; the interactive viewer did
+    not, and no test caught it because the defect is text and geometry in the
+    UI. A real run through ``biomolexplorer-ui --web`` found it: points
+    classified by the published contours were drawn over the local ellipses,
+    under a caption calling them a local heuristic.
+    """
+
+    LOCAL_CAPTION = ('EGG local: aproximação heurística de permeação passiva; não é uma predição '
+                     'SwissADME validada. A cor indica BBB, não P-gp. Pontos fora das regiões '
+                     'continuam visíveis. Clique para inspecionar propriedades e motivos da seleção.')
+
+    def setUp(self):
+        if viewer_module is None:
+            self.skipTest('Install the ui extra to test Flet controls')
+        import pandas as pd
+        self.compounds = pd.DataFrame([
+            {'molecule_chembl_id': 'A', 'canonical_smiles': 'CCO', 'source': 'Imported',
+             'TPSA': 20.23, 'WLOGP': 1.4, 'BBB': 'BBB+'},
+            {'molecule_chembl_id': 'B', 'canonical_smiles': 'CCC', 'source': 'ChEMBL',
+             'TPSA': 110.0, 'WLOGP': 0.5, 'BBB': 'BBB-'}])
+
+    def viewer(self, model=None):
+        import asyncio
+        from types import SimpleNamespace
+        from biomolexplorer.visualizations import egg_view
+        async def call(function, *args): return function(*args)
+        async def guard(action): await action()
+        ui = SimpleNamespace(page=SimpleNamespace(update=lambda: None), token='test-token',
+                             call=call, guard=guard, store=SimpleNamespace(project=lambda token, pid: None))
+        view = egg_view(self.compounds, 'EGG')
+        if model is not None:
+            view = dict(view, barrier_model=model)
+        built = viewer_module.ResultsViewer(ui, 'project', view)
+        built.build()
+        del asyncio
+        return built
+
+    @staticmethod
+    def outline(shape):
+        """The vertices of a drawn region, in screen coordinates."""
+        return [(element.x, element.y) for element in shape.elements
+                if hasattr(element, 'x') and hasattr(element, 'y')]
+
+    @staticmethod
+    def encloses(polygon, point):
+        """Ray casting: is the projected point inside the drawn region?"""
+        x, y = point
+        inside_polygon = False
+        for index in range(len(polygon)):
+            x1, y1 = polygon[index - 1]
+            x2, y2 = polygon[index]
+            if (y1 > y) != (y2 > y) and x < x1 + (y - y1) / (y2 - y1) * (x2 - x1):
+                inside_polygon = not inside_polygon
+        return inside_polygon
+
+    def test_the_regions_drawn_are_the_ones_that_classified_these_points(self):
+        """The decisive one: a point the classifier calls inside is drawn inside.
+
+        With the local ellipses under published classifications this fails for
+        BBB, which is exactly what the screen showed.
+        """
+        import flet.canvas as canvas
+        built = self.viewer('boiled_egg')
+        regions = built.egg_regions()
+        self.assertTrue(all(isinstance(shape, canvas.Path) for shape in regions))
+        outlines = {HIA: self.outline(regions[0]), BBB: self.outline(regions[2])}
+        for name, polygon in outlines.items():
+            for tpsa, wlogp in ((20.23, 1.4), (110.0, 0.5), (38.0, 3.2), (300.0, 8.0)):
+                with self.subTest(region=name, tpsa=tpsa, wlogp=wlogp):
+                    self.assertEqual(self.encloses(polygon, built.project(tpsa, wlogp)),
+                                     inside(name, tpsa, wlogp))
+
+    def test_the_local_model_still_draws_its_own_ellipses(self):
+        import flet.canvas as canvas
+        from biomolexplorer.egg_plot import REGIONS
+        regions = self.viewer('local').egg_regions()
+        self.assertTrue(all(isinstance(shape, canvas.Oval) for shape in regions))
+        self.assertEqual(len(regions), 2 * len(REGIONS))
+
+    def test_a_view_written_before_the_choice_existed_reads_as_local(self):
+        """Those results were produced by the heuristic, and must say so."""
+        import flet.canvas as canvas
+        built = self.viewer()
+        self.assertEqual(built.barrier_model, 'local')
+        self.assertTrue(all(isinstance(shape, canvas.Oval) for shape in built.egg_regions()))
+        self.assertEqual(viewer_module.EGG_CAPTIONS[built.barrier_model], self.LOCAL_CAPTION)
+
+    def test_an_unknown_model_is_not_guessed_at(self):
+        self.assertEqual(self.viewer('swissadme').barrier_model, 'local')
+
+    def test_each_model_is_named_in_its_caption_and_legend(self):
+        local, published = viewer_module.EGG_CAPTIONS['local'], viewer_module.EGG_CAPTIONS['boiled_egg']
+        self.assertNotEqual(local, published)
+        self.assertIn('Daina & Zoete', published)
+        self.assertIn('não se aplica', published)
+        self.assertNotIn('Daina', local)
+        self.assertIn('Daina & Zoete', viewer_module.EGG_LEGENDS['boiled_egg'])
+        self.assertNotIn('Daina', viewer_module.EGG_LEGENDS['local'])
+
+    def test_no_caption_claims_the_published_performance(self):
+        for text in (*viewer_module.EGG_CAPTIONS.values(), *viewer_module.EGG_LEGENDS.values()):
+            for claim in ('0,70', '0,78', '93%', '89%', 'validado', 'acurácia'):
+                with self.subTest(text=text[:40], claim=claim):
+                    self.assertNotIn(claim, text)
+
+    def test_every_viewer_string_is_translated_in_both_catalogs(self):
+        """A literal the audit accepts can still render Portuguese in English."""
+        from biomolexplorer.i18n import dictionary
+        english, portuguese = dictionary('en'), dictionary('pt')
+        for text in (*viewer_module.EGG_CAPTIONS.values(), *viewer_module.EGG_LEGENDS.values()):
+            with self.subTest(text=text[:40]):
+                self.assertIn(text, english)
+                self.assertIn(english[text], portuguese)
+                self.assertEqual(portuguese[english[text]], text)
 
 
 if __name__ == '__main__':

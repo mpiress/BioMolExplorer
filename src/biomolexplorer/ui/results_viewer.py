@@ -11,7 +11,19 @@ from biomolexplorer.visualizations import PointIndex, molecule_image, separated_
 from .feedback import close_dialog
 from .zoom import zoomable_view
 from .localization import verbatim
-from biomolexplorer.egg_plot import bounds as egg_bounds,REGIONS,COLORS,tick_values
+from biomolexplorer.egg_plot import bounds as egg_bounds,REGIONS,PUBLISHED_FILL,COLORS,tick_values
+
+# What the interactive EGG says about itself, per barrier model. Each result
+# keeps the wording of the model that produced it; nothing here reclassifies
+# history, and no text claims the published performance for our descriptors.
+EGG_LEGENDS={
+ 'local':'Branco: região HIA · amarelo: região BBB',
+ 'boiled_egg':'Branco: região HIA · amarelo: região BBB · contornos publicados por Daina & Zoete (2016)',
+}
+EGG_CAPTIONS={
+ 'local':'EGG local: aproximação heurística de permeação passiva; não é uma predição SwissADME validada. A cor indica BBB, não P-gp. Pontos fora das regiões continuam visíveis. Clique para inspecionar propriedades e motivos da seleção.',
+ 'boiled_egg':'EGG publicado: contornos de Daina & Zoete (2016) avaliados com descritores RDKit, e não com o WLOGP dos autores; o desempenho publicado não se aplica a estes resultados. A cor indica BBB, não P-gp. Pontos fora das regiões continuam visíveis. Clique para inspecionar propriedades e motivos da seleção.',
+}
 
 BLUE = '#2552E8'
 INK = '#172B4D'
@@ -238,6 +250,42 @@ class ResultsViewer:
                                          (self.HEIGHT-dy*scale)/2+(y-ymin)*scale)
         return {key: self.project(node['x'], node['y']) for key, node in nodes.items()}
 
+    @property
+    def barrier_model(self):
+        """The model that classified these points, as the result recorded it.
+
+        A view written before the choice existed states nothing and was
+        produced by the legacy heuristic, so it reads as ``local``. The model
+        is never taken from the session's configuration: that would redraw a
+        stored result under contours it never used.
+        """
+        declared=self.data.get('barrier_model')
+        return declared if declared in ('local','boiled_egg') else 'local'
+
+    def egg_regions(self):
+        """The regions of this result's own model.
+
+        Drawing the local ellipses under published classifications would put
+        points on the far side of their own class, so the published contours
+        are traced from the same foci the classifier tests.
+        """
+        if self.barrier_model=='boiled_egg':
+            from biomolexplorer.boiled_egg import BBB,HIA,trace
+            shapes=[]
+            for name in (HIA,BBB):
+                points=[self.project(x,y) for x,y in trace(name,points=160)]
+                for paint in (ft.Paint(color=PUBLISHED_FILL[name]),
+                              ft.Paint(color='#94A3B8',stroke_width=1,style=ft.PaintingStyle.STROKE)):
+                    shapes.append(canvas.Path([canvas.Path.MoveTo(*points[0]),
+                        *[canvas.Path.LineTo(x,y) for x,y in points[1:]],canvas.Path.Close()],paint=paint))
+            return shapes
+        shapes=[]
+        for cx,cy,rx,ry,color in REGIONS:
+            x1,y1=self.project(cx-rx,cy+ry);x2,y2=self.project(cx+rx,cy-ry)
+            shapes.append(canvas.Oval(x1,y1,x2-x1,y2-y1,paint=ft.Paint(color=color)))
+            shapes.append(canvas.Oval(x1,y1,x2-x1,y2-y1,paint=ft.Paint(color='#94A3B8',stroke_width=1,style=ft.PaintingStyle.STROKE)))
+        return shapes
+
     def egg_background(self):
         shapes=[];xmin,xmax,ymin,ymax=self.bounds
         for value in tick_values(xmin,xmax):
@@ -248,10 +296,7 @@ class ResultsViewer:
             x,y=self.project(xmin,value)
             shapes.append(canvas.Line(65,y,self.WIDTH-40,y,paint=ft.Paint(color='#DCE5EF',stroke_width=.6)))
             shapes.append(verbatim(canvas.Text(14,y-7,f'{value:g}',style=ft.TextStyle(size=12,color=INK))))
-        for cx,cy,rx,ry,color in REGIONS:
-            x1,y1=self.project(cx-rx,cy+ry);x2,y2=self.project(cx+rx,cy-ry)
-            shapes.append(canvas.Oval(x1,y1,x2-x1,y2-y1,paint=ft.Paint(color=color)))
-            shapes.append(canvas.Oval(x1,y1,x2-x1,y2-y1,paint=ft.Paint(color='#94A3B8',stroke_width=1,style=ft.PaintingStyle.STROKE)))
+        shapes += self.egg_regions()
         shapes += [canvas.Line(65,35,65,self.HEIGHT-55,paint=ft.Paint(color='#64748B',stroke_width=1)),
             canvas.Line(65,self.HEIGHT-55,self.WIDTH-40,self.HEIGHT-55,paint=ft.Paint(color='#64748B',stroke_width=1)),
             verbatim(canvas.Text(self.WIDTH/2-35,self.HEIGHT-24,'TPSA (Å²)',style=ft.TextStyle(size=14,color=INK))),
@@ -740,7 +785,7 @@ class ResultsViewer:
             return ft.Column([*heading,body],spacing=16) if heading else body
         else:
             style=[ft.Row([ft.Text('● BBB+ · laranja',color=COLORS['BBB+'],size=12),ft.Text('■ BBB− · azul',color=COLORS['BBB-'],size=12),
-                ft.Text('Branco: região HIA · amarelo: região BBB',size=12,color=INK)],wrap=True,spacing=18)]
+                ft.Text(EGG_LEGENDS[self.barrier_model],size=12,color=INK)],wrap=True,spacing=18)]
             members=(self.data.get('composition') or {}).get('members') or []
             if len(members)>1:
                 # Each included file has one outline colour, named here and in
@@ -748,7 +793,7 @@ class ResultsViewer:
                 style.append(ft.Row([ft.Row([ft.Container(width=12,height=12,border_radius=6,bgcolor='#F8FAFD',
                     border=ft.Border.all(2,member['color'])),verbatim(ft.Text(member['label'],size=12,color=INK))],spacing=6)
                     for member in members],wrap=True,spacing=16))
-        description = 'Os componentes ficam separados. Escolha um componente para explorar seus vértices. Clique em um composto para destacar seus vizinhos e navegar pelas relações. Arraste o fundo e use o zoom.' if self.data['kind'] == 'graph' else 'EGG local: aproximação heurística de permeação passiva; não é uma predição SwissADME validada. A cor indica BBB, não P-gp. Pontos fora das regiões continuam visíveis. Clique para inspecionar propriedades e motivos da seleção.'
+        description = 'Os componentes ficam separados. Escolha um componente para explorar seus vértices. Clique em um composto para destacar seus vizinhos e navegar pelas relações. Arraste o fundo e use o zoom.' if self.data['kind'] == 'graph' else EGG_CAPTIONS[self.barrier_model]
         report=self.data.get('admet_report')
         if report:
             from biomolexplorer.admet_config import PROFILES
