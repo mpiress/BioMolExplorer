@@ -55,17 +55,44 @@ def shown(value):
     return str(value)
 
 
-def cell(value):
-    return ft.DataCell(verbatim(ft.Text(str(value))))
+def cell(value, data=True):
+    """A data cell is kept as written; a label cell is translated like any label.
+
+    File names, compound ids and coordinates are data and must survive a change
+    of language untouched.  The class marks, the configuration values and the
+    "not recorded" mark are this panel's own vocabulary, so they belong to the
+    language the reader chose.
+    """
+    text = ft.Text(str(value))
+    return ft.DataCell(verbatim(text) if data else text)
 
 
-def table(columns, rows):
+def table(columns, rows, labels=()):
+    """``labels`` names the columns that hold our vocabulary, not the data."""
     return ft.DataTable(columns=[ft.DataColumn(ft.Text(name)) for name in columns],
-                        rows=[ft.DataRow(cells=[cell(value) for value in row]) for row in rows],
+                        rows=[ft.DataRow(cells=[cell(value, index not in labels)
+                                                for index, value in enumerate(row)])
+                              for row in rows],
                         heading_row_height=38, data_row_max_height=40, column_spacing=24)
 
 
-def divergence_block(divergence, selected=None):
+def translator_of(page):
+    """The session's translator, or plain text when none is installed."""
+    translator = getattr(page, 'translator', None)
+    return translator if translator else (lambda value: value)
+
+
+def joined(labels, translate):
+    """Our labels, translated before being joined.
+
+    Joined into one sentence they land inside an interpolation slot, which is
+    preserved as written because it usually carries a file name or an id.  The
+    labels are ours, so each is translated here, before the join.
+    """
+    return ', '.join(translate(label) for label in labels)
+
+
+def divergence_block(divergence, selected=None, translate=None):
     """The whole disagreement, shown on the card of one of its points.
 
     Selecting a point of a divergent compound would otherwise show one side of
@@ -73,16 +100,18 @@ def divergence_block(divergence, selected=None):
     id of the point being shown, so the reader sees which row is on screen.
     """
     from biomolexplorer.admet_comparison import classify
+    translate = translate or (lambda value: value)
     records = divergence['records']
     kinds = classify(records)
     rows = [heading('Este composto recebeu registros discordantes', size=13),
             note('Os arquivos incluídos discordam em: '
-                 + ', '.join(KIND_LABELS.get(kind, kind) for kind in kinds), color=WARN, size=12),
+                 + joined([KIND_LABELS.get(kind, kind) for kind in kinds], translate),
+                 color=WARN, size=12),
             table(['Arquivos', 'TPSA', 'WLOGP', 'BBB', 'HIA', 'Ponto exibido'],
                   [[' | '.join(record['sets']), f"{record['x']:.5g}", f"{record['y']:.5g}",
                     record['BBB'] or UNKNOWN, record['HIA'] or UNKNOWN,
                     'Sim' if record['node'] == selected else 'Não']
-                   for record in records]),
+                   for record in records], labels={3, 4, 5}),
             note(NEVER_RESOLVED, color=WARN)]
     return rows
 
@@ -146,7 +175,7 @@ class ADMETComparisonPanel:
                 configuration = hypothesis['configuration']
                 rows.append(table(['Campo', 'Valor'],
                                   [[FIELD_LABELS.get(key, key), shown(configuration.get(key))]
-                                   for key in HYPOTHESIS if key in configuration]))
+                                   for key in HYPOTHESIS if key in configuration], labels={0, 1}))
                 # A pattern, not a row of fragments: the sentence is translated
                 # and the recorded provider and version are put back as written.
                 rows.append(note('Origem das predições: ' + shown(hypothesis['provider'])
@@ -157,8 +186,9 @@ class ADMETComparisonPanel:
             blocks.append(ft.Column(rows, spacing=6))
         differing = self.comparison['differing']
         if differing['fields']:
+            translate = translator_of(self.ui.page)
             blocks.append(note('Os arquivos incluídos aplicaram hipóteses diferentes em: '
-                               + ', '.join(FIELD_LABELS.get(field, field) for field in differing['fields'])
+                               + joined([FIELD_LABELS.get(field, field) for field in differing['fields']], translate)
                                + '. Comparar classes entre eles compara perguntas diferentes.', color=WARN, size=12))
         if differing['unknown']:
             blocks.append(note('Sem relatório, e portanto sem hipótese declarada: '
@@ -175,10 +205,11 @@ class ADMETComparisonPanel:
                        + ' · Compostos com registros discordantes: ' + str(totals['divergent']), size=12),
                   table(['Tipo de divergência', 'Compostos'],
                         [[KIND_LABELS[kind], totals[kind]] for kind in KINDS]
-                        + [['Mais de um tipo no mesmo composto', totals['combined']]]),
+                        + [['Mais de um tipo no mesmo composto', totals['combined']]], labels={0}),
                   note(OVERLAP), note(NEVER_RESOLVED, color=WARN)]
         if self.subset_label:
-            blocks.append(ft.Row([note('Filtro aplicado ao gráfico: '), verbatim(note(self.subset_label))],
+            # The filter is named from a fixed set of ours, not by the reader.
+            blocks.append(ft.Row([note('Filtro aplicado ao gráfico: '), note(self.subset_label)],
                                  spacing=0, wrap=True))
         return blocks
 
@@ -198,12 +229,13 @@ class ADMETComparisonPanel:
             return blocks
         for entry in self.comparison['divergent']:
             rows = [ft.Row([verbatim(ft.Text(str(entry['id']), size=13, weight=ft.FontWeight.W_600)),
-                            note(' · ' + ', '.join(KIND_LABELS.get(kind, kind) for kind in entry['kinds']))],
+                            note(' · ' + joined([KIND_LABELS.get(kind, kind) for kind in entry['kinds']],
+                                                translator_of(self.ui.page)))],
                            spacing=0, wrap=True),
                     table(['Arquivos', 'TPSA', 'WLOGP', 'BBB', 'HIA'],
                           [[' | '.join(record['sets']), f"{record['x']:.5g}", f"{record['y']:.5g}",
                             record['BBB'] or UNKNOWN, record['HIA'] or UNKNOWN]
-                           for record in entry['records']]),
+                           for record in entry['records']], labels={3, 4}),
                     ft.Row([self.point_button(record) for record in entry['records']], wrap=True, spacing=4)]
             blocks.append(ft.Column(rows, spacing=6))
         truncated = self.comparison['truncated']['divergent']

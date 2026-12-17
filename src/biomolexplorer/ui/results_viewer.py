@@ -599,8 +599,8 @@ class ResultsViewer:
             if divergence:
                 # A point of a divergent compound is one side of a disagreement;
                 # the card says so and shows the other sides (#110).
-                from .admet_comparison import divergence_block
-                controls.extend(divergence_block(divergence,identifier))
+                from .admet_comparison import divergence_block,translator_of
+                controls.extend(divergence_block(divergence,identifier,translator_of(self.ui.page)))
             shown={k:v for k,v in properties.items()
                    if not (k in ('molecule_properties','properties') and any(j.startswith(k+'.') for j in properties))}
             controls.extend(admet_controls(shown,self.data.get('admet_report')))
