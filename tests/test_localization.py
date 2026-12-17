@@ -189,4 +189,33 @@ class LocalizationCoverageTests(unittest.TestCase):
                             f'{path.name}:{node.lineno}: {message}')
 
 
+    def test_run_outcome_card_follows_a_language_change_after_the_run(self):
+        """The card is written by the worker's catalog, not by the phrases.
+
+        Its words are rendered from message keys and then protected from
+        translation, because the catalogs of phrases do not carry them. The
+        protection used to freeze the card in the language of the session that
+        built it: the reader changed language and went on reading "Concluído"
+        beside an English screen. The keys now travel with the controls, so the
+        card is written again, while the counts and the duration it reports are
+        measurements and stay as measured.
+        """
+        from biomolexplorer.ui.run_presentation import outcome_overview
+        run=dict(stages=[dict(status='succeeded',configuration=dict(enabled=True),artifacts=[])],
+                 status='succeeded',created=0,updated=97)
+        page=LocalizedPage(Page(),'pt')
+        page.add(outcome_overview(run,[],language='pt'))
+        shown=lambda:[c.value for c in walk(page.controls) if isinstance(c,ft.Text)]
+        self.assertIn('Concluído',shown());self.assertIn('Etapas concluídas',shown())
+        measurements=[value for value in shown() if value in ('1 / 1','0','00:01:37')]
+        page.set_language('en');page.update()
+        self.assertIn('Completed',shown());self.assertIn('Completed stages',shown())
+        self.assertIn('Explore each stage’s results below.',shown())
+        for word in ('Concluído','Etapas concluídas','Arquivos registrados','Etapas reaproveitadas','Duração'):
+            self.assertNotIn(word,shown())
+        self.assertEqual([value for value in shown() if value in ('1 / 1','0','00:01:37')],measurements)
+        page.set_language('pt');page.update()
+        self.assertIn('Concluído',shown());self.assertIn('Duração',shown())
+
+
 if __name__=='__main__':unittest.main()

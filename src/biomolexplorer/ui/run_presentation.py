@@ -2,7 +2,7 @@
 import flet as ft
 from .run_progress import elapsed,ACTIVE
 from biomolexplorer.i18n import RuntimeMessages
-from .localization import verbatim
+from .localization import runtime_message,verbatim
 
 STATES={
     'historical':('#64748B','#F1F5F9',ft.Icons.HISTORY),
@@ -50,18 +50,22 @@ def outcome_overview(run,actions,language='pt'):
         if not s.get('results_stale') and not s.get('dependency_obsolete')
         for p in s.get('artifacts',[])})
     reused=sum(s['status']=='succeeded' and not any(s.get(key) for key in ('outputs_removed','results_stale','dependency_obsolete')) and bool(s.get('reused')) for s in stages)
-    description=messages('run.overview.'+('paused' if paused else 'cleared' if display_status=='cleared' else 'succeeded' if run['status']=='succeeded' else 'active' if run['status'] in ACTIVE else 'stopped'))
-    metrics=[(messages('run.metric.completed'),f'{completed} / {total}'),(messages('run.metric.files'),str(files)),
-        (messages('run.metric.reused'),str(reused))]
+    overview='run.overview.'+('paused' if paused else 'cleared' if display_status=='cleared' else 'succeeded' if run['status']=='succeeded' else 'active' if run['status'] in ACTIVE else 'stopped')
+    # The counts and the duration are measurements; the words around them are
+    # worker messages, and each keeps its key so that a reader who changes
+    # language reads this card in the language chosen, not in the one it was
+    # built in.
+    metrics=[('run.metric.completed',f'{completed} / {total}'),('run.metric.files',str(files)),
+        ('run.metric.reused',str(reused))]
     if run['status'] not in ACTIVE:
-        metrics.append((messages('run.metric.duration'),elapsed(run['created'],run['updated'])))
+        metrics.append(('run.metric.duration',elapsed(run['created'],run['updated'])))
     cards=[ft.Container(col={'xs':6,'lg':3},padding=12,bgcolor='#FFFFFF',border_radius=10,
         border=ft.Border.all(1,'#E2E8F0'),content=ft.Column([
             verbatim(ft.Text(value,size=21,weight=ft.FontWeight.W_600,color='#172B4D')),
-            verbatim(ft.Text(label,size=12,color='#64748B'))],spacing=3)) for label,value in metrics]
+            runtime_message(ft.Text(messages(key),size=12,color='#64748B'),key)],spacing=3)) for key,value in metrics]
     return ft.Container(padding=18,bgcolor=background,border_radius=14,content=ft.Column([
         ft.Row([state_icon(display_status),ft.Column([
-            verbatim(ft.Text(messages('run.status.'+display_status),size=22,weight=ft.FontWeight.W_600,color=color)),
-            verbatim(ft.Text(description,size=13,color='#64748B'))],expand=True,spacing=4)],spacing=12),
+            runtime_message(ft.Text(messages('run.status.'+display_status),size=22,weight=ft.FontWeight.W_600,color=color),'run.status.'+display_status),
+            runtime_message(ft.Text(messages(overview),size=13,color='#64748B'),overview)],expand=True,spacing=4)],spacing=12),
         ft.ResponsiveRow(cards,spacing=10,run_spacing=10),
         *([ft.Row(actions,wrap=True,spacing=10)] if actions else [])],spacing=16))

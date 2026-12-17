@@ -8,7 +8,7 @@ from functools import lru_cache
 
 import flet as ft
 import flet.canvas as canvas
-from biomolexplorer.i18n import ROOT,dictionary,locales,language_info
+from biomolexplorer.i18n import ROOT,RuntimeMessages,dictionary,locales,language_info
 
 CATALOG = ROOT / 'en.json'
 PATTERNS = CATALOG.with_name('patterns.json')
@@ -81,6 +81,21 @@ def verbatim(control, *attributes):
     """Protect user content and scientific text from presentation translation."""
     control._biomol_verbatim = set(attributes) if attributes else True
     return control
+
+
+def runtime_message(control, key, attribute='value', **arguments):
+    """Keep a worker message answering to the language the reader chooses now.
+
+    A runtime message is rendered from its key in the language of the session
+    that built the control, and then protected from translation, because the
+    catalogs of phrases do not carry it. Protection alone freezes it in that
+    language: a reader who changes language afterwards keeps reading the
+    previous one. The key therefore travels with the control and is read again
+    on every localization, in the language in force at that moment.
+    """
+    control._biomol_runtime = {**getattr(control, '_biomol_runtime', {}),
+                               attribute: (key, arguments)}
+    return verbatim(control, *control._biomol_runtime)
 
 
 @lru_cache(maxsize=1)
@@ -202,6 +217,11 @@ class LocalizedPage:
         if hasattr(control, '_frozen'):
             return
         protected = getattr(control, '_biomol_verbatim', set())
+        # A message kept by its key is rendered again here, so that changing
+        # language reaches it too. It is protected from the loop below, whose
+        # catalogs of phrases do not hold the runtime messages.
+        for name, (key, arguments) in getattr(control, '_biomol_runtime', {}).items():
+            setattr(control, name, RuntimeMessages(self.translator.language)(key, **arguments))
         saved = getattr(control, '_biomol_messages', {})
         attributes = list(self._labels)
         if isinstance(control, (ft.Text, canvas.Text)):
