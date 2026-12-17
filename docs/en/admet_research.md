@@ -55,7 +55,17 @@ The second requirement is **not** met by any available implementation. RDKit's C
 
 The consequence, measured over the article's own sets with the descriptors this platform computes, is uneven between the two classes. For HIA the cost is small: MCC from 0.7047 to 0.6943, with 14 of the 660 molecules (2.1%) changing sides. For BBB the cost is large: MCC from 0.7853 to 0.6683 and accuracy from 0.8962 to 0.8423, with 14 of the 260 (5.4%) changing sides. The published performance therefore **cannot** be attributed to a result computed with this platform's descriptors, and any use of the model has to declare the descriptor source alongside the method.
 
-None of this is wired into the pipeline yet: the module stands alone and no existing analysis changes classification because of it.
+### Choosing between the two models
+
+The **How to classify BBB and HIA** option selects the analysis's barrier model. The default is `local`, the historical heuristic with its local ellipse and penalties; `boiled_egg` uses the published contours, with no penalty at all — reusing them would produce a third model that nobody validated.
+
+No existing result changes. The default computes exactly the same descriptors and draws the same figure, byte for byte, and that is checked by a test rather than merely asserted. The chosen model enters the per-molecule cache key, so the two never share an entry; and every analysis records the model that produced it, both in `Barrier_model` and in each row's `BBB_method` and `HIA_method`. A visualization written before this release declares no model and is read as `local`, which is what in fact produced it.
+
+In the published mode each row also carries `TPSA_SandP` — TPSA under the strict definition of Methods S9 — and the margins `BBB_margin` and `HIA_margin`, which say how far from the trace the compound fell. The margin matters because borderline classification is decided by small values: three of the article's 920 training molecules lie within 0.004.
+
+The recorded label names the contours **and** the descriptors: `BOILED-Egg contours (Daina-Zoete 2016) + RDKit TPSA(S,P) + Crippen MolLogP v1`. That is a deliberate choice of honesty — calling the result "Daina–Zoete's BOILED-Egg" would attribute to it a performance that, by the measurement above, this platform's descriptors do not reach. The plot and the report carry the same caveat, and no output quotes the published accuracy.
+
+Wiring the barrier model into the pipeline moved eight cache identities, all with an audited alias in `processing_compatibility.json` (`audit_2026_12_16_issue_111_published_egg`). Six of them — docking, preparation, consensus and dynamics — moved only because `admet_config.py` gained an option and sits in the import closure of those operations; no file in those areas was touched. The raw digest of `caad/admet.py` gets no alias, by design, but per-molecule entries already computed are adopted under the new key instead of recomputed.
 
 ## Libraries evaluated
 

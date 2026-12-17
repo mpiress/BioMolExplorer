@@ -36,10 +36,27 @@ LEGACY_WRAPPERS=(
     '5de268cade582e75e1ec4639e9308c6a5c8f5ddbf95192998ff0d42ad35f8b95',
     '034b594b828e99bb1785841b97c6de5321468a4395bbbd58814fcadb6bdf3a4b',
 )
+# ``(evaluator file digest, calculate AST digest)`` of each earlier release
+# whose local-heuristic descriptors are still valid. #111 added a second
+# barrier model to both files, which moved both digests without changing what
+# the local path computes - verified molecule by molecule against a recorded
+# baseline in ``tests/test_boiled_egg.py``.
+SUPERSEDED_IMPLEMENTATIONS=(
+    ('8de6fae7588bcaa1a08a1f8305ae244032d720cc7c96988b03c90970485ead70',
+     'b6ebfef2ddaf2621a8cbe8d3b9b40ada1e1cdbfa8d41458bc425094db1531711'),
+)
 
 
-def calculate(evaluator,alerts,legacy,smiles):
-    """The descriptors of one molecule, or ``None`` when it cannot be parsed."""
+def calculate(evaluator,alerts,legacy,smiles,barrier='local'):
+    """The descriptors of one molecule, or ``None`` when it cannot be parsed.
+
+    ``barrier`` selects the barrier model. ``'local'`` is the historical
+    heuristic and produces exactly the dictionary this function always
+    produced, key for key and value for value; ``'boiled_egg'`` replaces the
+    two classes with the published contours and adds the descriptors and
+    margins that decided them. Nothing is recomputed for a stored result: the
+    model is part of the cache key, so the two never share an entry.
+    """
     props=evaluator.calculate_properties(smiles)
     if props is None:return None
     result={k:v for k,v in props.items() if k!='Mol'}
@@ -48,6 +65,7 @@ def calculate(evaluator,alerts,legacy,smiles):
         HIA=evaluator.classify_hia(props['TPSA'],props['WLOGP']),
         PGP=evaluator.predict_pgp(props['MW'],props['TPSA'],props['WLOGP'],props['HBD']) if legacy else 'not_evaluated',
         _legacy_toxic=bool(evaluator.is_toxic(props['Mol'])) if legacy else False)
+    if barrier=='boiled_egg':result.update(evaluator.classify_barriers_published(props['Mol']))
     return result
 
 
@@ -66,21 +84,36 @@ def _valid(metadata):
 
 
 class DescriptorCache:
-    def __init__(self,destination,evaluator,alerts,legacy):
+    def __init__(self,destination,evaluator,alerts,legacy,barrier='local'):
         from rdkit import rdBase
         from caad.admet import MoleculeEvaluator
         from .cache_signature import components
         from .calculation_cache import CalculationCache
         from .stage_cache import file_digest
         self.cache=CalculationCache(NAMESPACE,destination)
-        self.evaluator,self.alerts,self.legacy=evaluator,alerts,legacy
+        self.evaluator,self.alerts,self.legacy,self.barrier=evaluator,alerts,legacy,barrier
         evaluator_digest=file_digest(inspect.getfile(MoleculeEvaluator))
+        # The barrier model joins the key only when it is not the historical
+        # one, so a molecule already computed under the local heuristic keeps
+        # the key it was stored under. Adding it unconditionally would have
+        # discarded every entry in the project to record a choice that had not
+        # changed.
+        chosen={} if barrier=='local' else dict(barrier=barrier)
         self.components=components(operation='admet_descriptors',
-            parameters=dict(alerts=alerts,legacy=bool(legacy)),tools={'rdkit':rdBase.rdkitVersion},
+            parameters=dict(alerts=alerts,legacy=bool(legacy),**chosen),tools={'rdkit':rdBase.rdkitVersion},
             implementation=dict(evaluator=evaluator_digest,calculation=_function_digest(_DEFINED)),
             schema_version=SCHEMA_VERSION)
         self.legacy_recipes=[dict(rdkit=rdBase.rdkitVersion,evaluator=evaluator_digest,wrapper=wrapper,
                                   alerts=alerts,legacy=bool(legacy)) for wrapper in LEGACY_WRAPPERS]
+        # Entries written by the evaluator and the ``calculate`` of #111's
+        # predecessor. The local path computes the same dictionary as before -
+        # the published classifier only ever runs under its own key - so those
+        # entries stay valid and are carried over instead of recomputed.
+        self.superseded=[components(operation='admet_descriptors',
+            parameters=dict(alerts=alerts,legacy=bool(legacy)),tools={'rdkit':rdBase.rdkitVersion},
+            implementation=dict(evaluator=evaluator,calculation=calculation),
+            schema_version=SCHEMA_VERSION)
+            for evaluator,calculation in (SUPERSEDED_IMPLEMENTATIONS if barrier=='local' else ())]
         self.memory={};self.decisions=[];self.explained=0
 
     def get(self,smiles):
@@ -91,6 +124,14 @@ class DescriptorCache:
         key=signature(dict(self.components,inputs={'molecule':subject}))
         if key in self.memory:return copy.deepcopy(self.memory[key])
         metadata=self.cache.metadata(key)
+        if not _valid(metadata):
+            for earlier in self.superseded:
+                old=self.cache.metadata(signature(dict(earlier,inputs={'molecule':subject})))
+                if _valid(old):
+                    metadata=dict(properties=old['properties'],components=self.components,subject=subject,
+                                  carried_over=True)
+                    self.cache.remember(key,{},metadata)
+                    break
         if not _valid(metadata):
             for recipe in self.legacy_recipes:
                 old=self.cache.metadata(identity(dict(recipe,smiles=smiles)))
@@ -106,7 +147,7 @@ class DescriptorCache:
         reason,changes=self.cache.explain(key,self.components,subject,detail=self.explained<EXAMPLES) if self.cache.reuse else ('reuse_disabled',None)
         if changes:self.explained+=1
         started=time.monotonic()
-        result=calculate(self.evaluator,self.alerts,self.legacy,smiles)
+        result=calculate(self.evaluator,self.alerts,self.legacy,smiles,self.barrier)
         self.decisions.append(dict(key=key,outcome='recomputed',reason=reason,seconds=time.monotonic()-started,
                                    subject=smiles,difference=changes))
         if result is None:return None

@@ -136,10 +136,44 @@ class MoleculeEvaluator:
         value = (((tpsa - 75) ** 2) / (75 ** 2)) + (((logp - 2.0) ** 2) / (3.0 ** 2))
         return "HIA+" if value <= 1 else "HIA-"
 
+    def classify_barriers_published(self, mol):
+        """HIA and BBB by the published BOILED-Egg contours.
+
+        Three things separate this from the two classifiers above, and all three
+        are deliberate:
+
+        * the contours are the ones Daina and Zoete published, not this
+          project's local approximation;
+        * there is no penalty term. The published model is the ellipse alone
+          (Methods S5), so reusing the local BBB penalties would silently make
+          it a third, unvalidated classifier;
+        * the descriptors are computed here rather than taken from ``TPSA`` and
+          ``WLOGP``, because Methods S9 requires the strict definition
+          *including sulfur and phosphorus*, which ``Descriptors.TPSA`` omits.
+
+        What stays unfaithful is the lipophilicity: the authors' WLOGP comes
+        from their own Wildman-Crippen implementation and no available one
+        reproduces it, RDKit's Crippen least badly. The returned method records
+        the descriptor source for exactly that reason.
+        """
+        from biomolexplorer.boiled_egg import BBB, HIA, LABEL, inside, margin
+        tpsa = rdMolDescriptors.CalcTPSA(mol, includeSandP=True)
+        logp = Descriptors.MolLogP(mol)
+        return {
+            'BBB': 'BBB+' if inside(BBB, tpsa, logp) else 'BBB-',
+            'HIA': 'HIA+' if inside(HIA, tpsa, logp) else 'HIA-',
+            'BBB_margin': margin(BBB, tpsa, logp),
+            'HIA_margin': margin(HIA, tpsa, logp),
+            'TPSA_SandP': tpsa,
+            'BBB_method': LABEL,
+            'HIA_method': LABEL,
+        }
+
 
 class BoiledEggPlotter:
     @staticmethod
-    def plot(df, output_path, output_image_file):
+    def plot(df, output_path, output_image_file, barrier_model='local'):
         from biomolexplorer.egg_plot import egg_png
         from biomolexplorer.visualizations import egg_view
-        Path(directory(output_path),output_image_file).write_bytes(egg_png(egg_view(df,'EGG · BioMolExplorer')))
+        Path(directory(output_path),output_image_file).write_bytes(egg_png(
+            dict(egg_view(df,'EGG · BioMolExplorer'),barrier_model=barrier_model)))

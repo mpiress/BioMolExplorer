@@ -49,6 +49,17 @@ CITATION = 'Daina & Zoete, ChemMedChem 2016, 11:1117-1121, doi:10.1002/cmdc.2016
 METHOD = 'BOILED-Egg (Daina-Zoete 2016)'
 VERSION = '2016.1'
 
+#: What this platform computes in place of the authors' descriptors.
+DESCRIPTORS = 'RDKit TPSA(S,P) + Crippen MolLogP'
+
+#: The method recorded on a row classified here. It names the contours *and*
+#: the descriptors, because they are not the ones the contours were trained on
+#: and the measured cost of the substitution is not negligible - see
+#: ``PUBLISHED`` against the figures in ``docs/admet_research.md``. Calling this
+#: "BOILED-Egg de Daina-Zoete" without qualification would claim a performance
+#: this platform does not reach.
+LABEL = 'BOILED-Egg contours (Daina-Zoete 2016) + ' + DESCRIPTORS + ' v1'
+
 HIA, BBB = 'HIA', 'BBB'
 CLASSES = (HIA, BBB)
 

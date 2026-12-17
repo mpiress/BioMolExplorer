@@ -10,6 +10,7 @@ CHOICES={
  'hia_target':('Hipótese de absorção intestinal',{'any':'Não restringir HIA','HIA+':'Priorizar HIA+','HIA-':'Priorizar HIA−'}),
  'rule_set':('Regras físico-químicas',{'none':'Não impor regra','lipinski':'Lipinski · regra de cinco','veber':'Veber · polaridade e flexibilidade','oral':'Lipinski + Veber','fragment':'Fragmentos · regra de três ampliada'}),
  'alert_policy':('Como tratar os alertas estruturais?',{'annotate':'Anotar para revisão','exclude':'Rejeitar na seleção da hipótese'}),
+ 'barrier_model':('Como classificar BBB e HIA',{'local':'Heurística local deste projeto','boiled_egg':'Contornos BOILED-Egg com descritores RDKit'}),
 }
 ML_PROPERTIES=['ML_HIA_Hou','ML_BBB_Martins','ML_hERG','ML_AMES','ML_DILI','ML_CYP3A4_Veith',
     'ML_Pgp_Broccatelli','ML_Solubility_AqSolDB','ML_PPBR_AZ','ML_Clearance_Hepatocyte_AZ','ML_Half_Life_Obach']
@@ -40,6 +41,9 @@ class AdmetSettings:
         self.readiness=ft.Text('ADMET-AI disponível para execução local.' if self.available else
             'ADMET-AI indisponível: utilize RDKit local ou instale o ambiente opcional antes de executar.',size=12,
             color='#15803D' if self.available else '#B45309')
+        self.barriers=ft.Text(size=12,color='#475569')
+        self.fields['barrier_model'].on_select=self.barrier_changed
+        self.barrier_changed()
         self.fields['prediction_backend'].on_select=self.backend_changed
         for key in ('admet_mode','bbb_target','hia_target','rule_set','alert_policy'):
             self.fields[key].on_select=self.update_summary
@@ -55,7 +59,7 @@ class AdmetSettings:
             show_help(self.ui,'Métodos e limites ADMET',[ft.Text(p,size=13) for p in paragraphs],paragraphs)
         self.control=ft.Container(data='wide',content=ft.Column([
             section('Objetivo e saída',[grid([self.profile,self.fields['admet_mode']]),self.note,
-                self.fields['prediction_backend'],self.readiness,ft.Text('Saídas por entrada: BBB+, BBB−, HIA+, HIA−; um arquivo da regra escolhida e uma tabela única de alertas com colunas por catálogo. As classificações são independentes e preservam a origem.',size=12,color='#475569')]),
+                self.fields['prediction_backend'],self.readiness,self.fields['barrier_model'],self.barriers,ft.Text('Saídas por entrada: BBB+, BBB−, HIA+, HIA−; um arquivo da regra escolhida e uma tabela única de alertas com colunas por catálogo. As classificações são independentes e preservam a origem.',size=12,color='#475569')]),
             section('Critérios de seleção',[grid([self.fields['bbb_target'],self.fields['hia_target'],self.fields['rule_set'],self.violations]),self.criteria_summary]),
             ft.ExpansionTile(title=ft.Text('Alertas para revisão química'),expanded=bool(config['alert_policy']=='exclude'),controls=[
                 ft.ResponsiveRow(alert_controls,spacing=12,run_spacing=8),self.fields['alert_policy']],controls_padding=16),
@@ -83,6 +87,7 @@ class AdmetSettings:
         self.note.value=PROFILES[profile]['description']
         # Applying a preset intentionally resets its criteria, while retaining model choice and custom ranges.
         for key in ('bbb_target','hia_target','rule_set','alert_policy'):self.fields[key].value=config[key]
+        # The barrier model is a methodological choice, not part of a preset's criteria.
         self.violations.value=str(config['max_rule_violations'])
         self.fields['admet_mode'].value='annotate' if profile in ('exploratory','natural_products','custom') else 'filter'
         self.update_summary();self.ui.page.update()
@@ -97,6 +102,22 @@ class AdmetSettings:
         from .action_help import show_help
         description=ALERT_CATALOGS[name]
         show_help(self.ui,name,[ft.Text(description,size=14)],[description])
+
+    def barrier_changed(self,e=None):
+        """Say which model is about to run, and what it does not claim.
+
+        The published contours are reachable, but not with the descriptors they
+        were trained on, so the note names that cost instead of leaving the
+        choice looking like a free upgrade.
+        """
+        if self.fields['barrier_model'].value=='boiled_egg':
+            self.barriers.value=('Contornos publicados por Daina & Zoete (2016), sem as penalidades locais. '
+                'Os descritores são os do RDKit, não os dos autores: sobre os conjuntos do próprio artigo '
+                'essa troca reclassifica 2,1% em HIA e 5,4% em BBB, e o desempenho publicado não se aplica.')
+        else:
+            self.barriers.value=('Heurística histórica deste projeto: elipse local e penalidades adicionais. '
+                'Não é uma reprodução do modelo publicado.')
+        if e is not None:self.ui.page.update()
 
     def backend_changed(self,e):
         if self.fields['prediction_backend'].value=='admet_ai' and not self.available:

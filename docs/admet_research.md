@@ -55,7 +55,17 @@ A segunda exigência **não** é atendida por nenhuma implementação disponíve
 
 A consequência, medida sobre os conjuntos do próprio artigo com os descritores que esta plataforma calcula, é desigual entre as duas classes. Em HIA o custo é pequeno: MCC de 0,7047 para 0,6943, com 14 das 660 moléculas (2,1%) mudando de lado. Em BBB o custo é grande: MCC de 0,7853 para 0,6683 e acurácia de 0,8962 para 0,8423, com 14 das 260 (5,4%) mudando de lado. Portanto o desempenho publicado **não** pode ser atribuído a um resultado calculado com os descritores desta plataforma, e qualquer uso do modelo precisa declarar a origem dos descritores junto do método.
 
-Nada disso está ligado ao pipeline ainda: o módulo é independente e nenhuma análise existente muda de classificação por causa dele.
+### Escolher entre os dois modelos
+
+A opção **Como classificar BBB e HIA** escolhe o modelo de barreira da análise. O padrão é `local`, a heurística histórica com elipse local e penalidades; `boiled_egg` usa os contornos publicados, sem nenhuma penalidade — reaproveitá-las produziria um terceiro modelo, não validado por ninguém.
+
+Nenhum resultado existente muda. O padrão calcula exatamente os mesmos descritores e desenha a mesma figura, byte a byte, e isso é verificado por teste, não apenas afirmado. O modelo escolhido entra na chave de cache por molécula, de modo que os dois nunca compartilham uma entrada; e cada análise grava o modelo que a produziu, tanto em `Barrier_model` quanto nos campos `BBB_method` e `HIA_method` de cada linha. Uma visualização gravada antes desta versão não declara modelo algum e é lida como `local`, que é o que de fato a produziu.
+
+No modo publicado, cada linha recebe também `TPSA_SandP` — a TPSA pela definição estrita do Método S9 — e as margens `BBB_margin` e `HIA_margin`, que dizem a que distância do traço o composto ficou. A margem importa porque a classificação de fronteira é decidida por valores pequenos: três das 920 moléculas de treinamento do artigo ficam a menos de 0,004.
+
+O rótulo gravado nomeia os contornos **e** os descritores: `BOILED-Egg contours (Daina-Zoete 2016) + RDKit TPSA(S,P) + Crippen MolLogP v1`. Essa é uma escolha deliberada de honestidade — chamar o resultado de "BOILED-Egg de Daina–Zoete" atribuiria a ele um desempenho que, pela medição acima, não se alcança com os descritores desta plataforma. O gráfico e o relatório trazem a mesma ressalva, e nenhuma saída cita a acurácia publicada.
+
+Mover o modelo de barreira para dentro do pipeline deslocou oito identidades de cache, todas com alias auditado em `processing_compatibility.json` (`audit_2026_12_16_issue_111_published_egg`). Seis delas — docking, preparo, consenso e dinâmica — se moveram apenas porque `admet_config.py` ganhou uma opção e está no fecho de importação dessas operações; nenhum arquivo dessas áreas foi tocado. O digest bruto de `caad/admet.py` não recebe alias, por desenho, mas as entradas por molécula já calculadas são adotadas sob a chave nova em vez de recalculadas.
 
 ## Bibliotecas avaliadas
 
