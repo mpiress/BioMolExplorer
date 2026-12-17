@@ -282,5 +282,140 @@ class DescriptorCompatibilityTests(unittest.TestCase):
         self.assertGreater(loss[BBB], 0.10)
 
 
+@unittest.skipIf(Chem is None, 'RDKit is not installed')
+class LocalPathUnchangedTests(unittest.TestCase):
+    """Adding a model must not disturb the one that produced every stored result.
+
+    This is the claim the audited alias in ``processing_compatibility.json``
+    rests on, so it is asserted rather than argued: with the default model the
+    descriptors are the same dictionary and the figure is the same bytes.
+    """
+
+    #: sha256 of the single-file EGG figure, rendered before #111 touched it.
+    FIGURE = '6123bfb4cfb6dff40b62d0882b57ad3c1677b9b6cc325f4219e67f77c717c175'
+    MODEL = {'title': 'EGG · BioMolExplorer', 'nodes': [
+        {'id': 'A', 'x': 63.6, 'y': 1.31, 'properties': {'BBB': 'BBB+'}},
+        {'id': 'B', 'x': 180.0, 'y': -1.5, 'properties': {'BBB': 'BBB-'}},
+        {'id': 'C', 'x': 40.0, 'y': 3.0, 'properties': {}}]}
+    SAMPLE = ('CC(=O)Oc1ccccc1C(=O)O', 'CN1C=NC2=C1C(=O)N(C)C(=O)N2C',
+              'CC(C)Cc1ccc(cc1)C(C)C(O)=O', 'NS(=O)(=O)Cc1noc2ccccc12',
+              'CCCCNC(=S)Nc1ccccc1')
+
+    def setUp(self):
+        from caad.admet import MoleculeEvaluator
+        self.evaluator = MoleculeEvaluator()
+
+    def descriptors(self, barrier):
+        from biomolexplorer.admet_descriptors import calculate
+        return [calculate(self.evaluator, ['PAINS', 'BRENK'], True, smiles, barrier)
+                for smiles in self.SAMPLE]
+
+    def test_the_default_model_is_the_local_heuristic(self):
+        from biomolexplorer.admet_config import DEFAULTS, OPTIONS
+        self.assertEqual(DEFAULTS['barrier_model'], 'local')
+        self.assertEqual(OPTIONS['barrier_model'], ['local', 'boiled_egg'])
+
+    def test_the_local_model_adds_no_column_and_changes_no_value(self):
+        default = self.descriptors('local')
+        for row in default:
+            self.assertNotIn('TPSA_SandP', row)
+            self.assertNotIn('BBB_margin', row)
+        # The classes still come from the legacy formulas, penalties included.
+        for row, smiles in zip(default, self.SAMPLE):
+            molecule = Chem.MolFromSmiles(smiles)
+            properties = self.evaluator.calculate_properties(smiles)
+            self.assertEqual(row['BBB'], self.evaluator.classify_bbb(
+                properties['TPSA'], properties['WLOGP'], properties['MW'],
+                properties['HBD'], properties['RB']), smiles)
+            self.assertEqual(row['HIA'], self.evaluator.classify_hia(
+                properties['TPSA'], properties['WLOGP']), smiles)
+            self.assertIsNotNone(molecule)
+
+    def test_the_legacy_figure_is_unchanged_byte_for_byte(self):
+        import hashlib
+        from biomolexplorer.egg_plot import egg_png
+        self.assertEqual(hashlib.sha256(egg_png(self.MODEL)).hexdigest(), self.FIGURE)
+
+    def test_a_view_that_declares_nothing_is_drawn_as_the_local_heuristic(self):
+        import hashlib
+        from biomolexplorer.egg_plot import egg_png
+        declared = egg_png(dict(self.MODEL, barrier_model='local'))
+        self.assertEqual(hashlib.sha256(declared).hexdigest(), self.FIGURE)
+
+    def test_the_published_model_draws_a_different_figure(self):
+        import hashlib
+        from biomolexplorer.egg_plot import egg_png
+        published = hashlib.sha256(egg_png(dict(self.MODEL, barrier_model='boiled_egg'))).hexdigest()
+        self.assertNotEqual(published, self.FIGURE)
+
+    def test_the_superseded_implementation_recorded_is_the_one_that_was_replaced(self):
+        """The alias claims old per-molecule entries are still valid; this is the pair."""
+        from biomolexplorer import admet_descriptors
+        self.assertEqual(admet_descriptors.SUPERSEDED_IMPLEMENTATIONS,
+                         (('8de6fae7588bcaa1a08a1f8305ae244032d720cc7c96988b03c90970485ead70',
+                           'b6ebfef2ddaf2621a8cbe8d3b9b40ada1e1cdbfa8d41458bc425094db1531711'),))
+
+
+@unittest.skipIf(Chem is None, 'RDKit is not installed')
+class PublishedPathTests(unittest.TestCase):
+    """What the published model writes on a row, and what it refuses to reuse."""
+
+    def setUp(self):
+        from caad.admet import MoleculeEvaluator
+        self.evaluator = MoleculeEvaluator()
+
+    def test_it_records_the_contours_and_the_descriptor_source_in_one_label(self):
+        from biomolexplorer.boiled_egg import LABEL
+        verdict = self.evaluator.classify_barriers_published(
+            Chem.MolFromSmiles('CC(=O)Oc1ccccc1C(=O)O'))
+        self.assertEqual(verdict['BBB_method'], LABEL)
+        self.assertEqual(verdict['HIA_method'], LABEL)
+        # A label that named only the contours would claim the published
+        # accuracy, which the measurement above shows this does not reach.
+        self.assertIn('Daina-Zoete 2016', LABEL)
+        self.assertIn('RDKit', LABEL)
+
+    def test_it_uses_the_tpsa_the_article_asks_for(self):
+        """Methods S9 wants sulfur and phosphorus counted; the legacy column does not."""
+        for smiles, published in (('NS(=O)(=O)Cc1noc2ccccc12', 94.57),
+                                  ('CCCCNC(=S)Nc1ccccc1', 56.15)):
+            molecule = Chem.MolFromSmiles(smiles)
+            verdict = self.evaluator.classify_barriers_published(molecule)
+            self.assertAlmostEqual(verdict['TPSA_SandP'], published, places=2, msg=smiles)
+            legacy = self.evaluator.calculate_properties(smiles)['TPSA']
+            self.assertLess(legacy, published - 1, smiles)
+
+    def test_it_carries_no_penalty_term_from_the_local_classifier(self):
+        """A point inside the published BBB contour is BBB+, penalties or not.
+
+        The local classifier would reject some of these on its penalty count;
+        reusing that term would have produced a third, unvalidated model.
+        """
+        from biomolexplorer.boiled_egg import BBB, inside
+        inconsistent = []
+        for row in reference(BBB):
+            molecule = Chem.MolFromSmiles(row['smiles'])
+            verdict = self.evaluator.classify_barriers_published(molecule)
+            expected = inside(BBB, verdict['TPSA_SandP'],
+                              Chem.Descriptors.MolLogP(molecule))
+            if (verdict['BBB'] == 'BBB+') != expected:
+                inconsistent.append(row['name'])
+        self.assertEqual(inconsistent, [])
+
+    def test_the_two_models_never_share_a_cache_entry(self):
+        from biomolexplorer.admet_descriptors import DescriptorCache
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            local = DescriptorCache(folder, self.evaluator, ['PAINS'], False, 'local')
+            published = DescriptorCache(folder, self.evaluator, ['PAINS'], False, 'boiled_egg')
+            self.assertNotEqual(local.components, published.components)
+            # And the default keeps the key it has always had, which is what
+            # lets existing entries be adopted rather than recomputed.
+            self.assertNotIn('barrier', local.components['parameters'])
+            self.assertEqual(published.components['parameters']['barrier'], 'boiled_egg')
+            self.assertTrue(local.superseded)
+            self.assertFalse(published.superseded)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -14,8 +14,9 @@ from .visualizations import MAX_VIEW_BYTES, MAX_GRAPH_BYTES, SUFFIX, egg_view, l
 # class computed here instead, for a file that carries none, has to say so: the
 # summary and the compound card would otherwise present it as data of the file,
 # and once a second method exists (#111) nothing would tell the two apart.
-DISPLAY_METHODS = {'BBB': 'BioMolExplorer legacy ellipse + penalties v1 (computed for display)',
-                   'HIA': 'BioMolExplorer local ellipse v1 (computed for display)'}
+DISPLAY_SUFFIX = '(computed for display)'
+DISPLAY_METHODS = {'BBB': 'BioMolExplorer legacy ellipse + penalties v1 '+DISPLAY_SUFFIX,
+                   'HIA': 'BioMolExplorer local ellipse v1 '+DISPLAY_SUFFIX}
 
 FILTERS = {'all': 'Todos os compostos da tabela', 'BBB+': 'Apenas BBB+',
            'BBB-': 'Apenas BBB−', 'HIA+': 'Apenas HIA+', 'HIA-':'Apenas HIA−',
@@ -644,14 +645,41 @@ class ResultFiles:
         else:
             import pandas as pd
             model = egg_view(pd.read_csv(io.BytesIO(self.store.read_file(token, pid, filename))), path.stem+' · BOILED-Egg')
+        report = self.admet_report(token, pid, rid, sid, filename, run=run, choices=choices)
+        # A stored view already declares its model; a view built here from a CSV
+        # takes it from the analysis's own report, and falls back to the local
+        # heuristic when the file declares nothing. Either way the model comes
+        # from the result, never from the configuration open in this session.
+        declared = (report or {}).get('barrier_model') or (report or {}).get('configuration', {}).get('barrier_model')
+        stored = model.get('barrier_model')
+        if stored not in ('local', 'boiled_egg'):
+            # A view written before #111 declares nothing, and it was the local
+            # heuristic; the report of its own analysis is the only other thing
+            # allowed to say otherwise. The configuration open in this session
+            # never is.
+            model['barrier_model'] = declared if declared in ('local', 'boiled_egg') else 'local'
         nodes = model['nodes']
         # User-supplied results may omit classification columns. Compute missing
         # classifications with the same evaluator used by the ADMET worker.
         if any(not n['properties'].get('BBB') or not n['properties'].get('HIA') for n in nodes):
             from caad.admet import MoleculeEvaluator
             evaluator = MoleculeEvaluator()
+            published = model.get('barrier_model') == 'boiled_egg'
             for node in nodes:
                 props = node['properties']
+                if published:
+                    # Filling a gap with the local heuristic inside an analysis
+                    # run under the published contours would put two models in
+                    # one table, so the model of the file is used for both.
+                    extra = evaluator.calculate_properties(props.get('canonical_smiles', ''))
+                    if extra is None:
+                        continue
+                    verdict = evaluator.classify_barriers_published(extra['Mol'])
+                    for name in ('HIA', 'BBB'):
+                        if not props.get(name):
+                            props[name] = verdict[name]
+                            props.setdefault(name+'_method', verdict[name+'_method']+' '+DISPLAY_SUFFIX)
+                    continue
                 if not props.get('HIA'):
                     props['HIA'] = evaluator.classify_hia(node['x'], node['y'])
                     props.setdefault('HIA_method', DISPLAY_METHODS['HIA'])
@@ -671,7 +699,7 @@ class ResultFiles:
             nodes = [n for n in nodes if n['properties'].get(subset[:3]) == subset]
         return dict(model,nodes=nodes,title=path.stem+' · '+FILTERS[subset],
                     dataset_origin=next(c for c in choices if c['path']==filename),
-                    admet_report=self.admet_report(token,pid,rid,sid,filename,run=run,choices=choices))
+                    admet_report=report)
 
     def admet_summary(self, token, pid, rid, sid, filename, *, limit=20):
         """Counts of one ADMET analysis, read from the table that holds its denominator.

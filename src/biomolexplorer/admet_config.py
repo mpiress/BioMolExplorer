@@ -30,7 +30,7 @@ OPTIONS = {
     'admet_profile':list(PROFILES), 'admet_mode':['annotate','filter'],
     'prediction_backend':['rdkit','admet_ai'], 'bbb_target':['any','BBB+','BBB-'],
     'hia_target':['any','HIA+','HIA-'], 'rule_set':['none','lipinski','veber','oral','fragment'],
-    'alert_policy':['annotate','exclude'],
+    'alert_policy':['annotate','exclude'], 'barrier_model':['local','boiled_egg'],
 }
 PARAMETERS=set(OPTIONS)|{'max_rule_violations','alert_catalogs','property_limits'}
 ALERT_CATALOGS = {
@@ -42,7 +42,8 @@ ALERT_CATALOGS = {
 }
 DEFAULTS=dict(admet_profile='legacy',admet_mode='filter',prediction_backend='rdkit',
               bbb_target='any',hia_target='any',rule_set='none',max_rule_violations=0,
-              alert_policy='annotate',alert_catalogs=['PAINS','BRENK'],property_limits={})
+              alert_policy='annotate',alert_catalogs=['PAINS','BRENK'],property_limits={},
+              barrier_model='local')
 
 
 def resolve_config(parameters):

@@ -29,7 +29,7 @@ OPERATIONS = {
     'retrieve_zinc': OperationSpec('wrappers.crawlers', 'load_zinc', ('base_input_path',), ('filename','verbose','download_workers')),
     'prepare_structures': OperationSpec('wrappers.redocking', 'prepare_structures', ('base_input_path', 'target'),
         ('pdb_codes', 'pH', 'charge_type', 'preparation_options', 'base_selected_mols', 'mol_filename', 'receptor_prepared', 'docking_engines')),
-    'admet': OperationSpec('wrappers.admet', 'ADMETWrapper', ('base_input_path',), ('input_file', 'verbose','admet_profile','admet_mode','prediction_backend','bbb_target','hia_target','rule_set','max_rule_violations','alert_policy','alert_catalogs','property_limits','dataset_origin')),
+    'admet': OperationSpec('wrappers.admet', 'ADMETWrapper', ('base_input_path',), ('input_file', 'verbose','admet_profile','admet_mode','prediction_backend','bbb_target','hia_target','rule_set','max_rule_violations','alert_policy','alert_catalogs','property_limits','dataset_origin','barrier_model')),
     'fingerprints': OperationSpec('wrappers.molecular_analyzer', 'generate_fingerprints',
         ('base_input_path',), ('morgan_n_bits', 'radius', 'files', 'morgan', 'maccs', 'pharmacophore', 'chunk_size')),
     'similarity': OperationSpec('wrappers.molecular_analyzer', 'compute_similarity',

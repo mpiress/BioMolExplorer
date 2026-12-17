@@ -26,17 +26,37 @@ from kernel.utilities import fileHandling
 from biomolexplorer.visualizations import egg_view, write_view, SUFFIX
 #----------------------------------------------------------------------------------------------
 
+# The method recorded on every row, per barrier model. A result keeps the
+# strings of the model that produced it: nothing here reclassifies history.
+BARRIER_METHODS={
+ 'local':dict(BBB_method='BioMolExplorer legacy ellipse + penalties v1',
+              HIA_method='BioMolExplorer local ellipse v1'),
+ 'boiled_egg':{},  # classify_barriers_published writes BBB_method and HIA_method itself
+}
+BARRIER_REPORT={
+ 'local':dict(BBB='Local legacy ellipse with penalties; not validated BOILED-Egg',
+              HIA='Local ellipse approximation; passive permeability only'),
+ 'boiled_egg':dict(
+    BBB='BOILED-Egg BBB contour (Daina-Zoete 2016, Figure S2/Data S2) with RDKit TPSA(S,P) and Crippen logP; no local penalty',
+    HIA='BOILED-Egg HIA contour (Daina-Zoete 2016, Figure S1/Data S1) with RDKit TPSA(S,P) and Crippen logP',
+    barrier_descriptors='The published contours were trained on the authors OpenBabel WLOGP, which no available implementation reproduces. '
+        'Measured over the article own training sets, substituting RDKit descriptors moves MCC from 0.7047 to 0.6943 for HIA and from 0.7853 to 0.6683 for BBB. '
+        'The published performance does not apply to these results.'),
+}
+#----------------------------------------------------------------------------------------------
+
 class ADMETWrapper:
 
     def __init__(self, base_output_path, base_input_path=None, input_file=None, verbose=0,
                  admet_profile='legacy', admet_mode=None, prediction_backend='rdkit',
                  bbb_target=None, hia_target=None, rule_set=None, max_rule_violations=None,
-                 alert_policy=None, alert_catalogs=None, property_limits=None,dataset_origin=None):
+                 alert_policy=None, alert_catalogs=None, property_limits=None,dataset_origin=None,
+                 barrier_model=None):
         from biomolexplorer.admet_config import resolve_config
         self.config=resolve_config(dict(admet_profile=admet_profile,admet_mode=admet_mode,
             prediction_backend=prediction_backend,bbb_target=bbb_target,hia_target=hia_target,
             rule_set=rule_set,max_rule_violations=max_rule_violations,alert_policy=alert_policy,
-            alert_catalogs=alert_catalogs,property_limits=property_limits))
+            alert_catalogs=alert_catalogs,property_limits=property_limits,barrier_model=barrier_model))
         self.base_output_path = base_output_path
         self.set_output_path()
 
@@ -49,7 +69,7 @@ class ADMETWrapper:
         # Descriptors are checkpointed per molecule (ADR-004); subsets, merges
         # and thresholds are applied outside the cache.
         self.descriptors=DescriptorCache(self.base_output_path,self.evaluator,self.config['alert_catalogs'],
-                                         self.config['admet_profile']=='legacy')
+                                         self.config['admet_profile']=='legacy',self.config['barrier_model'])
         self.df_results = None
         self.excluded_count = 0
 
@@ -107,8 +127,9 @@ class ADMETWrapper:
                 result=row.to_dict()
                 result.update(properties)
                 result.update(PGP=properties['PGP'] if self.config['admet_profile']=='legacy' else 'not_evaluated',
-                    BBB_method='BioMolExplorer legacy ellipse + penalties v1',HIA_method='BioMolExplorer local ellipse v1',
-                    ADMET_profile=self.config['admet_profile'],Prediction_backend=self.config['prediction_backend'])
+                    **BARRIER_METHODS[self.config['barrier_model']],
+                    ADMET_profile=self.config['admet_profile'],Prediction_backend=self.config['prediction_backend'],
+                    Barrier_model=self.config['barrier_model'])
                 result.update(predictions.get(smiles,{}))
                 reasons=selection_reasons(result,self.config)
                 if self.config['admet_profile']=='legacy':
@@ -117,7 +138,7 @@ class ADMETWrapper:
                 result.update(ADMET_selected=not reasons,ADMET_reasons='; '.join(reasons))
                 rows.append(result)
             columns=list(dict.fromkeys([*df_input.columns,*DESCRIPTORS,'BBB','HIA','PGP','BBB_method','HIA_method',
-                'StructuralAlert_count','StructuralAlerts','ADMET_warnings','ADMET_profile','Prediction_backend','ADMET_selected','ADMET_reasons',
+                'StructuralAlert_count','StructuralAlerts','ADMET_warnings','ADMET_profile','Prediction_backend','Barrier_model','ADMET_selected','ADMET_reasons',
                 *['Alert_'+name for name in self.config['alert_catalogs']],
                 *[key for row in rows for key in row]]))
             evaluated=pd.DataFrame(rows,columns=columns)
@@ -134,9 +155,8 @@ class ADMETWrapper:
             metadata=dict(schema_version=SCHEMA_VERSION,outputs=outputs,dataset_origin=origin,output_stem=filename,
                 configuration=self.config,provider=provider,rdkit_version=rdBase.rdkitVersion,
                 evaluated=len(evaluated),selected=len(selected),output=len(results),
-                descriptors=DESCRIPTORS,methods=dict(
-                    BBB='Local legacy ellipse with penalties; not validated BOILED-Egg',
-                    HIA='Local ellipse approximation; passive permeability only',
+                descriptors=DESCRIPTORS,barrier_model=self.config['barrier_model'],methods=dict(
+                    **BARRIER_REPORT[self.config['barrier_model']],
                     ESOL_logS='RDKit ESOL-style refit by Pat Walters, log10 mol/L',
                     logKp='Potts–Guy-style regression with RDKit logP substitution, log10 cm/s',
                     alerts='RDKit PAINS/BRENK/NIH/ZINC/ChEMBL matches; not proof of toxicity'),
@@ -155,9 +175,16 @@ class ADMETWrapper:
     def generate_plot(self, results, filename):
         if results is None:
             raise ValueError("Nenhum dado processado para gerar o gráfico.")
-        BoiledEggPlotter.plot(results, self.base_output_path, filename+'_egg.png')
+        BoiledEggPlotter.plot(results, self.base_output_path, filename+'_egg.png',
+                              self.config['barrier_model'])
+        # The model that classified these points is stored with them, so a
+        # figure redrawn later cannot be drawn under a model it did not use.
+        # Set here rather than inside egg_view: that function sits in the import
+        # closure of nearly every operation, and editing it would have moved
+        # sixteen cache identities to carry one string.
         write_view(Path(self.base_output_path) / (filename + '_egg' + SUFFIX),
-                   egg_view(results, filename + ' · BOILED-Egg'))
+                   dict(egg_view(results, filename + ' · BOILED-Egg'),
+                        barrier_model=self.config['barrier_model']))
 
 
     def print_summary(self, results):
