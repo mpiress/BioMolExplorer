@@ -83,18 +83,33 @@ def verbatim(control, *attributes):
     return control
 
 
-def runtime_message(control, key, attribute='value', **arguments):
+class Message:
+    """A message of the execution catalog, carried by its key."""
+
+    def __init__(self, key, **arguments):
+        self.key = key
+        self.arguments = arguments
+
+
+def render_message(parts, language):
+    """Write a label from its parts: catalog messages and phrases of ours."""
+    translate = Translator(language)
+    return ''.join(RuntimeMessages(language)(part.key, **part.arguments)
+                   if isinstance(part, Message) else translate(part) for part in parts)
+
+
+def runtime_message(control, language, *parts, attribute='value'):
     """Keep a worker message answering to the language the reader chooses now.
 
-    A runtime message is rendered from its key in the language of the session
-    that built the control, and then protected from translation, because the
-    catalogs of phrases do not carry it. Protection alone freezes it in that
-    language: a reader who changes language afterwards keeps reading the
-    previous one. The key therefore travels with the control and is read again
-    on every localization, in the language in force at that moment.
+    A message of the execution catalog is rendered from its key in the language
+    of the session that built the control, and then protected from translation,
+    because the catalogs of phrases do not carry it. Protection alone freezes it
+    in that language: a reader who changes language afterwards keeps reading the
+    previous one. The parts therefore travel with the control and are written
+    again on every localization, in the language in force at that moment.
     """
-    control._biomol_runtime = {**getattr(control, '_biomol_runtime', {}),
-                               attribute: (key, arguments)}
+    control._biomol_runtime = {**getattr(control, '_biomol_runtime', {}), attribute: parts}
+    setattr(control, attribute, render_message(parts, language))
     return verbatim(control, *control._biomol_runtime)
 
 
@@ -220,8 +235,8 @@ class LocalizedPage:
         # A message kept by its key is rendered again here, so that changing
         # language reaches it too. It is protected from the loop below, whose
         # catalogs of phrases do not hold the runtime messages.
-        for name, (key, arguments) in getattr(control, '_biomol_runtime', {}).items():
-            setattr(control, name, RuntimeMessages(self.translator.language)(key, **arguments))
+        for name, parts in getattr(control, '_biomol_runtime', {}).items():
+            setattr(control, name, render_message(parts, self.translator.language))
         saved = getattr(control, '_biomol_messages', {})
         attributes = list(self._labels)
         if isinstance(control, (ft.Text, canvas.Text)):

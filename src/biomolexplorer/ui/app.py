@@ -1505,11 +1505,14 @@ class WorkspaceUI(ProjectTools):
                     icon=ft.Icons.DOWNLOAD,on_click=self.event(self.download_stage_report,project_id,path,result_run_id,stage['id']))
                     for index,path in enumerate(reports)]
                 display_status='cleared' if stage.get('outputs_removed') else 'historical' if stage.get('dependency_obsolete') else stage['status']
-                stage_label=self.message('run.status.'+('cleared' if stage.get('outputs_removed') else 'historical' if stage.get('dependency_obsolete') else 'reused' if stage.get('reused') else 'provided' if stage.get('provided') else stage['status']))
-                if stage.get('coverage_pending'):stage_label+=' · '+self.tr('Há processamento pendente para as novas entradas.')
-                if stage.get('_execution_status'):stage_label+=' · '+self.message('run.status.'+stage['_execution_status'])
-                if stage.get('excluded_records'):stage_label+=self.message('run.stage.excluded',count=stage['excluded_records'])
-                if stage.get('redocking_failures'):stage_label+=self.message('run.stage.preparation_failures',count=stage['redocking_failures'])
+                # The parts of the label travel with the control, so that
+                # changing language rewrites it in the language chosen.
+                from .localization import Message,runtime_message
+                stage_label=[Message('run.status.'+('cleared' if stage.get('outputs_removed') else 'historical' if stage.get('dependency_obsolete') else 'reused' if stage.get('reused') else 'provided' if stage.get('provided') else stage['status']))]
+                if stage.get('coverage_pending'):stage_label+=[' · ','Há processamento pendente para as novas entradas.']
+                if stage.get('_execution_status'):stage_label+=[' · ',Message('run.status.'+stage['_execution_status'])]
+                if stage.get('excluded_records'):stage_label.append(Message('run.stage.excluded',count=stage['excluded_records']))
+                if stage.get('redocking_failures'):stage_label.append(Message('run.stage.preparation_failures',count=stage['redocking_failures']))
                 from .run_presentation import STATES,state_icon
                 stage_details=[]
                 from biomolexplorer.preparation_failures import REPORT_NAME as PREPARATION_REPORT
@@ -1530,7 +1533,7 @@ class WorkspaceUI(ProjectTools):
                 stage_details.append(result.root)
                 if stage.get('log_path'):stage_details.append(ft.TextButton('Ver log',icon=ft.Icons.ARTICLE_OUTLINED,on_click=log))
                 stage_rows.append(ft.ExpansionTile(title=stage_control(user_text(stage['name'],15,weight=ft.FontWeight.W_600),stage),
-                    leading=state_icon(display_status),subtitle=verbatim(text(stage_label,12,STATES[display_status][0])),
+                    leading=state_icon(display_status),subtitle=runtime_message(text('',12,STATES[display_status][0]),session_language(self),*stage_label),
                     expanded=result.expanded,on_change=result.expand,maintain_state=True,
                     tile_padding=ft.Padding.symmetric(horizontal=8,vertical=4),
                     shape=ft.RoundedRectangleBorder(radius=12,side=ft.BorderSide(1,LINE)),

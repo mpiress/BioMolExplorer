@@ -217,5 +217,25 @@ class LocalizationCoverageTests(unittest.TestCase):
         page.set_language('pt');page.update()
         self.assertIn('Concluído',shown());self.assertIn('Duração',shown())
 
+    def test_composed_stage_status_follows_a_language_change_part_by_part(self):
+        """A stage states its outcome with several parts, of two kinds.
+
+        The outcome itself comes from the worker's catalog, and what qualifies
+        it is a phrase of ours. Both must answer to the reader's language, and
+        the separator between them must survive it.
+        """
+        from biomolexplorer.ui.localization import Message,runtime_message
+        label=runtime_message(ft.Text(),'pt',Message('run.status.succeeded'),' · ',
+                              'Há processamento pendente para as novas entradas.',
+                              Message('run.stage.excluded',count=7))
+        page=LocalizedPage(Page(),'pt')
+        page.add(ft.Column([label]))
+        self.assertIn('Concluído · Há processamento pendente para as novas entradas.',label.value)
+        self.assertIn('7',label.value)
+        page.set_language('en');page.update()
+        self.assertTrue(label.value.startswith('Completed · '),label.value)
+        self.assertNotIn('Há processamento',label.value)
+        self.assertIn('7',label.value)
+
 
 if __name__=='__main__':unittest.main()
