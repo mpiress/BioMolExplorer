@@ -1,8 +1,7 @@
 """Presentation of run outcomes; result loading remains lazy and authorized."""
 import flet as ft
 from .run_progress import elapsed,ACTIVE
-from biomolexplorer.i18n import RuntimeMessages
-from .localization import runtime_message,verbatim
+from .localization import Message,runtime_message,verbatim
 
 STATES={
     'historical':('#64748B','#F1F5F9',ft.Icons.HISTORY),
@@ -36,7 +35,6 @@ def state_icon(status):
 
 
 def outcome_overview(run,actions,language='pt'):
-    messages=RuntimeMessages(language)
     stages=run['stages']
     cleared=any(s.get('outputs_removed') for s in stages) and all(s.get('outputs_removed') or s.get('provided') or s.get('operation')=='import_results' for s in stages)
     paused=run['status']=='awaiting_input' and any(s.get('pause_reason')=='user' for s in stages)
@@ -62,10 +60,10 @@ def outcome_overview(run,actions,language='pt'):
     cards=[ft.Container(col={'xs':6,'lg':3},padding=12,bgcolor='#FFFFFF',border_radius=10,
         border=ft.Border.all(1,'#E2E8F0'),content=ft.Column([
             verbatim(ft.Text(value,size=21,weight=ft.FontWeight.W_600,color='#172B4D')),
-            runtime_message(ft.Text(messages(key),size=12,color='#64748B'),key)],spacing=3)) for key,value in metrics]
+            runtime_message(ft.Text(size=12,color='#64748B'),language,Message(key))],spacing=3)) for key,value in metrics]
     return ft.Container(padding=18,bgcolor=background,border_radius=14,content=ft.Column([
         ft.Row([state_icon(display_status),ft.Column([
-            runtime_message(ft.Text(messages('run.status.'+display_status),size=22,weight=ft.FontWeight.W_600,color=color),'run.status.'+display_status),
-            runtime_message(ft.Text(messages(overview),size=13,color='#64748B'),overview)],expand=True,spacing=4)],spacing=12),
+            runtime_message(ft.Text(size=22,weight=ft.FontWeight.W_600,color=color),language,Message('run.status.'+display_status)),
+            runtime_message(ft.Text(size=13,color='#64748B'),language,Message(overview))],expand=True,spacing=4)],spacing=12),
         ft.ResponsiveRow(cards,spacing=10,run_spacing=10),
         *([ft.Row(actions,wrap=True,spacing=10)] if actions else [])],spacing=16))
