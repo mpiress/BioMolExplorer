@@ -16,7 +16,7 @@ class StageResults:
         self.token=ui.token;self.active=True;self.loaded=False;self.expanded=False;self.sequence=0
         self.loading_results=False
         self.writable=writable;self.child=None;self.checkpoint_children=[]
-        self.summary_panel=None
+        self.summary_panel=None;self.summary_panels=[];self.comparison_panel=None
         self.service=ResultFiles(ui.store)
         self.root=ft.Column([ft.Text('Expanda para consultar os resultados.',size=13,color='#64748B')],spacing=20)
         self.loading=ft.Container(visible=False)
@@ -304,6 +304,17 @@ class StageResults:
                     name=await self.ui.call(self.service.export_name,self.token,self.project_id,self.run_id,self.stage['id'],filename,result_type='Methods',extension='json')
                     await self.ui.guard(lambda:save_file(self.ui,file_name=name,src_bytes=data))
                 buttons.append(ft.Button('Baixar critérios e métodos ADMET',icon=ft.Icons.DOWNLOAD,on_click=report))
+            elif any(entry['report'] for entry in (model.get('admet_reports') or [])):
+                # A composition elects no report. Every included file that has
+                # one is exported, named by its own file (#110).
+                async def reports(e):
+                    import json
+                    data=json.dumps({'files':model['admet_reports'],'filter':FILTERS[subset]},
+                                    ensure_ascii=False,indent=2).encode()
+                    name=await self.ui.call(self.service.composition_export_name,self.token,self.project_id,self.run_id,
+                        self.stage['id'],files,result_type='Methods',extension='json',qualifier=subset)
+                    await self.ui.guard(lambda:save_file(self.ui,file_name=name,src_bytes=data))
+                buttons.append(ft.Button('Baixar critérios e métodos de cada arquivo',icon=ft.Icons.DOWNLOAD,on_click=reports))
             self.child=ResultsViewer(self.ui,self.project_id,model,popup=True,actions=buttons,
                 on_remove_member=self.remove_from_composition)
             self.describe_composition()
@@ -311,8 +322,21 @@ class StageResults:
             # counted. It stays closed until the reader asks for it, which is
             # why a large library never delays the plot above.
             from .admet_summary import ADMETSummaryPanel
-            self.summary_panel=ADMETSummaryPanel(self,filename,FILTERS.get(subset,''))
-            self.graph.controls=[self.child.build(),self.summary_panel.build()];self.ui.page.update()
+            members=(model.get('composition') or {}).get('members') or []
+            if len(files)>1:
+                # One summary per included file: a composition has no single
+                # denominator and no selection rate of its own (#110).
+                self.summary_panels=[ADMETSummaryPanel(self,member['path'],FILTERS.get(subset,''),member['label'])
+                                     for member in members]
+                from .admet_comparison import ADMETComparisonPanel
+                self.comparison_panel=ADMETComparisonPanel(self,files,subset,FILTERS.get(subset,''))
+                panels=[self.comparison_panel.build(),*[panel.build() for panel in self.summary_panels]]
+            else:
+                self.comparison_panel=None
+                self.summary_panels=[ADMETSummaryPanel(self,filename,FILTERS.get(subset,''))]
+                panels=[self.summary_panels[0].build()]
+            self.summary_panel=self.summary_panels[0]
+            self.graph.controls=[self.child.build(),*panels];self.ui.page.update()
         if e is None:await action()
         else:await self.ui.guard(action)
 

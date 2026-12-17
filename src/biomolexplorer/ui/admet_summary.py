@@ -43,14 +43,19 @@ def label(value):
 class ADMETSummaryPanel:
     """One collapsible summary of the analysis the reader has open."""
 
-    def __init__(self, parent, filename, subset_label=''):
+    def __init__(self, parent, filename, subset_label='', label=''):
         self.parent = parent
         self.ui = parent.ui
         self.filename = filename
         self.subset_label = subset_label
+        self.label = label
         self.summary = None
         self.body = ft.Column([], spacing=14)
-        self.tile = ft.ExpansionTile(title=ft.Text('Resumo da análise'),
+        # In a composition the title names the file, because each included file
+        # has its own denominator and its own hypothesis (#110).
+        title = ft.Text('Resumo da análise') if not label else \
+            verbatim(ft.Text('Resumo da análise · ' + str(label)))
+        self.tile = ft.ExpansionTile(title=title,
                                      subtitle=ft.Text('Linhas, pontos, classes, critérios e alertas', size=12, color=MUTED),
                                      controls=[ft.Container(self.body, padding=20)], on_change=self.toggle)
 
@@ -58,7 +63,9 @@ class ADMETSummaryPanel:
         return self.tile
 
     def valid(self):
-        return self.parent.valid() and self.parent.summary_panel is self
+        # A composition shows one panel per included file, each with its own
+        # denominator and hypothesis (#110), so membership is what counts.
+        return self.parent.valid() and self in (getattr(self.parent, 'summary_panels', None) or [])
 
     async def toggle(self, e):
         """Count on the first expansion only; collapsing keeps what was read."""

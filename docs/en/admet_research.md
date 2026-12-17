@@ -41,6 +41,8 @@ The card of each compound declares, per value, its unit, method, origin and avai
 
 Endpoints of the trained backend are presented with the name, category, task, species and unit recorded in `endpoint_definitions`, and with the **raw value** of the output: no generic 0.5 threshold is applied and no traffic light is shown. `Pgp_Broccatelli` measures P-gp **inhibition**, not substrate status, and `BBB_Martins` is a trained model distinct from this tool's local BBB heuristic; both are labelled as such in the interface. Beside them, `domain_assessment=not_assessed` and `uncertainty=not_provided` are made visible: there is no applicability-domain check and no prediction interval. No output is presented as clinical risk, confirmed toxicity or free brain exposure.
 
+In a visualization that gathers several files, each one keeps its hypothesis and its report; none is elected the composition's. Records that two files place at different coordinates or classify differently stay separate and are classified by kind of disagreement — coordinate, BBB, HIA or a combination — with every side shown. Because the hypotheses may differ, the composition presents no single denominator and no selection rate: those counts belong to each file.
+
 ## Libraries evaluated
 
 | Resource | Role | Integration decision |
