@@ -211,10 +211,16 @@ class ComparisonPanelTests(unittest.TestCase):
     ui = fixtures.ResultsDisplayTests.ui
     second_admet_file = fixtures.ResultsDisplayTests.second_admet_file
 
-    def composed_results(self):
+    def composed_results(self, language=None):
         from biomolexplorer.ui.stage_results import StageResults
         other = self.second_admet_file()
         interface = self.ui()
+        if language is not None:
+            # The app puts a localizing page between the panel and Flet. The
+            # panel asks it for the language when it composes a sentence, and
+            # the page translates the controls it is about to show.
+            from biomolexplorer.ui.localization import LocalizedPage
+            interface.page = LocalizedPage(interface.page, language)
         stage = self.store.get_run(self.token, self.rid)['stages'][1]
         results = StageResults(interface, self.pid, self.rid, stage, True)
         asyncio.run(results.load())
@@ -377,6 +383,34 @@ class ComparisonPanelTests(unittest.TestCase):
         shown = self.texts(panel.body.controls)
         remaining = [text for text in shown if accents & set(text) and accents & set(english(text))]
         self.assertEqual(remaining, [])
+
+    def test_no_label_of_this_panel_reaches_an_english_reader_in_portuguese(self):
+        """The audit reads literals, and only those an accent gives away.
+
+        Two of this panel's labels escaped it: one carries no accent, so the
+        audit never looked at it, and the other sits in a table cell marked
+        verbatim, which protects data from translation and was protecting our
+        own vocabulary with it. The check therefore renders the panel through
+        the page that localizes it, and names the vocabulary itself rather
+        than looking for accents.
+        """
+        from biomolexplorer.result_files import FILTERS
+        from biomolexplorer.ui.admet_comparison import FIELD_LABELS, KIND_LABELS, UNKNOWN
+        self.reports('admet', 'admet_pubchem')
+        results, other = self.composed_results('en')
+        panel = results.comparison_panel
+        asyncio.run(panel.toggle(SimpleNamespace(data='true')))
+        results.ui.page.localize(panel.body.controls)
+        shown = self.texts(panel.body.controls)
+        vocabulary = (set(FIELD_LABELS.values()) | set(KIND_LABELS.values())
+                      | set(FILTERS.values()) | {UNKNOWN, 'Sim', 'Não'})
+        self.assertEqual(sorted(term for term in vocabulary
+                                if any(term in text for text in shown)), [])
+        # The data the panel compares is not translated with its labels: the
+        # name of every included file and the id of every compound stand.
+        self.assertTrue(all(any(entry['label'] in text for text in shown)
+                            for entry in panel.comparison['files']))
+        self.assertIn('B', shown)
 
     def test_the_comparison_export_names_the_files_and_the_filter(self):
         results, _ = self.composed_results()
