@@ -328,8 +328,14 @@ class ResultsViewer:
         if self.data['kind']=='graph':
             self.summary.value=f'{len(nodes)} compostos · {len(edges)} relações · {len(self.components)} componentes · MCC: {len(mcc)} de {len(self.nodes)} compostos'
         elif len(members)>1:
+            # No BBB+/BBB− count here: those classes come from hypotheses that
+            # may differ between the included files, so one total over them
+            # describes no analysis. Each file counts its own in its summary
+            # panel, and the disagreements are listed in the comparison (#110).
+            composition=self.data.get('composition') or {}
             # One sentence, so the composed count is translated with the rest.
-            self.summary.value=f'{len(nodes)} compostos · BBB+: {positive} · BBB−: {negative} · {len(members)} análises incluídas'
+            self.summary.value=(f'{len(nodes)} pontos · {len(members)} análises incluídas · '
+                f"em comum: {composition.get('shared',0)} · discordantes: {len(composition.get('split') or [])}")
         else:self.summary.value=f'{len(nodes)} compostos · BBB+: {positive} · BBB−: {negative}'
         self.scale_label.value=('Grau: 0 → '+str(int(maximum))+' conexões' if self.color_mode=='degree' else f'Conectividade: 0 → {maximum:.3f} · grau / (n − 1)')
         if self.explorer:
@@ -544,6 +550,12 @@ class ResultsViewer:
             # The ADMET card groups the row and attributes every value; a flat
             # list of columns cannot say what each number is (#109).
             from .admet_card import controls as admet_controls
+            divergence=(self.nodes.get(identifier) or {}).get('divergence')
+            if divergence:
+                # A point of a divergent compound is one side of a disagreement;
+                # the card says so and shows the other sides (#110).
+                from .admet_comparison import divergence_block
+                controls.extend(divergence_block(divergence,identifier))
             shown={k:v for k,v in properties.items()
                    if not (k in ('molecule_properties','properties') and any(j.startswith(k+'.') for j in properties))}
             controls.extend(admet_controls(shown,self.data.get('admet_report')))

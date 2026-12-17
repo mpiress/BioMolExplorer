@@ -444,5 +444,17 @@
   "Origem das predições: {0}": "Source of the predictions: {0}",
   "Versão: {0}": "Version: {0}",
   "Tarefa do modelo: {0}": "Model task: {0}",
-  "Espécie dos dados de treino: {0}": "Species of the training data: {0}"
+  "Espécie dos dados de treino: {0}": "Species of the training data: {0}",
+  "Arquivos incluídos: {0} · Pontos no gráfico: {1}": "Included files: {0} · Points on the plot: {1}",
+  "Avaliados: {0} · Selecionados: {1} · No arquivo de saída: {2}": "Evaluated: {0} · Selected: {1} · In the output file: {2}",
+  "Origem das predições: {0} · Versão: {1}": "Source of the predictions: {0} · Version: {1}",
+  "Os arquivos incluídos aplicaram hipóteses diferentes em: {0}. Comparar classes entre eles compara perguntas diferentes.": "The included files applied different hypotheses in: {0}. Comparing classes across them compares different questions.",
+  "Os arquivos incluídos discordam em: {0}": "The included files disagree in: {0}",
+  "Sem relatório, e portanto sem hipótese declarada: {0}": "With no report, and therefore no declared hypothesis: {0}",
+  "Resumo da análise · {0}": "Analysis summary · {0}",
+  "Compostos descritos igualmente ({0})": "Compounds described identically ({0})",
+  "Compostos descritos igualmente por mais de um arquivo: {0} · Compostos com registros discordantes: {1}": "Compounds described identically by more than one file: {0} · Compounds with disagreeing records: {1}",
+  "{0} compostos discordantes não listados. Baixe a comparação para obter todos.": "{0} disagreeing compounds not listed. Download the comparison for all of them.",
+  "{0} compostos em comum não listados.": "{0} compounds in common not listed.",
+  "{0} pontos · {1} análises incluídas · em comum: {2} · discordantes: {3}": "{0} points · {1} analyses included · in common: {2} · disagreeing: {3}"
 }

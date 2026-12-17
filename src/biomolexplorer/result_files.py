@@ -777,12 +777,34 @@ class ResultFiles:
             member.update({key: model['dataset_origin'][key] for key in ('source_label', 'origin', 'display_name', 'source_trace')
                            if key in model['dataset_origin']})
         membership = {key: value for key, value in composed.items() if key != 'nodes'}
+        # Every included file keeps its own report, named by its path. Electing
+        # one as the composition's would describe the others wrongly, but
+        # dropping them all left no hypothesis visible at all (#110).
+        reports = [dict(path=path, label=model['dataset_origin']['label'], report=model.get('admet_report'))
+                   for path, model in zip(paths, models)]
         if len(models) == 1:
-            return dict(models[0], composition=membership)
-        return dict(models[0], nodes=composed['nodes'], composition=membership,
+            return dict(models[0], composition=membership, admet_reports=reports)
+        return dict(models[0], nodes=composed['nodes'], composition=membership, admet_reports=reports,
                     title=f'Composição de {len(models)} análises ADMET · '+FILTERS[subset],
                     # The hypothesis of one file does not describe the others.
                     admet_report=None)
+
+    def admet_comparison(self, token, pid, rid, sid, filenames, subset='all', *, limit=200):
+        """What the included analyses share and where they disagree.
+
+        The disagreements come from the composition itself, which already keeps
+        both sides of each one; the hypothesis of every file comes from that
+        file's own report.  No analysis is elected and no count spans two of
+        them.
+        """
+        if type(limit) is not int or isinstance(limit, bool) or not 1 <= limit <= 1000:
+            raise ValueError('Limite de comparação inválido.')
+        model = self.admet_composition(token, pid, rid, sid, filenames, subset)
+        from .admet_comparison import comparison
+        reports = {entry['path']: entry['report'] for entry in model['admet_reports']}
+        result = comparison(model['composition'], reports, limit=limit)
+        return dict(result, subset=subset, filter=FILTERS[subset],
+                    points=len(model['nodes']), title=model['title'])
 
     def composition_export_name(self, token, pid, rid, sid, filenames, *, result_type=None, extension=None, qualifier=None):
         """One export name for a visualization assembled from several files.
