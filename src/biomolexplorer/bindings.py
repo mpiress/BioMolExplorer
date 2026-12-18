@@ -50,22 +50,38 @@ def pack(references,collapse=False):
     return unique[0] if len(unique)==1 else {'sources':unique} if unique else None
 
 
-def input_labels(stage,assets=None,automatic=None,producers=None):
+def input_label_parts(stage,assets=None,automatic=None,producers=None):
+    """Each label in parts, so a change of language reaches ours and no other.
+
+    A label mixes what the reader wrote with what we wrote: the name of a file
+    and the identifier of a block are theirs, the mark of a file of their own
+    or of an automatic selection is ours, and a block's name is ours until
+    they rename it.
+    """
+    from .i18n import Data,Name
     names={a['id']:a['name'] for a in assets or []}
     origins={s['id']:s['name'] for s in producers or []}
     if stage.get('provided_results'):
-        return [names.get(identifier,'Resultado fornecido') for identifier in stage['provided_results']['asset_ids']]
+        return [[Data(names[identifier])] if identifier in names else ['Resultado fornecido']
+                for identifier in stage['provided_results']['asset_ids']]
     labels=[];seen=[]
     for binding in stage.get('bindings',{}).values():
         for source in sources(binding):
             if source in seen:continue
             seen.append(source)
             if 'asset' in source:
-                labels.append(names.get(source['asset'],'Arquivo próprio'))
-            elif source.get('selector','auto')!='auto':
-                origin=origins.get(source['stage'])
-                labels.append((origin+' · '+source['stage'][:8]+' → ' if origin else '')+source['selector'])
+                labels.append([Data(names[source['asset']])] if source['asset'] in names else ['Arquivo próprio'])
+                continue
+            origin=origins.get(source['stage'])
+            prefix=[Name(origin),Data(' · '+source['stage'][:8]+' → ')] if origin else []
+            if source.get('selector','auto')!='auto':
+                labels.append(prefix+[Data(source['selector'])])
+            elif source['stage'] in (automatic or {}):
+                labels.append(prefix+[Data(automatic[source['stage']])])
             else:
-                origin=origins.get(source['stage'])
-                labels.append((origin+' · '+source['stage'][:8]+' → ' if origin else '')+(automatic or {}).get(source['stage'],'Seleção automática'))
+                labels.append(prefix+['Seleção automática'])
     return labels
+
+
+def input_labels(stage,assets=None,automatic=None,producers=None):
+    return [''.join(parts) for parts in input_label_parts(stage,assets,automatic,producers)]
