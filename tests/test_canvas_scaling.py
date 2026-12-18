@@ -34,7 +34,9 @@ class CanvasScalingTests(unittest.TestCase):
         self.assertEqual(len(editor.edges.shapes),99)
         self.assertEqual(stages,original)
         self.assertEqual(len(editor._node_states[stages[-1]['id']][2]),1)
-        self.assertIn('(+49)',editor._node_states[stages[-1]['id']][2][0])
+        # The label comes in parts, so that a change of language reaches ours
+        # and leaves the reader's files and ids alone.
+        self.assertIn('(+49)',''.join(editor._node_states[stages[-1]['id']][2][0]))
 
     def test_drag_touches_only_incident_edges_and_preserves_unrelated_geometry(self):
         stages=pipeline();editor=self.editor(stages)

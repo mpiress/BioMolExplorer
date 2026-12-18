@@ -5,11 +5,12 @@ import math
 from uuid import uuid4
 import flet as ft
 from .processing import save_file
-from .localization import verbatim, stage_control
+from .localization import verbatim, stage_control, runtime_message
 import flet.canvas as canvas
 from biomolexplorer import flow
 from biomolexplorer.catalog import TITLES, new_stage
-from biomolexplorer.bindings import sources,input_labels
+from biomolexplorer.i18n import Data
+from biomolexplorer.bindings import sources,input_label_parts
 from .zoom import zoomable_view
 
 def icon_button(**kwargs):
@@ -127,17 +128,21 @@ class FlowCanvas:
     def _input_labels(self,stage):
         # The graph represents stage/port connections. File-level selection is
         # edited in the existing configuration dialog, not by overlapping wires.
+        # Each label comes in parts, so that changing language reaches the
+        # words that are ours and leaves the reader's files and ids alone.
+        def parts(source):
+            return input_label_parts(source,getattr(self.ui,'project_assets',[]),
+                getattr(self.ui,'automatic_labels',{}),self.stages)
         refs=[(field,ref) for field,group in stage.get('bindings',{}).items() for ref in sources(group)]
         if len(refs)<=12:
-            return input_labels(stage,getattr(self.ui,'project_assets',[]),getattr(self.ui,'automatic_labels',{}),self.stages)
+            return parts(stage)
         groups={}
         for field,ref in refs:
             groups.setdefault((field,ref.get('stage'),ref.get('asset')),[]).append(ref)
         labels=[]
         for (field,_,_),values in groups.items():
-            preview=dict(stage,bindings={field:values[0]})
-            names=input_labels(preview,getattr(self.ui,'project_assets',[]),getattr(self.ui,'automatic_labels',{}),self.stages)
-            labels.extend(name+(f' (+{len(values)-1})' if len(values)>1 else '') for name in names)
+            more=[Data(f' (+{len(values)-1})')] if len(values)>1 else []
+            labels.extend(label+more for label in parts(dict(stage,bindings={field:values[0]})))
         return labels
 
     def refresh(self,update=True,nodes=True,moved_node=None):
@@ -283,10 +288,20 @@ class FlowCanvas:
         if labels is None:labels=self._input_labels(stage)
         # Roboto covers the path separator without requesting a remote symbol
         # font on every graph repaint in offline/web installations.
-        display_labels=[label.replace(' → ',' / ') for label in labels]
-        rows.append(ft.Container(height=34,padding=ft.Padding.only(left=8,right=8),content=ft.Text(
-            'Entradas: '+('; '.join(display_labels) if labels else (self.ui.tr('Nenhuma / coleta própria') if hasattr(self.ui,'tr') else 'Nenhuma / coleta própria')),size=10,max_lines=2,
-            overflow=ft.TextOverflow.ELLIPSIS,tooltip='\n'.join(display_labels))))
+        display_labels=[[Data(part.replace(' → ',' / ')) if isinstance(part,Data) else part for part in label]
+                        for label in labels]
+        def listed(separator):
+            written=[]
+            for label in display_labels:
+                if written:written.append(Data(separator))
+                written.extend(label)
+            return written
+        from .runtime_messages import session_language
+        language=session_language(self.ui)
+        summary=runtime_message(ft.Text(size=10,max_lines=2,overflow=ft.TextOverflow.ELLIPSIS),
+            language,'Entradas: ',*(listed('; ') if labels else ['Nenhuma / coleta própria']))
+        runtime_message(summary,language,*listed('\n'),attribute='tooltip')
+        rows.append(ft.Container(height=34,padding=ft.Padding.only(left=8,right=8),content=summary))
         rows.append(ft.Row([ft.Icon(ft.Icons.ERROR_OUTLINE if issues else ft.Icons.CHECK_CIRCLE_OUTLINE,size=14,color='#D97706' if issues else color),
             ft.Text(issues[0] if issues else 'Resultados fornecidos · concluído' if stage.get('provided_results') else 'Pronto para executar',size=10,expand=True),
             icon_button(icon=ft.Icons.INFO_OUTLINE,icon_size=18,tooltip='Informações do bloco',on_click=information),

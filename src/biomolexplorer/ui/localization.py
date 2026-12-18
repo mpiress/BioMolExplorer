@@ -8,7 +8,7 @@ from functools import lru_cache
 
 import flet as ft
 import flet.canvas as canvas
-from biomolexplorer.i18n import ROOT,RuntimeMessages,dictionary,locales,language_info
+from biomolexplorer.i18n import ROOT,Data,Name,RuntimeMessages,dictionary,locales,language_info
 
 CATALOG = ROOT / 'en.json'
 PATTERNS = CATALOG.with_name('patterns.json')
@@ -92,10 +92,24 @@ class Message:
 
 
 def render_message(parts, language):
-    """Write a label from its parts: catalog messages and phrases of ours."""
+    """Write a label from its parts, each one by its own rule.
+
+    A Message names an entry of the execution catalog. Data is the reader's and
+    is kept as written. A Name is a block's, and is ours only while it is the
+    one the catalog gave it. Anything else is a phrase of ours.
+    """
     translate = Translator(language)
-    return ''.join(RuntimeMessages(language)(part.key, **part.arguments)
-                   if isinstance(part, Message) else translate(part) for part in parts)
+    written = []
+    for part in parts:
+        if isinstance(part, Message):
+            written.append(RuntimeMessages(language)(part.key, **part.arguments))
+        elif isinstance(part, Data):
+            written.append(str(part))
+        elif isinstance(part, Name):
+            written.append(translate(part) if part in default_stage_names() else str(part))
+        else:
+            written.append(translate(part))
+    return ''.join(written)
 
 
 def runtime_message(control, language, *parts, attribute='value'):

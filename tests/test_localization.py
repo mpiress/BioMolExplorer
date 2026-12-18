@@ -237,5 +237,36 @@ class LocalizationCoverageTests(unittest.TestCase):
         self.assertNotIn('Há processamento',label.value)
         self.assertIn('7',label.value)
 
+    def test_block_inputs_name_the_reader_files_and_our_own_words_apart(self):
+        """What a block reports as its inputs is written by two hands.
 
+        The name of a file, the identifier of a block and a name the reader
+        chose are theirs; the name the catalog gave a block and the mark of an
+        automatic selection are ours. Joined into one sentence they landed in
+        an interpolation slot, which is preserved as written, so the whole line
+        stayed in the language it was built in. Each part is written on its own
+        now, by its own rule.
+        """
+        from biomolexplorer.bindings import input_label_parts,input_labels
+        from biomolexplorer.ui.localization import render_message
+        stage=dict(bindings={'data':{'sources':[{'stage':'f2de30c6aaaa','selector':'AChE_set_A.csv'},
+                                                {'stage':'f2de30c6aaaa'}]}})
+        catalog=[dict(id='f2de30c6aaaa',name='Importar meus arquivos')]
+        parts=input_label_parts(stage,[],{},catalog)
+        # The flat label other readers of this function rely on is unchanged.
+        self.assertEqual(input_labels(stage,[],{},catalog),
+                         [''.join(label) for label in parts])
+        self.assertEqual([render_message(label,'en') for label in parts],
+                         ['Import my files · f2de30c6 → AChE_set_A.csv',
+                          'Import my files · f2de30c6 → Automatic selection'])
+        self.assertEqual([render_message(label,'pt') for label in parts],
+                         ['Importar meus arquivos · f2de30c6 → AChE_set_A.csv',
+                          'Importar meus arquivos · f2de30c6 → Seleção automática'])
+        # A block the reader renamed keeps the name they wrote.
+        renamed=input_label_parts(stage,[],{},[dict(id='f2de30c6aaaa',name='Meu bloco')])
+        self.assertTrue(all(label.startswith('Meu bloco · f2de30c6 → ')
+                            for label in (render_message(p,'en') for p in renamed)))
+        # A block with no input says so in the reader's language.
+        self.assertEqual(render_message(['Entradas: ','Nenhuma / coleta própria'],'en'),
+                         'Inputs: None / retrieval stage')
 if __name__=='__main__':unittest.main()

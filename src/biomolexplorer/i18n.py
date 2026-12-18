@@ -36,6 +36,14 @@ def runtime_catalog(language):
     return localized_dictionary(language,'runtime')
 
 
+class Data(str):
+    """Text of the reader's — a file name, an identifier — kept as written."""
+
+
+class Name(str):
+    """A block's name: ours while it is the catalog's, theirs once renamed."""
+
+
 class RuntimeMessages:
     def __init__(self, language):
         self.language = language
