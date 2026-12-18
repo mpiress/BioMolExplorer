@@ -1,0 +1,84 @@
+{
+  "schema_version": 4,
+  "outputs": {
+    "BBB+": "AChE_AChE_inhibitors_5_INPUT_BBB+.csv",
+    "BBB-": "AChE_AChE_inhibitors_5_INPUT_BBB-.csv",
+    "HIA+": "AChE_AChE_inhibitors_5_INPUT_HIA+.csv",
+    "HIA-": "AChE_AChE_inhibitors_5_INPUT_HIA-.csv",
+    "rules-lipinski": "AChE_AChE_inhibitors_5_INPUT_rules-lipinski.csv",
+    "alerts": "AChE_AChE_inhibitors_5_INPUT_alerts.csv"
+  },
+  "dataset_origin": {
+    "tag": "INPUT",
+    "label": "AChE"
+  },
+  "output_stem": "AChE_AChE_inhibitors_5_INPUT",
+  "configuration": {
+    "admet_profile": "exploratory",
+    "admet_mode": "annotate",
+    "prediction_backend": "rdkit",
+    "bbb_target": "any",
+    "hia_target": "any",
+    "rule_set": "lipinski",
+    "max_rule_violations": 0,
+    "alert_policy": "annotate",
+    "alert_catalogs": [
+      "PAINS",
+      "BRENK"
+    ],
+    "property_limits": {},
+    "barrier_model": "boiled_egg"
+  },
+  "provider": {
+    "provider": "RDKit",
+    "version": "2023.09.6",
+    "domain_assessment": "not_assessed"
+  },
+  "rdkit_version": "2023.09.6",
+  "evaluated": 5,
+  "selected": 4,
+  "output": 5,
+  "descriptors": {
+    "MW": "Massa molecular (g/mol)",
+    "TPSA": "TPSA (Å²)",
+    "WLOGP": "WLOGP (Wildman–Crippen)",
+    "HBD": "Doadores de H",
+    "HBA": "Aceptores de H",
+    "RB": "Ligações rotacionáveis",
+    "QED": "QED (0–1)",
+    "FractionCSP3": "Fração de carbonos sp³ (0–1)",
+    "HeavyAtoms": "Átomos pesados",
+    "AromaticRings": "Anéis aromáticos",
+    "Rings": "Anéis",
+    "FormalCharge": "Carga formal",
+    "ESOL_logS": "logS estimado (log10 mol/L)",
+    "logKp": "logKp estimado (log10 cm/s)",
+    "Lipinski_violations": "Violações de Lipinski",
+    "Veber_violations": "Violações de Veber",
+    "Fragment_violations": "Violações da regra de três ampliada"
+  },
+  "barrier_model": "boiled_egg",
+  "methods": {
+    "BBB": "BOILED-Egg BBB contour (Daina-Zoete 2016, Figure S2/Data S2) with RDKit TPSA(S,P) and Crippen logP; no local penalty",
+    "HIA": "BOILED-Egg HIA contour (Daina-Zoete 2016, Figure S1/Data S1) with RDKit TPSA(S,P) and Crippen logP",
+    "barrier_descriptors": "The published contours were trained on the authors OpenBabel WLOGP, which no available implementation reproduces. Measured over the article own training sets, substituting RDKit descriptors moves MCC from 0.7047 to 0.6943 for HIA and from 0.7853 to 0.6683 for BBB. The published performance does not apply to these results.",
+    "ESOL_logS": "RDKit ESOL-style refit by Pat Walters, log10 mol/L",
+    "logKp": "Potts–Guy-style regression with RDKit logP substitution, log10 cm/s",
+    "alerts": "RDKit PAINS/BRENK/NIH/ZINC/ChEMBL matches; not proof of toxicity"
+  },
+  "unavailable_without_trained_model": [
+    "CYP inhibition/substrate",
+    "hERG",
+    "AMES",
+    "DILI",
+    "clearance",
+    "half-life",
+    "PPBR",
+    "VDss"
+  ],
+  "limitations": [
+    "No pH-dependent logD/pKa or unbound brain exposure model",
+    "No validated applicability-domain or prediction-interval assessment",
+    "Rules and thresholds are research hypotheses, not efficacy/safety certification"
+  ]
+}

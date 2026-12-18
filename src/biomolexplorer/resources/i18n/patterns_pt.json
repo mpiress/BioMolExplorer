@@ -214,7 +214,6 @@
   "Invalid ADMET option: {0}": "Opção ADMET inválida: {0}",
   "Unknown ADMET property: {0}": "Propriedade ADMET desconhecida: {0}",
   "{0} compounds · BBB+: {1} · BBB−: {2}": "{0} compostos · BBB+: {1} · BBB−: {2}",
-  "{0} · {1} / {2} compounds meet the hypothesis in the original evaluation.": "{0} · {1} / {2} compostos atendem à hipótese na avaliação original.",
   "Active criteria: {0}": "Critérios ativos: {0}",
   "{0} preparation failures · Page {1}": "{0} falhas na preparação · Página {1}",
   "{0} excluded compounds · Page {1}": "{0} compostos não utilizados · Página {1}",
@@ -471,7 +470,6 @@
   "Opção ADMET inválida: {0}": "Opção ADMET inválida: {0}",
   "Propriedade ADMET desconhecida: {0}": "Propriedade ADMET desconhecida: {0}",
   "{0} compostos · BBB+: {1} · BBB−: {2}": "{0} compostos · BBB+: {1} · BBB−: {2}",
-  "{0} · {1} / {2} compostos atendem à hipótese na avaliação original.": "{0} · {1} / {2} compostos atendem à hipótese na avaliação original.",
   "Critérios ativos: {0}": "Critérios ativos: {0}",
   "{0} falhas na preparação · Página {1}": "{0} falhas na preparação · Página {1}",
   "{0} compostos não utilizados · Página {1}": "{0} compostos não utilizados · Página {1}",
@@ -819,5 +817,7 @@
   "O modo score-only alterou as coordenadas da referência: {0}": "O modo score-only alterou as coordenadas da referência: {0}",
   "Score-only mode changed the reference coordinates: {0}": "O modo score-only alterou as coordenadas da referência: {0}",
   "Arquivo da pose selecionada ausente: {0}": "Arquivo da pose selecionada ausente: {0}",
-  "Selected pose file missing: {0}": "Arquivo da pose selecionada ausente: {0}"
+  "Selected pose file missing: {0}": "Arquivo da pose selecionada ausente: {0}",
+  "{0} compostos atendem à hipótese na avaliação original.": "{0} compostos atendem à hipótese na avaliação original.",
+  "{0} compounds meet the hypothesis in the original evaluation.": "{0} compostos atendem à hipótese na avaliação original."
 }
