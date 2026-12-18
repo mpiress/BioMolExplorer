@@ -4,8 +4,9 @@ import flet as ft
 from .processing import save_file
 from .removal import RemovalProgress
 from .feedback import close_dialog
-from .localization import verbatim
+from .localization import runtime_message,verbatim
 from .table_sort import TableSort
+from biomolexplorer.i18n import Data,Name
 
 
 class FileTable:
@@ -23,7 +24,7 @@ class FileTable:
         origins=sorted({f.get('origin','') for f in files if f.get('origin')})
         self._origin_values=origins
         self.origin=ft.Dropdown(label='Origem dos resultados',value='',visible=len(origins)>1,
-            options=[ft.DropdownOption(key='',text='Todas as origens')]+[verbatim(ft.DropdownOption(key=o,text=o),'text') for o in origins],
+            options=[ft.DropdownOption(key='',text='Todas as origens')]+[self.sourced(o) for o in origins],
             enable_filter=True,enable_search=True,on_select=self.filter_origin)
         self.count=ft.Text(size=13,color='#64748B')
         self.previous=ft.TextButton('Página anterior',on_click=lambda e:self.move(-1))
@@ -42,11 +43,33 @@ class FileTable:
     def filter_origin(self,e):
         self.offset=0;self.redraw();self.ui.page.update()
 
+    def sourced(self,origin):
+        """An origin names a block, so the catalog's name is translated."""
+        from .runtime_messages import session_language
+        return runtime_message(ft.DropdownOption(key=origin),session_language(self.ui),
+                               Name(origin),attribute='text')
+
+    def described(self,item):
+        """The line under a file name, written part by part.
+
+        It mixes what the reader named — a file, a selector — with words of
+        ours, such as where the result came from. A caller that gives only the
+        joined text is telling us nothing about which is which, so that text is
+        kept as it arrived, as it was before parts existed.
+        """
+        from .runtime_messages import session_language
+        parts=item.get('description_parts') or [Data(item['description'])]
+        tooltip=item.get('provenance_parts') or [Data(item.get('provenance') or item['description'])]
+        language=session_language(self.ui)
+        line=runtime_message(ft.Text(size=11,color='#64748B',max_lines=1,
+            overflow=ft.TextOverflow.ELLIPSIS),language,*parts)
+        return runtime_message(line,language,*tooltip,attribute='tooltip')
+
     def redraw(self):
         origins=sorted({f.get('origin','') for f in self.files if f.get('origin')})
         if origins!=self._origin_values:
             self.origin.options=[ft.DropdownOption(key='',text='Todas as origens')]+[
-                verbatim(ft.DropdownOption(key=o,text=o),'text') for o in origins]
+                self.sourced(o) for o in origins]
             self._origin_values=origins
         self.origin.visible=len(origins)>1
         if self.origin.value not in origins:self.origin.value=''
@@ -80,7 +103,7 @@ class FileTable:
             if self.extra_actions:actions.extend(self.extra_actions(item))
             name=ft.Column([verbatim(ft.Text(item.get('display_name',item['name']),size=13,max_lines=2,
                     overflow=ft.TextOverflow.ELLIPSIS,tooltip=item.get('provenance',item['name']))),
-                *([verbatim(ft.Text(item['description'],size=11,color='#64748B',max_lines=1,overflow=ft.TextOverflow.ELLIPSIS,tooltip=item.get('provenance',item['description'])),'value')] if item.get('description') else [])],spacing=3)
+                *([self.described(item)] if item.get('description') else [])],spacing=3)
             rows.append(ft.DataRow(cells=[ft.DataCell(ft.Container(name,width=420)),
                 ft.DataCell(ft.Text(f"{item.get('size',0)/1024:.1f} KB",size=12)),ft.DataCell(ft.Row(actions,spacing=2))]))
         self.table.rows=rows

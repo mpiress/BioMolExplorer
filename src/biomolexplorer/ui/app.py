@@ -1408,7 +1408,10 @@ class WorkspaceUI(ProjectTools):
             if self.token==token and self.current and self.current['id']==project_id:
                 await save_file(self,file_name=item['name'],src_bytes=data)
         async def remove(item):await self.call(ResultFiles(self.store).remove_asset,token,project_id,item['id'])
-        files=FileTable(self,project_id,[dict(a,description=KINDS[a['kind']]) for a in assets],writable and not active,
+        # The kind of an uploaded file is named from a fixed set of ours, so
+        # it is one part, and the reader's language reaches it.
+        files=FileTable(self,project_id,[dict(a,description=KINDS[a['kind']],
+            description_parts=[KINDS[a['kind']]]) for a in assets],writable and not active,
             download=download,remove=remove)
         return ft.Column([panel(ft.Column([text('Sua biblioteca de entradas',22,weight=ft.FontWeight.W_600),
             text('Use resultados próprios em qualquer etapa. Os arquivos ficam restritos aos membros deste projeto.',color=MUTED),

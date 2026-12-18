@@ -269,4 +269,35 @@ class LocalizationCoverageTests(unittest.TestCase):
         # A block with no input says so in the reader's language.
         self.assertEqual(render_message(['Entradas: ','Nenhuma / coleta própria'],'en'),
                          'Inputs: None / retrieval stage')
+
+    def test_file_descriptions_and_source_labels_follow_a_language_change(self):
+        """Two lists name a block beside what the reader named.
+
+        Under each file the table says where the result came from, and the
+        picker names the source block beside its id. Both were protected whole,
+        because a file name and an id must not be translated, and the words of
+        ours next to them stayed in the language the list was built in.
+        """
+        from biomolexplorer.i18n import Data,Name
+        from biomolexplorer.ui.artifact_picker import ArtifactPicker
+        from biomolexplorer.ui.localization import render_message
+        # The line a result file shows, as result_files.py composes it.
+        description=['Origem: ',Name('Importar meus arquivos'),Data(' \u00b7 AChE_set_A.csv')]
+        self.assertEqual(render_message(description,'pt'),
+                         'Origem: Importar meus arquivos \u00b7 AChE_set_A.csv')
+        self.assertEqual(render_message(description,'en'),
+                         'Source: Import my files \u00b7 AChE_set_A.csv')
+        # A caller that gives only the joined text keeps it as it arrived.
+        self.assertEqual(render_message([Data('Origem: ACHE \u00b7 compounds')],'en'),
+                         'Origem: ACHE \u00b7 compounds')
+        page=LocalizedPage(Page(),'pt')
+        picker=ArtifactPicker([],{'stage:f2de30c6aaaa':'Importar meus arquivos'},page=page)
+        option=picker.source.options[0]
+        self.assertEqual(option.text,'Importar meus arquivos \u00b7 f2de30c6')
+        page.add(ft.Column([picker.control]))
+        page.set_language('en');page.update()
+        self.assertEqual(option.text,'Import my files \u00b7 f2de30c6')
+        self.assertEqual(option.key,'stage:f2de30c6aaaa')
+
+
 if __name__=='__main__':unittest.main()
