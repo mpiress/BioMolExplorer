@@ -796,9 +796,21 @@ class ResultsViewer:
         description = 'Os componentes ficam separados. Escolha um componente para explorar seus vértices. Clique em um composto para destacar seus vizinhos e navegar pelas relações. Arraste o fundo e use o zoom.' if self.data['kind'] == 'graph' else EGG_CAPTIONS[self.barrier_model]
         report=self.data.get('admet_report')
         if report:
+            # The profile is our own vocabulary; the counts are the reader's
+            # measurement. Joined into one sentence the label travelled inside
+            # a slot, and a slot is preserved as written, so the name of the
+            # research objective stayed in the language that ran the analysis
+            # while the sentence around it was translated. In parts, the label
+            # is translated like any word of ours and the counts are not.
             from biomolexplorer.admet_config import PROFILES
+            from biomolexplorer.i18n import Data
+            from .localization import runtime_message
+            from .runtime_messages import session_language
             config=report.get('configuration',{});profile=PROFILES.get(config.get('admet_profile'),{})
-            style.insert(0,ft.Text(profile.get('label','ADMET')+' · '+str(report.get('selected',0))+' / '+str(report.get('evaluated',0))+' compostos atendem à hipótese na avaliação original.',size=12,color=INK))
+            counts=str(report.get('selected',0))+' / '+str(report.get('evaluated',0))
+            style.insert(0,runtime_message(ft.Text(size=12,color=INK),session_language(self.ui),
+                profile.get('label','ADMET'),Data(' · '),
+                counts+' compostos atendem à hipótese na avaliação original.'))
         left = ft.Container(col={'xs':12, 'xl':9} if self.data['kind']=='egg' else {'xs':12, 'md':8}, content=ft.Column([
             ft.Row(tools, wrap=True), self.summary,*style,
             ft.Semantics(label='Grafo molecular interativo' if self.data['kind']=='graph' else 'Gráfico EGG interativo',

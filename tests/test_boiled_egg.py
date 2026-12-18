@@ -497,6 +497,43 @@ class InteractiveViewerTests(unittest.TestCase):
                     self.assertEqual(self.encloses(polygon, built.project(tpsa, wlogp)),
                                      inside(name, tpsa, wlogp))
 
+    def test_the_analysis_line_names_the_objective_in_the_reader_language(self):
+        """The research objective is ours; the counts beside it are not.
+
+        The line was built as one sentence with the objective in its first
+        slot, and a slot is preserved as written, so an English reader was
+        told "Exploração ampla · 4 / 5 compounds meet the hypothesis…". A run
+        of the published model through the app is what showed it. Written in
+        parts, the label is translated and the counts are left alone.
+        """
+        from biomolexplorer.ui.localization import render_message
+        built = self.viewer('boiled_egg')
+        built.data = dict(built.data, admet_report={
+            'configuration': {'admet_profile': 'exploratory'}, 'selected': 4, 'evaluated': 5})
+        parts = None
+        for control in self.texts(built.build()):
+            carried = getattr(control, '_biomol_runtime', None)
+            for attribute, candidate in (carried or {}).items():
+                if any('atendem' in piece for piece in candidate if isinstance(piece, str)):
+                    parts = candidate
+        self.assertIsNotNone(parts, 'the analysis line is not carried as parts')
+        self.assertEqual(render_message(parts, 'en'),
+                         'Broad exploration · 4 / 5 compounds meet the hypothesis '
+                         'in the original evaluation.')
+        self.assertEqual(render_message(parts, 'pt'),
+                         'Exploração ampla · 4 / 5 compostos atendem à hipótese '
+                         'na avaliação original.')
+
+    @classmethod
+    def texts(cls, control):
+        """Every control under this one, the control itself included."""
+        yield control
+        for name in ('controls', 'content', 'elements'):
+            child = getattr(control, name, None)
+            for item in (child if isinstance(child, list) else [child] if child is not None else []):
+                if hasattr(item, '__dict__'):
+                    yield from cls.texts(item)
+
     def test_the_local_model_still_draws_its_own_ellipses(self):
         import flet.canvas as canvas
         from biomolexplorer.egg_plot import REGIONS
