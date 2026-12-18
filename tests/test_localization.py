@@ -300,4 +300,79 @@ class LocalizationCoverageTests(unittest.TestCase):
         self.assertEqual(option.key,'stage:f2de30c6aaaa')
 
 
+    def test_engine_failures_follow_a_language_change_and_keep_tool_output(self):
+        """A failure is ours around the tool's words, and only ours is written again.
+
+        The result views protected the whole failure, because the lines an
+        engine prints must not be translated. That also froze the sentence of
+        ours wrapping them, so an English reader met a Portuguese failure.
+        """
+        from biomolexplorer.ui.feedback import error_message
+        from biomolexplorer.ui.localization import render_message
+        failure=('Falha na ferramenta chimera (c\u00f3digo 0): '
+                 'No MMTK name for atom "HD2" in standard residue "ASN"')
+        # Ours is translated; what the tool printed is carried across as it is.
+        written=render_message([failure],'en')
+        self.assertTrue(written.startswith('Tool chimera failed (exit code 0): '),written)
+        self.assertIn('No MMTK name for atom "HD2" in standard residue "ASN"',written)
+        self.assertEqual(render_message([failure],'pt'),failure)
+        # A failure that is only the engine's output matches nothing and stays.
+        self.assertEqual(render_message(['Segmentation fault (core dumped)'],'en'),
+                         'Segmentation fault (core dumped)')
+        # Carried on the control, it is rewritten when the reader changes language.
+        page=LocalizedPage(Page(),'pt')
+        text=error_message(ft.Text(),failure,'pt')
+        self.assertEqual(text.value,failure)
+        page.add(ft.Column([text]))
+        page.set_language('en');page.update()
+        self.assertTrue(text.value.startswith('Tool chimera failed (exit code 0): '),text.value)
+
+    def test_pose_rejection_reasons_are_written_one_by_one(self):
+        """Joined into one line the reasons match nothing; from their keys they do."""
+        from biomolexplorer.pose_geometry import REASONS, describe
+        from biomolexplorer.ui.localization import Translator, render_message
+        keys=['fragments','steric_clash']
+        # The joined sentence is what the table used to show, and it does not translate.
+        joined=describe(keys)
+        self.assertEqual(Translator('en')(joined),joined)
+        # Written from the keys, each reason is the reader's.
+        parts=[part for key in keys for part in ('; ',REASONS[key])][1:]
+        self.assertEqual(render_message(parts,'en'),
+                         'The pose contains disconnected fragments.; '
+                         'Steric clash with the receptor or cofactors.')
+        self.assertEqual(render_message(parts,'pt'),joined)
+
+
+    def test_the_audit_reads_the_whole_interface_and_unaccented_portuguese(self):
+        """What the audit cannot see it cannot report, and exit 0 means nothing.
+
+        Two blind spots let whole screens reach the reader in Portuguese while
+        the audit reported success: it recognised Portuguese only by its
+        accents, so a label such as 'Arquivo de ligantes' was never examined,
+        and it read only the application package, so the sentences the engines
+        and the wrappers raise — shown word for word in the result views —
+        were never examined either. This fixes both in place.
+        """
+        import importlib.util
+        from pathlib import Path
+        root=Path(__file__).parents[1]
+        specification=importlib.util.spec_from_file_location(
+            'audit_localization',root/'scripts'/'audit_localization.py')
+        audit=importlib.util.module_from_spec(specification)
+        specification.loader.exec_module(audit)
+        for package in ('caad','crawlers','kernel','wrappers'):
+            self.assertIn(package,audit.PACKAGES)
+        for sentence in ('Arquivo de ligantes','Origem','similaridade pronta',
+                         'Receptor preparado reutilizado; sem nova preparacao.',
+                         '{0} arquivo(s) selecionado(s)','Selecionar compostos'):
+            self.assertTrue(audit.PORTUGUESE.search(sentence),sentence)
+        for sentence in ('Prepared receptor reused; no new preparation.',
+                         'Ligand file','Source','Total poses','Pose data',
+                         'Tanimoto similarity','{0} file(s) selected'):
+            self.assertFalse(audit.PORTUGUESE.search(sentence),sentence)
+        packages={path.split('/')[1] for path,_,_ in audit.source_messages(root)}
+        self.assertTrue(packages-{'biomolexplorer'},
+                        'the audit is reading the application package alone')
+
+
 if __name__=='__main__':unittest.main()

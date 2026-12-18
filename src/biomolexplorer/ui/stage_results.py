@@ -152,9 +152,21 @@ class StageResults:
                     # The label states only what tells one analysis from the
                     # others; the whole lineage stays in the option's tooltip.
                     def graph_option(item):
+                        # The label is mostly the reader's — file names, block
+                        # names, identifiers — with the few words the graph
+                        # block writes itself. Protecting it whole kept the
+                        # names safe and froze those words; in parts, each one
+                        # answers to the rule that fits it.
+                        from biomolexplorer.choice_labels import analysis_parts
+                        from .localization import runtime_message
+                        from .runtime_messages import session_language
                         label=item.get('label',item['name']);detail=item.get('detail',label)
-                        return verbatim(ft.DropdownOption(key=item['path'],text=label,disabled=bool(item.get('unavailable')),
-                            content=verbatim(ft.Text(label,tooltip=detail),'value','tooltip')),'text')
+                        language=session_language(self.ui)
+                        text=runtime_message(ft.Text(),language,*analysis_parts(label))
+                        runtime_message(text,language,*analysis_parts(detail),attribute='tooltip')
+                        return runtime_message(ft.DropdownOption(key=item['path'],
+                            disabled=bool(item.get('unavailable')),content=text),
+                            language,*analysis_parts(label),attribute='text')
                     self.dataset=ft.Dropdown(label='Análise de grafos · entrada e origem',value=next((d['path'] for d in datasets if not d.get('unavailable')),None),expand=True,enable_filter=True,enable_search=True,
                         options=[graph_option(d) for d in datasets],on_select=self.change_graph)
                     files=await self.ui.call(self.service.files,self.token,self.project_id,self.run_id,self.stage['id'])
