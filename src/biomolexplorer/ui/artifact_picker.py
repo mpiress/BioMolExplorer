@@ -1,6 +1,7 @@
 """Compact source/file picker with bounded rendering and incremental selection."""
 import flet as ft
-from .localization import verbatim
+from .localization import runtime_message,verbatim
+from biomolexplorer.i18n import Data,Name
 
 
 class ArtifactPicker:
@@ -11,8 +12,11 @@ class ArtifactPicker:
         self.writable=writable;self.touched=False;self.offset=0;self.available_offset=0
         self.on_change=None
         keys=list(origins)
+        # A source is named by its block and identified by its id: the name is
+        # ours while the catalog gave it, the id is never translated.
+        self.language=getattr(getattr(page,'translator',None),'language','pt')
         self.source=ft.Dropdown(label='Bloco de origem',options=[
-            verbatim(ft.DropdownOption(key=k,text=origins.get(k,k)+' · '+k.split(':')[-1][:8]),'text') for k in keys],
+            runtime_message(ft.DropdownOption(key=k),self.language,*self.named(k),attribute='text') for k in keys],
             value=keys[0] if keys else None,enable_filter=True,enable_search=True,menu_height=320,on_select=self.source_changed,disabled=not writable,expand=True)
         self.search=ft.TextField(label='Pesquisar arquivos',on_change=self.search_changed,disabled=not writable,expand=True)
         self.available=ft.Dropdown(label='Arquivos disponíveis',options=[],enable_filter=True,enable_search=True,menu_height=320,expand=True,disabled=not writable)
@@ -34,6 +38,15 @@ class ArtifactPicker:
             self.count,self.selected,ft.Row([self.previous,self.next],wrap=True)],spacing=12)
         self.control._artifact_picker=self
         self.redraw()
+
+    def named(self,key,identifier=None):
+        """A source in parts: the block's name, then what identifies it.
+
+        The name is ours while it is the one the catalog gave the block; the
+        identifier never is.
+        """
+        return [Name(self.origins.get(key,key)),
+                Data(' · '+(key.split(':')[-1][:8] if identifier is None else identifier))]
 
     @staticmethod
     def origin(ref):return ('stage:'+ref['stage']) if 'stage' in ref else 'asset:'+ref['asset']
@@ -75,11 +88,14 @@ class ArtifactPicker:
         controls=[]
         for i,flag,ref in chosen[self.offset:self.offset+self.PAGE_SIZE]:
             def remove(e,i=i):self.set_selected([i],False)
-            origin=self.origins.get(self.origin(ref),self.origin(ref))
+            key=self.origin(ref)
+            source=runtime_message(ft.Text(size=11,color='#64748B',max_lines=1,
+                overflow=ft.TextOverflow.ELLIPSIS),self.language,*self.named(key))
+            runtime_message(source,self.language,*self.named(key,key),attribute='tooltip')
             controls.append(ft.Row([ft.Column([
                 verbatim(ft.Text(self.label(flag),max_lines=3,overflow=ft.TextOverflow.ELLIPSIS,
                     tooltip=getattr(flag,'physical_file',flag.label)),'value'),
-                verbatim(ft.Text(origin+' · '+self.origin(ref).split(':')[-1][:8],size=11,color='#64748B',max_lines=1,overflow=ft.TextOverflow.ELLIPSIS,tooltip=origin+' · '+self.origin(ref)),'value'),
+                source,
                 *([ft.Text('Arquivo indisponível — remova ou selecione novamente.',size=12,color='#B91C1C')] if not getattr(flag,'available',True) else [])],expand=True),
                 ft.IconButton(ft.Icons.REMOVE_CIRCLE_OUTLINE,tooltip='Remover arquivo',on_click=remove,disabled=not self.writable)],vertical_alignment=ft.CrossAxisAlignment.START))
             controls.extend(self.extra_controls(flag))

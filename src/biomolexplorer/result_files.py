@@ -7,6 +7,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
+from .i18n import Data,Name
 from .workspace import AccessDenied
 from .visualizations import MAX_VIEW_BYTES, MAX_GRAPH_BYTES, SUFFIX, egg_view, load_view
 
@@ -72,8 +73,14 @@ class ResultFiles:
         sources=origins.describe_many(paths,stage['id'],rid)
         def information(path,source):
             record=catalog[str(path)]
-            return dict(record,**source,size=path.stat().st_size,description='Origem: '+source['origin']+' · '+record['selector'],
-                        provenance='Origem: '+source['source_trace']+'\nExecução '+str(record['run_id'] or rid))
+            # In parts, so the presentation can write what is ours in the
+            # reader's language without touching their names and selectors.
+            # The joined text stays, for whoever reads the line whole.
+            description=['Origem: ',Name(source['origin']),Data(' · '+record['selector'])]
+            provenance=['Origem: ',Data(source['source_trace']+'\n'),'Execução ',Data(str(record['run_id'] or rid))]
+            return dict(record,**source,size=path.stat().st_size,
+                        description=''.join(description),description_parts=description,
+                        provenance=''.join(provenance),provenance_parts=provenance)
         return [information(path,source) for path,source in zip(paths,sources)]
 
     def export_name(self,token,pid,rid,sid,filename,*,result_type=None,extension=None,qualifier=None):
