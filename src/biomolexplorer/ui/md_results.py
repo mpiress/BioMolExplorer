@@ -3,7 +3,8 @@ import flet as ft
 from biomolexplorer.md_results import MDResults
 from .file_table import FileTable
 from .localization import verbatim
-from .feedback import close_dialog
+from .feedback import close_dialog, error_message
+from .runtime_messages import session_language
 
 
 class MDResultsTable:
@@ -34,7 +35,11 @@ class MDResultsTable:
                 ft.DataCell(verbatim(ft.Text(row['receptor']))),ft.DataCell(verbatim(ft.Text(row['ligand']))),
                 ft.DataCell(ft.Text('Falha na dinâmica' if failed else 'Reutilizado' if row.get('reused') else 'Concluído',color='#B91C1C' if failed else '#166534')),
                 ft.DataCell(ft.Text('—' if failed else f"{row['amber_score']:.4f}")),
-                ft.DataCell(verbatim(ft.Text(row.get('error',''),width=280,max_lines=3,tooltip=row.get('error','')))),
+                # Our sentence around the failure answers to the reader's
+                # language; the engine's own output inside it does not change.
+                ft.DataCell(error_message(error_message(ft.Text(width=280,max_lines=3),
+                    row.get('error',''),session_language(self.ui)),
+                    row.get('error',''),session_language(self.ui),attribute='tooltip')),
                 ft.DataCell(ft.Row([ft.IconButton(ft.Icons.FOLDER_OPEN,tooltip='Arquivos e gráficos do par',on_click=open),
                     ft.IconButton(ft.Icons.DELETE_OUTLINE,tooltip='Remover par da dinâmica',on_click=remove,disabled=not self.results.writable)]))]))
         self.count.value=str(len(self.rows))+' pares de dinâmica · '+str(sum(r['status']=='failed' for r in self.rows))+' falhas'

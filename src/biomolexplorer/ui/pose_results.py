@@ -1,6 +1,7 @@
 """Validated poses as the block's own result table, with its files beside it."""
 import flet as ft
-from .feedback import close_dialog
+from .feedback import close_dialog, error_message
+from .runtime_messages import session_language
 from .localization import verbatim
 
 APPROVED = '#166534'
@@ -203,9 +204,20 @@ class PoseValidationTable:
             verbatim(ft.Text(' · '.join(filter(None,[row['pose_id'],row['receptor_id'],row['compound_id'],
                 (row['engine'] or '').upper()])),size=13,color=MUTED,selectable=True))]
         if row['rejection_details']:
-            contents.append(verbatim(ft.Text(row['rejection_details'],color=REJECTED,selectable=True)))
+            # Each reason is a sentence of ours, and the catalog holds it on its
+            # own: joined into one line it matches nothing, so the reasons are
+            # written from their keys and joined after being translated.
+            from biomolexplorer.pose_geometry import REASONS
+            from .localization import runtime_message
+            reasons=[REASONS[key] for key in row['rejection_reasons'] if key in REASONS]
+            parts=[part for reason in reasons for part in ('; ',reason)][1:] or [row['rejection_details']]
+            contents.append(runtime_message(ft.Text(color=REJECTED,selectable=True),
+                                            session_language(self.ui),*parts))
         if row['error']:
-            contents.append(verbatim(ft.Text(row['error'],color=REJECTED,size=12,selectable=True)))
+            # Our sentence around the failure follows the reader's language;
+            # what the tool printed inside it is carried across untouched.
+            contents.append(error_message(ft.Text(color=REJECTED,size=12,selectable=True),
+                                          row['error'],session_language(self.ui)))
         contents.extend([ft.Text('Critérios',size=15,weight=ft.FontWeight.W_600),*criteria,
             ft.Text('Medidas da pose',size=15,weight=ft.FontWeight.W_600),*measurements])
         if row['energy_method']:

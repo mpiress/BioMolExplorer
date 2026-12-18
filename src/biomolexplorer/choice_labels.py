@@ -17,6 +17,9 @@ import re
 
 SEPARATORS = (' — ', ' → ', ' · ')
 PATTERN = re.compile('|'.join(re.escape(separator) for separator in SEPARATORS))
+# The same separators, kept in the result, for splitting a label into the
+# pieces it was written from without losing how they were joined.
+SPLIT = re.compile('(' + '|'.join(re.escape(separator) for separator in SEPARATORS) + ')')
 
 
 def _tokens(segment):
@@ -47,6 +50,36 @@ def _segments(label):
             continue
         kept.append(piece)
     return kept
+
+
+# How an analysis names the similarity it was built from. The graph block
+# writes this into the stored title, so it travels with the result and reaches
+# the reader in the language of the run that produced it. Listing the words
+# here lets the presentation write them again in the reader's own language
+# without touching the file names and identifiers beside them.
+SIMILARITY = 'similaridade '
+READY = SIMILARITY + 'pronta'
+
+
+def analysis_parts(label):
+    """A composed label in parts: ours to translate, the reader's to keep.
+
+    A segment is ours only when it is one of the few phrases the graph block
+    writes itself. Everything else is a file name, a block name or an
+    identifier, and is marked as the reader's so that no catalog reaches it.
+    """
+    from .i18n import Data
+    parts = []
+    # The separators are kept as they were written: a label and the lineage
+    # behind it do not use the same one, and neither is ours to change.
+    for index, piece in enumerate(SPLIT.split(label or '')):
+        if index % 2:
+            parts.append(Data(piece))
+            continue
+        ours = piece == READY or (piece.startswith(SIMILARITY) and
+                                  ' ' not in piece[len(SIMILARITY):])
+        parts.append(piece if ours else Data(piece))
+    return parts
 
 
 def compact(labels):

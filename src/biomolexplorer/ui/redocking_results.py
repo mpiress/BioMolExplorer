@@ -6,7 +6,7 @@ from .runtime_messages import session_language
 from biomolexplorer.redocking_results import RedockingResults, best_rmsd_by_target
 from .removal import RemovalProgress
 from .processing import save_file
-from .feedback import close_dialog
+from .feedback import close_dialog, error_message
 from .file_table import FileTable
 from .localization import verbatim
 from .table_sort import TableSort
@@ -248,7 +248,10 @@ class RedockingResultsTable:
             content=ft.Container(width=max(280, min(1100, (self.ui.page.width or 1440)-100)),
                 height=max(240, min(650, (getattr(self.ui.page,'height',None) or 900)-240)),
                 content=ft.Column([ft.Text('Consulte os arquivos da simulação. Use a opção 3D para examinar o receptor, o ligante de referência ou as poses.'),
-                    *([verbatim(ft.Text(simulation.get('error',''),color='#B91C1C'))] if failed else []),
+                    # The failure is written in the reader's language: our own
+                    # sentence around it is translated, the tool's output is not.
+                    *([error_message(ft.Text(color='#B91C1C'),simulation.get('error',''),
+                                     session_language(self.ui))] if failed else []),
                     files.build()], scroll=ft.ScrollMode.AUTO, spacing=16)),
             actions=[ft.TextButton('Baixar todos (ZIP)', icon=ft.Icons.DOWNLOAD, on_click=download_all),
                 ft.TextButton('Fechar', on_click=finish)])
