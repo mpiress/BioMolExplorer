@@ -6284,5 +6284,9 @@
   "composto": "composto",
   "compound": "composto",
   "compostos": "compostos",
-  "compounds": "compostos"
+  "compounds": "compostos",
+  "Consenso: nenhuma fonte de ranqueamento.": "Consenso: nenhuma fonte de ranqueamento.",
+  "Consensus: no ranking source.": "Consenso: nenhuma fonte de ranqueamento.",
+  "Consenso: política de pareamento desconhecida.": "Consenso: política de pareamento desconhecida.",
+  "Consensus: unknown pairing policy.": "Consenso: política de pareamento desconhecida."
 }

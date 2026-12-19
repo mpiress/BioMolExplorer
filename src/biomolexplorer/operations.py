@@ -47,7 +47,7 @@ OPERATIONS = {
         ('base_input_path', 'target', 'base_selected_mols', 'dock6_app_path', 'charge_type', 'mol_filename'),
         ('pdb_code', 'base_vina_path','density', 'radius', 'distance', 'conformer_search_type', 'plot_max_residues', 'pH', 'preparation_options', 'receptor_prepared','dock6_mode')),
     'consensus': OperationSpec('wrappers.docking', 'generate_consensus', ('base_input_path', 'target'),
-        ('repulsion_weight', 'base_vina_path', 'base_dock6_path')),
+        ('repulsion_weight', 'base_vina_path', 'base_dock6_path', 'ranking_sources', 'pairing', 'pose_order')),
     'pose_validation': OperationSpec('wrappers.pose_validation', 'validate_poses', ('base_input_path', 'target'),
         ('base_selected_mols', 'pose_inputs', 'selected_receptors', 'selected_ligands', 'excluded_pairs', 'strict_filter',
          'vdw_clash_scale', 'delta_energy_limit', 'bond_tolerance', 'angle_tolerance',

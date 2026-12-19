@@ -146,28 +146,73 @@ def plot_scatter_comparison(df:DataFrame, output_path:str):
 
 
 
+def consensus_sources(base_input_path,ranking_sources=None,base_vina_path=None,base_dock6_path=None):
+    """The ranking sources this consensus reads, in declaration order.
+
+    Named sources are the general form; `base_vina_path` and `base_dock6_path`
+    are the two-engine spelling that saved projects still carry, and they mean
+    exactly the pair this operation has always read. A project saved before the
+    generalization therefore opens and runs unchanged.
+    """
+    from biomolexplorer.consensus_model import ASCENDING,DIRECTIONS
+    if not ranking_sources:
+        return [{'name':'vina','path':str(base_vina_path or Path(base_input_path)/'Vina'),'direction':ASCENDING},
+                {'name':'dock6','path':str(base_dock6_path or Path(base_input_path)/'Dock6'),'direction':ASCENDING}]
+    declared=[]
+    for item in ranking_sources:
+        name=str(item.get('name') or '').strip()
+        path=item.get('path') or (Path(base_input_path)/name.capitalize())
+        direction=item.get('direction') or ASCENDING
+        if not name:raise ValueError('Consenso: fonte de ranqueamento sem nome.')
+        if direction not in DIRECTIONS:
+            raise ValueError('Consenso: direção de ordenação desconhecida para '+name)
+        declared.append({'name':name,'path':str(path),'direction':direction,'metric':item.get('metric') or ''})
+    return declared
+
+
 def generate_consensus(base_input_path:str, base_output_path:str, target:str, repulsion_weight: float = 1.0,
-                       base_vina_path:str=None, base_dock6_path:str=None):
+                       base_vina_path:str=None, base_dock6_path:str=None,
+                       ranking_sources=None, pairing:str='all', pose_order=None):
     from biomolexplorer.docking_data import NO_INTERSECTION
     from biomolexplorer.consensus_io import read_scores, write_table
     from biomolexplorer.calculation_cache import copy_artifact
     from biomolexplorer.progress import report_progress
-    from biomolexplorer.consensus_model import consensus_rows
+    from biomolexplorer.consensus_model import Source,ranked_consensus,pose_names,ASCENDING,MODEL,POSE_ORDER
     output=Path(base_output_path);output.mkdir(parents=True,exist_ok=True)
     report_progress(key='consensus.reading')
-    rows=consensus_rows(read_scores(base_vina_path or Path(base_input_path)/'Vina','vina'),
-                        read_scores(base_dock6_path or Path(base_input_path)/'Dock6','dock6'),repulsion_weight)
+    declared=consensus_sources(base_input_path,ranking_sources,base_vina_path,base_dock6_path)
+    names=[source['name'] for source in declared]
+    # Two sources named vina and dock6 are the published campaign, and its pose
+    # precedence is part of what was published. Any other set declares its own.
+    precedence=pose_names(names,pose_order or (POSE_ORDER if set(names)=={'vina','dock6'} else None))
+    published=names==['vina','dock6'] and pairing=='all' and tuple(precedence)==POSE_ORDER and all(
+        source['direction']==ASCENDING for source in declared)
+    configuration={} if published else {'consensus_model':MODEL,'pairing':pairing,'pose_order':list(precedence),
+        'ranking_sources':[{key:source[key] for key in ('name','direction') if key in source}|
+                           ({'metric':source['metric']} if source.get('metric') else {}) for source in declared]}
+    rows=ranked_consensus([Source(source['name'],read_scores(source['path'],source['name']),source['direction'])
+                           for source in declared],repulsion_weight,pairing=pairing,pose_order=precedence)
     if not rows:
         import json
         (output/(target+'.csv')).unlink(missing_ok=True)
-        (output/'consensus_report.json').write_text(json.dumps({'skipped_reason':NO_INTERSECTION},ensure_ascii=False),encoding='utf-8')
+        (output/'consensus_report.json').write_text(json.dumps(
+            dict({'skipped_reason':NO_INTERSECTION},**configuration),ensure_ascii=False),encoding='utf-8')
         return {'skipped_reason':NO_INTERSECTION,'rows':0}
-    (output/'consensus_report.json').unlink(missing_ok=True)
+    if configuration:
+        # The published two-engine campaign wrote no report when it had rows,
+        # and still does not: its configuration is the one the columns already
+        # spell out. Anything else says, in the result itself, which sources it
+        # read, how they were ordered and how many had to observe a compound.
+        import json
+        (output/'consensus_report.json').write_text(json.dumps(
+            dict(configuration,rows=len(rows)),ensure_ascii=False),encoding='utf-8')
+    else:
+        (output/'consensus_report.json').unlink(missing_ok=True)
     copied_context = {}
     for index,row in enumerate(rows):
         if index % 100 == 0:
             report_progress(key='consensus.exporting',completed=index,total=len(rows))
-        for key in ('vina_pose','dock6_pose'):
+        for key in [name+'_pose' for name in names]:
             if not row.get(key):continue
             source=Path(row[key])
             if not source.is_file():
@@ -175,7 +220,7 @@ def generate_consensus(base_input_path:str, base_output_path:str, target:str, re
             destination=output/'poses'/f'{index}_{key}{source.suffix}'
             destination.parent.mkdir(parents=True,exist_ok=True);copy_artifact(source,destination)
             row[key]=destination.relative_to(output).as_posix()
-        for field in ('vina_receptor_file','dock6_receptor_file','vina_reference_file','dock6_reference_file','footprint_file'):
+        for field in [name+'_'+kind for kind in ('receptor_file','reference_file') for name in names]+['footprint_file']:
             if row.get(field):
                 import hashlib
                 source=Path(row[field])
@@ -188,7 +233,9 @@ def generate_consensus(base_input_path:str, base_output_path:str, target:str, re
                     copy_artifact(source,destination)
                     copied_context[source] = destination
                 row[field]=destination.relative_to(output).as_posix()
-        row['conformer_file']=row.get('dock6_pose') or row.get('vina_pose') or ''
+        # The pose the row cites is the first one the declared precedence finds,
+        # not whichever engine happened to be written last.
+        row['conformer_file']=next((row[name+'_pose'] for name in precedence if row.get(name+'_pose')),'')
     df=DataFrame(rows)
     df=df.sort_values('normalized_score',ascending=False,kind='stable')
     write_table(df,output/(target+'.csv'))
