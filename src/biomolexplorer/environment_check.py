@@ -214,10 +214,34 @@ def check_dock6(configured=None):
     return checks, root
 
 
-def check_optional():
+def check_gnina(configured=None):
+    """Report GNINA without ever blocking anything, because it is optional.
+
+    An engine that is absent is reported as absent, at INFO: no protocol of
+    this application needs it, and a machine without it is not a broken
+    machine. A path that was configured and does not run is different, and is
+    reported as a warning, because somebody asked for that engine by name.
+    """
+    from .gnina_tools import ENVIRONMENT_VARIABLE, gnina_executable, gnina_source, gnina_version
+    executable = gnina_executable(configured)
+    if executable is None:
+        if configured or os.environ.get(ENVIRONMENT_VARIABLE):
+            return [Check('optional', WARN, 'gnina.configured.missing',
+                          (str(configured or os.environ[ENVIRONMENT_VARIABLE]),), 'hint.gnina')]
+        return [Check('optional', INFO, 'gnina.absent', (), 'hint.gnina')]
+    version = gnina_version(executable)
+    if version:
+        return [Check('optional', OK, 'gnina.version', (version, str(executable), gnina_source(configured)))]
+    # It is there and it will not say what it is. Usable, but not identified,
+    # and a result that cannot name its engine's version is not reproducible.
+    return [Check('optional', WARN, 'gnina.unknown', (str(executable),), 'hint.gnina')]
+
+
+def check_optional(gnina_path=None):
     checks = [check_executable('optional', 'pdftoppm', 'hint.envexe', WARN, 'pdftoppm.missing'),
               check_executable('optional', 'make', 'hint.envexe', WARN, 'make.missing'),
               check_executable('optional', 'git', '', WARN, 'git.missing')]
+    checks += check_gnina(gnina_path)
     try:
         from .admet_predictors import predictor_available
         available = predictor_available()
@@ -235,10 +259,10 @@ def readiness(checks):
     return {group: not blocked.intersection(required) for group, required in needs.items()}
 
 
-def run(dock6_path=None, requirements=None):
+def run(dock6_path=None, requirements=None, gnina_path=None):
     requirements = requirements or SOURCE_ROOT.parent / 'requirements.yml'
     dock6_checks, root = check_dock6(dock6_path)
-    checks = check_core(requirements) + check_preparation() + dock6_checks + check_optional()
+    checks = check_core(requirements) + check_preparation() + dock6_checks + check_optional(gnina_path)
     return checks, root
 
 
@@ -281,9 +305,10 @@ def main(argv=None):
     default = 'pt' if os.environ.get('LANG', '').lower().startswith('pt') else 'en'
     parser = argparse.ArgumentParser(prog='biomolexplorer-check', description=__doc__.splitlines()[0])
     parser.add_argument('--dock6-path', type=Path, help='DOCK6 6.11 root (contains bin/ and parameters/)')
+    parser.add_argument('--gnina-path', type=Path, help='GNINA executable, or the folder holding it (optional engine)')
     parser.add_argument('--language', choices=('pt', 'en'), default=default)
     args = parser.parse_args(argv)
-    checks, root = run(args.dock6_path)
+    checks, root = run(args.dock6_path, gnina_path=args.gnina_path)
     print(render(checks, root, args.dock6_path, args.language))
     return exit_status(checks)
 

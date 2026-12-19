@@ -1,0 +1,9 @@
+Commandline: gnina --receptor receptor.pdbqt --ligand pose.sdf --score_only --no_gpu
+
+## Name gauss(o=0,_w=0.5,_c=8)
+Affinity: -5.00000 (kcal/mol)
+CNNscore: 0.00000 
+CNNaffinity: 4.10000
+Intramolecular energy: 0.00000
+Term values, before weighting:
+## CHEMBL77_T1 10.00000

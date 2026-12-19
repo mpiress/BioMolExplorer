@@ -1,0 +1,18 @@
+_______________________________________________________________________________
+                            _                 
+                           (_)                
+          __ _  _ __   _  _ __   __ _ 
+         / _` || |_ \\ | || |/ _ \\ / _` |
+_______________________________________________________________________________
+
+Commandline: gnina --receptor receptor.pdbqt --ligand pose.sdf --score_only --cnn_scoring rescore --no_gpu
+Using random seed: 1529572387
+
+## Name gauss(o=0,_w=0.5,_c=8) gauss(o=3,_w=2,_c=8) repulsion(o=0,_c=8) hydrophobic(g=0.5,_b=1.5,_c=8) non_dir_h_bond(g=-0.7,_b=0,_c=8)
+Affinity: -7.33142 (kcal/mol)
+CNNscore: 0.77465 
+CNNaffinity: 6.07873
+CNNvariance: 0.00123
+Intramolecular energy: -0.12345
+Term values, before weighting:
+## CHEMBL502_T1 62.41832 1021.12440 1.09924 44.05711 2.01284

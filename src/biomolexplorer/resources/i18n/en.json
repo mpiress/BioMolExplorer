@@ -3511,5 +3511,11 @@
   "composto": "compound",
   "compostos": "compounds",
   "Consenso: nenhuma fonte de ranqueamento.": "Consensus: no ranking source.",
-  "Consenso: política de pareamento desconhecida.": "Consensus: unknown pairing policy."
+  "Consenso: política de pareamento desconhecida.": "Consensus: unknown pairing policy.",
+  "Qualidade da pose prevista pela rede convolucional.": "Pose quality predicted by the convolutional network.",
+  "Afinidade de ligação prevista pela rede convolucional.": "Binding affinity predicted by the convolutional network.",
+  "Escore empírico de docking, em kcal/mol.": "Empirical docking score, in kcal/mol.",
+  "GNINA: a saída não contém nenhuma métrica conhecida.": "GNINA: the output contains no known metric.",
+  "GNINA: nenhuma métrica selecionada.": "GNINA: no metric selected.",
+  "GNINA: as métricas deste motor são correlacionadas; escolha uma ou declare a combinação explicitamente.": "GNINA: this engine's metrics are correlated; choose one or declare the combination explicitly."
 }

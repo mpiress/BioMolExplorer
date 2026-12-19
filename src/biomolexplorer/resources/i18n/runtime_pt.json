@@ -196,5 +196,13 @@
   "check.label.warn": "AVISO",
   "check.label.info": "INFO",
   "check.python.shadowed": "o comando python do PATH é {0}, não o deste ambiente",
-  "check.hint.path.order": "Coloque a pasta bin/ do Chimera no fim do PATH (export PATH=\"$PATH:/caminho/chimera/bin\") e reative o ambiente."
+  "check.hint.path.order": "Coloque a pasta bin/ do Chimera no fim do PATH (export PATH=\"$PATH:/caminho/chimera/bin\") e reative o ambiente.",
+  "check.gnina.version": "GNINA {0} em {1} ({2})",
+  "check.gnina.absent": "GNINA não encontrado; motor opcional, nenhum protocolo depende dele",
+  "check.gnina.unknown": "GNINA em {0} não informa a versão; resultados não seriam reproduzíveis",
+  "check.gnina.configured.missing": "GNINA informado em {0} não existe ou não é executável",
+  "check.gnina.source.configured": "informado por --gnina-path",
+  "check.gnina.source.environment": "de BIOMOL_GNINA_PATH",
+  "check.gnina.source.detected": "detectado automaticamente",
+  "check.hint.gnina": "Motor opcional. Para usá-lo, compile o GNINA e aponte BIOMOL_GNINA_PATH para o executável, ou passe --gnina-path."
 }
