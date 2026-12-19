@@ -821,5 +821,15 @@
   "{0} compostos atendem à hipótese na avaliação original.": "{0} compostos atendem à hipótese na avaliação original.",
   "{0} compounds meet the hypothesis in the original evaluation.": "{0} compostos atendem à hipótese na avaliação original.",
   "Consenso: direção de ordenação desconhecida para {0}": "Consenso: direção de ordenação desconhecida para {0}",
-  "Consensus: unknown ranking direction for {0}": "Consenso: direção de ordenação desconhecida para {0}"
+  "Consensus: unknown ranking direction for {0}": "Consenso: direção de ordenação desconhecida para {0}",
+  "GNINA: estratégia de escore desconhecida: {0}": "GNINA: estratégia de escore desconhecida: {0}",
+  "GNINA: unknown scoring strategy: {0}": "GNINA: estratégia de escore desconhecida: {0}",
+  "GNINA: a saída não contém {0}": "GNINA: a saída não contém {0}",
+  "GNINA: the output does not contain {0}": "GNINA: a saída não contém {0}",
+  "GNINA: métrica desconhecida: {0}": "GNINA: métrica desconhecida: {0}",
+  "GNINA: unknown metric: {0}": "GNINA: métrica desconhecida: {0}",
+  "GNINA: valor não finito para {0}": "GNINA: valor não finito para {0}",
+  "GNINA: non-finite value for {0}": "GNINA: valor não finito para {0}",
+  "GNINA: valor ilegível para {0}: {1}": "GNINA: valor ilegível para {0}: {1}",
+  "GNINA: unreadable value for {0}: {1}": "GNINA: valor ilegível para {0}: {1}"
 }

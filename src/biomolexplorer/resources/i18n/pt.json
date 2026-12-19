@@ -6288,5 +6288,17 @@
   "Consenso: nenhuma fonte de ranqueamento.": "Consenso: nenhuma fonte de ranqueamento.",
   "Consensus: no ranking source.": "Consenso: nenhuma fonte de ranqueamento.",
   "Consenso: política de pareamento desconhecida.": "Consenso: política de pareamento desconhecida.",
-  "Consensus: unknown pairing policy.": "Consenso: política de pareamento desconhecida."
+  "Consensus: unknown pairing policy.": "Consenso: política de pareamento desconhecida.",
+  "Qualidade da pose prevista pela rede convolucional.": "Qualidade da pose prevista pela rede convolucional.",
+  "Pose quality predicted by the convolutional network.": "Qualidade da pose prevista pela rede convolucional.",
+  "Afinidade de ligação prevista pela rede convolucional.": "Afinidade de ligação prevista pela rede convolucional.",
+  "Binding affinity predicted by the convolutional network.": "Afinidade de ligação prevista pela rede convolucional.",
+  "Escore empírico de docking, em kcal/mol.": "Escore empírico de docking, em kcal/mol.",
+  "Empirical docking score, in kcal/mol.": "Escore empírico de docking, em kcal/mol.",
+  "GNINA: a saída não contém nenhuma métrica conhecida.": "GNINA: a saída não contém nenhuma métrica conhecida.",
+  "GNINA: the output contains no known metric.": "GNINA: a saída não contém nenhuma métrica conhecida.",
+  "GNINA: nenhuma métrica selecionada.": "GNINA: nenhuma métrica selecionada.",
+  "GNINA: no metric selected.": "GNINA: nenhuma métrica selecionada.",
+  "GNINA: as métricas deste motor são correlacionadas; escolha uma ou declare a combinação explicitamente.": "GNINA: as métricas deste motor são correlacionadas; escolha uma ou declare a combinação explicitamente.",
+  "GNINA: this engine's metrics are correlated; choose one or declare the combination explicitly.": "GNINA: as métricas deste motor são correlacionadas; escolha uma ou declare a combinação explicitamente."
 }
