@@ -14,6 +14,7 @@ TYPE_DESCRIPTIONS={
     'similarity':'Similaridades: CSV com pares de compostos e valores de similaridade.',
     'vina':'Resultados Vina: scores e poses PDBQT por composto e receptor.',
     'dock6':'Resultados DOCK6: scores e poses MOL2 por composto e receptor.',
+    'gnina':'Reavaliação GNINA: métricas da rede convolucional sobre as poses recebidas, com as coordenadas originais.',
     'scores':'Consenso: tabela de scores combinados por composto e receptor.',
     'redocking':'Validação do redocking: poses, scores e RMSD dos ligantes de referência.',
     'zinc_urls':'Lista de links ZINC: TXT/URI/URLS ou script exportado das tranches.',

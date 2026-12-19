@@ -23,9 +23,16 @@ TITLES = {
  'docking_dock6': ('Docking com DOCK6', 'Refine conformações e obtenha scores e footprints.', 'Docking'),
  'consensus': ('Consenso de docking', 'Combine resultados Vina e DOCK6.', 'Docking'),
  'pose_validation': ('Validar poses', 'Verifique a plausibilidade física e geométrica das poses de Vina, DOCK6 ou Consenso.', 'Docking'),
+ 'gnina_rescoring': ('Reavaliar poses com GNINA', 'Pontue com a rede convolucional do GNINA as poses que Vina, DOCK6 ou Consenso já geraram, sem mover nenhuma.', 'Docking'),
  'dynamics_dock6': ('Amber Score · DOCK6','Refine poses target–ligante com o Amber Score nativo do DOCK6 6.11 em solvente implícito.','Dinâmica Molecular'),
 }
 LABELS = {
+ 'gnina_path':'Instalação do GNINA',
+ 'ranking_metric':'Métrica que ordena o ranqueamento',
+ 'cnn_scoring':'Estratégia de escore da rede convolucional',
+ 'cnn_model':'Modelo da rede convolucional',
+ 'cpu_count':'Núcleos de CPU por pose (0 = decisão do GNINA)',
+ 'timeout':'Tempo máximo por pose (s)',
  'dock6_mode':'Modo de operação DOCK6',
  'strict_filter':'Entregar apenas poses válidas aos próximos blocos',
  'vdw_clash_scale':'Fração mínima da soma dos raios de van der Waals',
@@ -80,6 +87,8 @@ from .retrieval import MODES
 
 ENUMS = {
  'dock6_mode':['auto','guided','denovo','score_only','restrained','redock'],
+ 'ranking_metric':['CNNaffinity','CNNscore','minimizedAffinity'],
+ 'cnn_scoring':['rescore'],
  'redocking_engine':['vina','dock6'],
  'ligand_selection':['recommended','all'],
  'docking_engines':['vina','dock6','both'],
@@ -89,7 +98,11 @@ ENUMS = {
  'fingerprint': ['morgan','maccs','pharmacophore'], 'charge_type': ['gas','am1'], 'conformer_search_type': ['flex','rigid'],
 }
 ENUM_DEFAULTS = {'metric': 'Tanimoto', 'fingerprint': 'morgan'}
-CHOICE_LABELS={'conformer_search_type':{'flex':'Flexível','rigid':'Rígida'},'redocking_engine':{'vina':'AutoDock Vina','dock6':'DOCK6 6.11'},'ligand_selection':{'recommended':'Priorizar candidatos para redocking','all':'Manter todos os ligantes'},'docking_engines':{'vina':'Vina','dock6':'DOCK6','both':'Vina e DOCK6'},'reference_source':{'compounds':'Arquivos ou compostos de outros blocos','manual':'Informar minha referência'},
+CHOICE_LABELS={'ranking_metric':{'CNNaffinity':'CNNaffinity · afinidade prevista pela rede',
+                  'CNNscore':'CNNscore · qualidade da pose prevista pela rede',
+                  'minimizedAffinity':'minimizedAffinity · escore empírico (kcal/mol)'},
+              'cnn_scoring':{'rescore':'Reavaliar a pose como ela está'},
+              'conformer_search_type':{'flex':'Flexível','rigid':'Rígida'},'redocking_engine':{'vina':'AutoDock Vina','dock6':'DOCK6 6.11'},'ligand_selection':{'recommended':'Priorizar candidatos para redocking','all':'Manter todos os ligantes'},'docking_engines':{'vina':'Vina','dock6':'DOCK6','both':'Vina e DOCK6'},'reference_source':{'compounds':'Arquivos ou compostos de outros blocos','manual':'Informar minha referência'},
               'reference_type':{'smiles':'SMILES','cid':'CID PubChem','name':'Nome do composto'},
               'selection_mode':{'all':'Todos os compostos de entrada','single':'Um composto específico'},
               'dock6_mode':{'auto':'Automático pela origem da entrada','guided':'Refinamento local da pose',
@@ -137,7 +150,7 @@ def operation_fields(operation):
 
 
 def field_label(operation, key):
-    if operation=='pose_validation':
+    if operation in ('pose_validation','gnina_rescoring'):
         if key=='base_input_path':return 'Targets'
         if key=='base_selected_mols':return 'Compounds'
         if key=='target':return 'Nome da coleção de saída'

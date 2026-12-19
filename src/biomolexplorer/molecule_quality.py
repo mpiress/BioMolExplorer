@@ -206,7 +206,7 @@ def prepare_inputs(operation, parameters, output, report):
     # Pose validation reads structural results in place: its molecular
     # boundary is the validation itself, and a sanitized copy of the score
     # tables would detach them from the pose files they reference.
-    if operation in ('graphs','pose_validation'):return parameters
+    if operation in ('graphs','pose_validation','gnina_rescoring'):return parameters
     for field in ('base_input_path','base_selected_mols'):
         if not parameters.get(field):continue
         folder = resolve_path(parameters[field])

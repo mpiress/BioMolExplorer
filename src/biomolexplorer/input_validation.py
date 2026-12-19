@@ -21,6 +21,7 @@ EXPECTED={
     'prepared_structures':'Receptor .pdbqt com ATOM/HETATM, pdb_codes.csv (PDB_CODE,LIGAND,RESNUM,CHAIN) e centers.csv (uma coluna por complexo, com três coordenadas). Selecione o conjunto completo.',
     'vina':'Pose .pdbqt com coordenadas ATOM/HETATM e a linha REMARK VINA RESULT com o score.',
     'dock6':'Resultado *_scored.mol2 com as seções @<TRIPOS>MOLECULE e @<TRIPOS>ATOM e um Grid_Score numérico.',
+    'gnina':'Pose reavaliada pelo GNINA, com as coordenadas originais, acompanhada da tabela gnina_rescoring.csv.',
     'scores':'CSV com um código de composto e colunas numéricas de score (vina/dock6 ou score).',
     'visualization':'PNG/JPEG ou arquivo *.biomol-view.json exportado pela plataforma.',
     'other':'Arquivo de dados gerais. Para listas de download ZINC, escolha o tipo Lista de downloads ZINC.',
@@ -32,7 +33,8 @@ def output_kind(operation):
     if operation=='dynamics_dock6':return 'dynamics'
     return {'retrieve_structures':'structures','prepare_structures':'prepared_structures','redocking':'prepared_structures',
             'fingerprints':'fingerprints','similarity':'similarity','docking_vina':'vina','docking_dock6':'dock6',
-            'consensus':'scores','pose_validation':'molecular_poses'}.get(operation,'compounds')
+            'consensus':'scores','pose_validation':'molecular_poses',
+            'gnina_rescoring':'gnina'}.get(operation,'compounds')
 
 
 def contract(kind,operation=None):
