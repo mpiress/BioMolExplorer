@@ -3509,5 +3509,7 @@
   "fonte selecionada": "selected source",
   " · fonte selecionada preservada": " · selected source kept",
   "composto": "compound",
-  "compostos": "compounds"
+  "compostos": "compounds",
+  "Consenso: nenhuma fonte de ranqueamento.": "Consensus: no ranking source.",
+  "Consenso: política de pareamento desconhecida.": "Consensus: unknown pairing policy."
 }

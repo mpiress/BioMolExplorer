@@ -819,5 +819,7 @@
   "Arquivo da pose selecionada ausente: {0}": "Arquivo da pose selecionada ausente: {0}",
   "Selected pose file missing: {0}": "Arquivo da pose selecionada ausente: {0}",
   "{0} compostos atendem à hipótese na avaliação original.": "{0} compostos atendem à hipótese na avaliação original.",
-  "{0} compounds meet the hypothesis in the original evaluation.": "{0} compostos atendem à hipótese na avaliação original."
+  "{0} compounds meet the hypothesis in the original evaluation.": "{0} compostos atendem à hipótese na avaliação original.",
+  "Consenso: direção de ordenação desconhecida para {0}": "Consenso: direção de ordenação desconhecida para {0}",
+  "Consensus: unknown ranking direction for {0}": "Consenso: direção de ordenação desconhecida para {0}"
 }

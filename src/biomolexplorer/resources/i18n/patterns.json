@@ -473,5 +473,6 @@
   "O CSV de compostos precisa das colunas: {0}": "The compound CSV needs the columns: {0}",
   "O modo score-only alterou as coordenadas da referência: {0}": "Score-only mode changed the reference coordinates: {0}",
   "Arquivo da pose selecionada ausente: {0}": "Selected pose file missing: {0}",
-  "{0} compostos atendem à hipótese na avaliação original.": "{0} compounds meet the hypothesis in the original evaluation."
+  "{0} compostos atendem à hipótese na avaliação original.": "{0} compounds meet the hypothesis in the original evaluation.",
+  "Consenso: direção de ordenação desconhecida para {0}": "Consensus: unknown ranking direction for {0}"
 }

@@ -1,0 +1,105 @@
+{
+ "recorded_on": "2026-12-18",
+ "model": "target-balanced-ecr-v1",
+ "note": "Tabela do par publicado, gravada antes da generalizacao do ECR (#131). Vina e DOCK6, duas moleculas e dois alvos, com pose, receptor e footprint para fixar tambem a procedencia.",
+ "vina": [
+  {
+   "molecule_chembl_id": "A",
+   "receptor_id": "T1",
+   "score": -9.1,
+   "canonical_smiles": "CCO",
+   "conformer_file": "A_T1.pdbqt",
+   "receptor_file": "T1.pdb"
+  },
+  {
+   "molecule_chembl_id": "B",
+   "receptor_id": "T1",
+   "score": -7.4,
+   "canonical_smiles": "CCO"
+  },
+  {
+   "molecule_chembl_id": "A",
+   "receptor_id": "T2",
+   "score": -8.2,
+   "canonical_smiles": "CCO"
+  },
+  {
+   "molecule_chembl_id": "B",
+   "receptor_id": "T2",
+   "score": -8.9,
+   "canonical_smiles": "CCO"
+  }
+ ],
+ "dock6": [
+  {
+   "molecule_chembl_id": "A",
+   "receptor_id": "T1",
+   "score": -41.0,
+   "canonical_smiles": "CCO",
+   "conformer_file": "A_T1.mol2",
+   "footprint_file": "A_T1.pdf",
+   "footprint_origin": "docked_pose"
+  },
+  {
+   "molecule_chembl_id": "B",
+   "receptor_id": "T1",
+   "score": -38.0,
+   "canonical_smiles": "CCO"
+  },
+  {
+   "molecule_chembl_id": "A",
+   "receptor_id": "T2",
+   "score": -35.0,
+   "canonical_smiles": "CCO"
+  },
+  {
+   "molecule_chembl_id": "B",
+   "receptor_id": "T2",
+   "score": -44.0,
+   "canonical_smiles": "CCO"
+  }
+ ],
+ "rows": [
+  {
+   "molecule_chembl_id": "A",
+   "molecule": "A",
+   "canonical_smiles": "CCO",
+   "receptor_id": "T1",
+   "vina": 0.006737946999085467,
+   "dock6": 0.006737946999085467,
+   "normalized_score": 0.006737946999085467,
+   "consensus": 0.006737946999085467,
+   "consensus_model": "target-balanced-ecr-v1",
+   "target_count": 2,
+   "paired_target_count": 2,
+   "vina_target_coverage": 1.0,
+   "dock6_target_coverage": 1.0,
+   "vina_raw": -9.1,
+   "dock6_raw": -41.0,
+   "target_scores": "[{\"receptor_id\":\"T1\",\"vina_raw\":-9.1,\"vina_rank_fraction\":0.0,\"vina_relevance\":1.0,\"dock6_raw\":-41.0,\"dock6_rank_fraction\":0.0,\"dock6_relevance\":1.0},{\"receptor_id\":\"T2\",\"vina_raw\":-8.2,\"vina_rank_fraction\":1.0,\"vina_relevance\":4.5399929762484854e-05,\"dock6_raw\":-35.0,\"dock6_rank_fraction\":1.0,\"dock6_relevance\":4.5399929762484854e-05}]",
+   "vina_pose": "A_T1.pdbqt",
+   "vina_receptor_file": "T1.pdb",
+   "dock6_pose": "A_T1.mol2",
+   "footprint_file": "A_T1.pdf",
+   "footprint_origin": "docked_pose"
+  },
+  {
+   "molecule_chembl_id": "B",
+   "molecule": "B",
+   "canonical_smiles": "CCO",
+   "receptor_id": "T2",
+   "vina": 0.006737946999085467,
+   "dock6": 0.006737946999085467,
+   "normalized_score": 0.006737946999085467,
+   "consensus": 0.006737946999085467,
+   "consensus_model": "target-balanced-ecr-v1",
+   "target_count": 2,
+   "paired_target_count": 2,
+   "vina_target_coverage": 1.0,
+   "dock6_target_coverage": 1.0,
+   "vina_raw": -8.9,
+   "dock6_raw": -44.0,
+   "target_scores": "[{\"receptor_id\":\"T1\",\"vina_raw\":-7.4,\"vina_rank_fraction\":1.0,\"vina_relevance\":4.5399929762484854e-05,\"dock6_raw\":-38.0,\"dock6_rank_fraction\":1.0,\"dock6_relevance\":4.5399929762484854e-05},{\"receptor_id\":\"T2\",\"vina_raw\":-8.9,\"vina_rank_fraction\":0.0,\"vina_relevance\":1.0,\"dock6_raw\":-44.0,\"dock6_rank_fraction\":0.0,\"dock6_relevance\":1.0}]"
+  }
+ ]
+}
