@@ -241,6 +241,13 @@ def runtime_signature(operation,python,parameters):
         value['tools'].update(tool_manifest(str(Path(python).parent)+os.pathsep+os.environ.get('PATH','')))
     if operation=='docking_vina' or operation=='redocking' and parameters.get('redocking_engine','vina')=='vina':tools+=['vina']
     if operation=='docking_dock6' or operation=='redocking' and parameters.get('redocking_engine')=='dock6':tools+=['dock6','grid','sphgen']
+    if operation=='gnina_rescoring':
+        # The engine's own build, found the way the block will find it. A GNINA
+        # rebuilt with other weights reports other numbers for the same pose, so
+        # it must not be mistaken for a hit of the previous one.
+        from .gnina_tools import gnina_executable
+        found=gnina_executable(parameters.get('gnina_path'))
+        value['tools']['gnina']=file_digest(str(found)) if found else None
     search=str(Path(python).parent)+os.pathsep+os.environ.get('PATH','')
     for name in tools:
         configured=Path(parameters.get('dock6_app_path') or '')/'bin'/name
@@ -332,7 +339,7 @@ def stage_configuration(stage, parameters, inputs, software, *, processing_versi
             file={'name':Path(entry['file']).name,'sha256':file_digest(entry['file'])},
             compound_files=[{'name':Path(p).name,'sha256':file_digest(p)} for p in entry['compound_files']])
             for entry in parameters['graph_inputs']]
-    if stage['operation']=='pose_validation':
+    if stage['operation'] in ('pose_validation','gnina_rescoring'):
         config['parameters']['pose_inputs']=[{
             'ids':[entry.get(key) for key in ('receptor_id','ligand_id','compound_id','pose_id')],
             'engine':entry.get('engine'),'model':entry.get('model'),
@@ -348,6 +355,10 @@ def stage_configuration(stage, parameters, inputs, software, *, processing_versi
     # immutable input/output hashes still determine whether an experiment fits.
     if stage['operation'] in ('docking_dock6','dynamics_dock6'):
         config['parameters'].pop('dock6_app_path',None)
+    if stage['operation']=='gnina_rescoring':
+        # Where the engine is installed is this machine's business; which engine
+        # it is travels in the runtime signature, as its digest.
+        config['parameters'].pop('gnina_path',None)
     # Bound paths change with run IDs; input contents, selectors and inferred
     # filenames determine the scientific request instead of those output paths.
     for field in stage.get('bindings', {}):

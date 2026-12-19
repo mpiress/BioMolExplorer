@@ -657,6 +657,16 @@ Ajuste as tolerâncias físicas e decida se apenas poses válidas seguem adiante
 Leia a tabela de validação, abra o laudo por pose e inspecione o complexo em 3D.
 ```
 
+### Reavaliar poses com GNINA (`gnina_rescoring`)
+
+```text
+Informe a instalação do GNINA ou deixe em branco para a plataforma procurá-la.
+Conecte receptores preparados e poses de Vina, DOCK6 ou consenso.
+Escolha a métrica que ordena o ranqueamento: CNNaffinity, CNNscore ou minimizedAffinity.
+Execute em CPU; as coordenadas de cada pose são preservadas.
+Compare, na tabela publicada, o escore de origem e as métricas do GNINA lado a lado.
+```
+
 ### Projetos, idioma e colaboração
 
 ```text

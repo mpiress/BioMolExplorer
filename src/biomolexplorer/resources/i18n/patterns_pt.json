@@ -831,5 +831,13 @@
   "GNINA: valor não finito para {0}": "GNINA: valor não finito para {0}",
   "GNINA: non-finite value for {0}": "GNINA: valor não finito para {0}",
   "GNINA: valor ilegível para {0}: {1}": "GNINA: valor ilegível para {0}: {1}",
-  "GNINA: unreadable value for {0}: {1}": "GNINA: valor ilegível para {0}: {1}"
+  "GNINA: unreadable value for {0}: {1}": "GNINA: valor ilegível para {0}: {1}",
+  "Escolha uma métrica de ranqueamento do GNINA: {0}.": "Escolha uma métrica de ranqueamento do GNINA: {0}.",
+  "Choose a GNINA ranking metric: {0}.": "Escolha uma métrica de ranqueamento do GNINA: {0}.",
+  "A reavaliação preserva as coordenadas da pose, então só aceita a estratégia {0}. As demais otimizam a conformação e pertencem ao docking com GNINA.": "A reavaliação preserva as coordenadas da pose, então só aceita a estratégia {0}. As demais otimizam a conformação e pertencem ao docking com GNINA.",
+  "Rescoring preserves the pose coordinates, so it accepts only the {0} strategy. The others optimize the conformation and belong to docking with GNINA.": "A reavaliação preserva as coordenadas da pose, então só aceita a estratégia {0}. As demais otimizam a conformação e pertencem ao docking com GNINA.",
+  "Selecione até {0} poses para reavaliar em um bloco.": "Selecione até {0} poses para reavaliar em um bloco.",
+  "Select up to {0} poses to rescore in one block.": "Selecione até {0} poses para reavaliar em um bloco.",
+  "Receptor preparado não encontrado para {0}": "Receptor preparado não encontrado para {0}",
+  "Prepared receptor not found for {0}": "Receptor preparado não encontrado para {0}"
 }

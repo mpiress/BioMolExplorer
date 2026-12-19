@@ -652,6 +652,16 @@ Adjust the physical tolerances and decide whether only valid poses continue.
 Read the validation table, open the per-pose verdict and inspect the complex in 3D.
 ```
 
+### Rescore poses with GNINA (`gnina_rescoring`)
+
+```text
+Give the GNINA installation, or leave it blank for the platform to find it.
+Connect prepared receptors and poses from Vina, DOCK6 or consensus.
+Choose the metric that orders the ranking: CNNaffinity, CNNscore or minimizedAffinity.
+Run on CPU; the coordinates of every pose are preserved.
+Compare the originating score and the GNINA metrics side by side in the published table.
+```
+
 ### Projects, language and collaboration
 
 ```text

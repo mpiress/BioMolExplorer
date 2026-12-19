@@ -121,7 +121,7 @@ def failed_redocking_receptor(reference, results):
 
 def requires_curation(stage):
     stage=configured_inputs(stage)
-    if stage['operation'] in ('consensus','pose_validation') or stage.get('provided_results'):return False
+    if stage['operation'] in ('consensus','pose_validation','gnina_rescoring') or stage.get('provided_results'):return False
     if stage['operation']=='dynamics_dock6' and not stage['parameters'].get('selected_pairs'):return True
     if not stage_dependencies(stage):return False
     if stage['operation']=='redocking' and stage['parameters'].get('pdb_codes'):return False
@@ -1070,7 +1070,7 @@ class PipelineService:
             if producer.get('operation')=='admet' and producer['id'] in results:
                 results[producer['id']]=[str(p) for p in produced_files(dict(producer,artifacts=results[producer['id']]))]
         stage=copy.deepcopy(stage)
-        if stage['operation']=='pose_validation':
+        if stage['operation'] in ('pose_validation','gnina_rescoring'):
             # Targets, compounds and poses come from the artifact registry and
             # from the published score tables, never from this run's JSON.
             from .pose_inputs import PoseInputs

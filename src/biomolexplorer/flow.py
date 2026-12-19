@@ -74,7 +74,7 @@ def artifact_types(kinds):
     """Semantic roles shared by graph outputs and uploaded-file selectors."""
     result=set(kinds)
     if 'structures' in result:result.add('receptor_pdb')
-    if result & {'vina','dock6'}:result.add('molecular_poses')
+    if result & {'vina','dock6','gnina'}:result.add('molecular_poses')
     return result
 
 
@@ -84,8 +84,8 @@ def input_ports(stage):
         return []
     if operation=='retrieve_pubchem' and stage['parameters'].get('reference_source')=='manual':return []
     fields={f['name']:f for f in operation_fields(operation)}
-    return [{'field':field,'label':'Targets' if operation=='dynamics_dock6' and field=='base_input_path' else field_label(operation,field) if field=='base_input_path' or operation=='pose_validation' else PORT_LABELS[field], 'types':input_types(stage,field),
-             'required': fields[field]['required'] or operation in ('retrieve_pubchem','expand_similar_compounds','consensus') or operation in ('prepare_structures','pose_validation') and field=='base_selected_mols'}
+    return [{'field':field,'label':'Targets' if operation=='dynamics_dock6' and field=='base_input_path' else field_label(operation,field) if field=='base_input_path' or operation in ('pose_validation','gnina_rescoring') else PORT_LABELS[field], 'types':input_types(stage,field),
+             'required': fields[field]['required'] or operation in ('retrieve_pubchem','expand_similar_compounds','consensus') or operation in ('prepare_structures','pose_validation','gnina_rescoring') and field=='base_selected_mols'}
             for field,types in INPUTS.get(operation,{}).items()]
 
 
