@@ -1,0 +1,43 @@
+BioMolExplorer · environment check
+Python: /home/michel/progs/miniconda3/envs/BioMolExplorer/bin/python
+
+Python environment
+  [OK]      Python 3.12.3
+  [OK]      biomolexplorer package 2.2.0
+  [OK]      biomolexplorer-ui command at /home/michel/progs/miniconda3/envs/BioMolExplorer/bin/biomolexplorer-ui
+  [OK]      25 packages match requirements.yml
+  [OK]      pip check reports no conflicts
+
+Preparation (Chimera) and Vina
+  [OK]      Chimera 1.17.3 at /usr/local/bin/chimera
+  [OK]      Chimera charge utility antechamber
+  [OK]      Chimera charge utility parmchk2
+  [OK]      obabel at /home/michel/progs/miniconda3/envs/BioMolExplorer/bin/obabel
+  [OK]      vina at /home/michel/progs/miniconda3/envs/BioMolExplorer/bin/vina
+
+DOCK6 docking
+  [OK]      DOCK6 installation at /home/michel/progs/dock6 (detected automatically)
+  [OK]      DOCK6 docking programs present
+  [OK]      parameter file parameters/vdw_AMBER_parm99.defn
+  [OK]      DOCK v6.11
+
+Amber Score (DOCK6)
+  [OK]      Amber Score helpers present
+  [OK]      perl at /usr/bin/perl
+
+Optional
+  [OK]      pdftoppm at /home/michel/progs/miniconda3/envs/BioMolExplorer/bin/pdftoppm
+  [OK]      make at /home/michel/progs/miniconda3/envs/BioMolExplorer/bin/make
+  [OK]      git at /usr/bin/git
+  [INFO]    GNINA not found; optional engine, no protocol depends on it
+  [INFO]    ADMET-AI not installed (optional; the local RDKit backend works without it)
+
+Summary
+  Retrieval, descriptors, local ADMET, fingerprints, similarity and graphs: ready
+  Preparation (Chimera) and Vina: ready
+  DOCK6 docking: ready
+  Amber Score (DOCK6): ready
+
+The application finds this DOCK6 by itself; --dock6-path is not needed.
+To open the application: biomolexplorer-ui --web
+Finding the tools does not validate scientific results; run a reference case before your study.

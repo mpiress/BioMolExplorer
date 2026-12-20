@@ -140,6 +140,7 @@ For access from another device on the same network, use `biomolexplorer-ui --web
 | `--language pt` or `en` | Initial language; it can be changed on the sign-in screen |
 | `--worker-python PATH` | Interpreter used by the scientific workers |
 | `--dock6-path PATH` | DOCK6 6.11 installation root; optional when DOCK6 is located automatically (step 4) |
+| `--gnina-path PATH` | GNINA executable, or the folder holding it; optional engine, see the section below |
 | `--log-dir PATH` | Central directory for interface and worker logs |
 
 ## Password-recovery email
@@ -178,6 +179,29 @@ Redocking with preparation checks Chimera, Open Babel and Vina. Prepared inputs 
 **Amber Score · DOCK6** requires a complete DOCK6 **6.11** installation, including its bundled AMBER helpers and parameter library. No standalone AmberTools environment, sander or cpptraj is used. Follow the native Amber Score section in the [manual](user_manual.md).
 
 See [Redocking configuration](redocking_configuration.md) for pair selection, cofactors, prepared inputs, diagnosis and results.
+
+## Optional GNINA engine
+
+GNINA is the third docking engine and is **optional throughout the platform**: a machine without it runs every existing protocol, and the checker reports it as absent without blocking anything. Install it only if the campaign will use the *Dock with GNINA* or *Rescore poses with GNINA* blocks.
+
+Installation is not handled by pip or by `requirements.yml`: follow the build instructions at [github.com/gnina/gnina](https://github.com/gnina/gnina). The engine depends on libraries this platform does not manage, which is why it is not declared as a dependency of this repository.
+
+Once built, point the application at the executable in one of these ways, in this order of precedence:
+
+```bash
+# 1. At startup, for every project on this server
+biomolexplorer-ui --web --gnina-path ~/progs/gnina/build/bin/gnina
+
+# 2. Through an environment variable
+export BIOMOL_GNINA_PATH=~/progs/gnina/build/bin/gnina
+
+# 3. Check what this machine would find, before starting the interface
+biomolexplorer-check --gnina-path ~/progs/gnina/build/bin/gnina
+```
+
+With none of the three, the platform looks for `gnina` on the worker's `PATH` and in the usual build folders (`~/progs/gnina/build/bin`, `~/progs/gnina`, `~/gnina`). The first two accept the executable or the folder holding it. A configured path that is absent is not silently swapped for another: the checker warns instead of running a different binary than the one requested.
+
+The GNINA path is an **administrator setting**: in the blocks' form it appears read-only, with the detected version beside it, and a project may not name the executable the server will run. The GPU is optional in both directions — without a GPU, or with the option unchecked, the blocks run on CPU and the result records that. See [docking engines](docking_engines.md) for execution modes, metrics, hybrid consensus and interpretation limits.
 
 ## Optional ADMET-AI predictor
 

@@ -78,6 +78,12 @@ LABELS['pt']['summaries'].extend(['ECR por ranks, cobertura multialvo, empates e
 LABELS['en']['titles'].extend(['Docking consensus: mathematical model', 'AMBER Score: structural support'])
 LABELS['en']['summaries'].extend(['Rank-based ECR, multi-target coverage, ties and structural traceability.', 'Sanitation, residue/PTM profiles, parameterization, caching and scientific limitations.'])
 
+GUIDES += ('docking_engines',)
+LABELS['pt']['titles'].append('Motores de docking: instalação e modos')
+LABELS['pt']['summaries'].append('Vina, DOCK6 e GNINA, instalação e configuração do GNINA, CPU e GPU, escore contra docking completo, consenso híbrido e tipos de evidência.')
+LABELS['en']['titles'].append('Docking engines: installation and modes')
+LABELS['en']['summaries'].append('Vina, DOCK6 and GNINA, installing and configuring GNINA, CPU and GPU, scoring versus full docking, hybrid consensus and kinds of evidence.')
+
 GUIDES += ('pose_validation',)
 LABELS['pt']['titles'].append('Validação de poses: critérios físicos')
 LABELS['pt']['summaries'].append('Critérios inspirados em PoseBusters, tolerâncias, referência relaxada, choque estérico, relatório e limites de interpretação.')
@@ -266,6 +272,7 @@ def build_portal(language, output):
     scientific_groups = {
         'admet_research': 'properties', 'scientific_documentation': 'fingerprints',
         'redocking_configuration': 'docking', 'docking_consensus': 'docking',
+        'docking_engines': 'docking',
         'molecular_viewer': 'energy', 'amber_score_structural_support': 'energy',
     }
     for index, guide in enumerate(GUIDES):
