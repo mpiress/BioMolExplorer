@@ -105,7 +105,11 @@ INPUT_PORTS = {
     'docking_vina': {'base_input_path': ('structures','prepared_structures'), 'base_selected_mols': ('compounds','vina','dock6')},
     'docking_dock6': {'base_input_path': ('structures','prepared_structures'), 'base_selected_mols': ('compounds','vina','dock6')},
     'docking_gnina': {'base_input_path': ('structures','prepared_structures'), 'base_selected_mols': ('compounds','vina','dock6')},
-    'consensus': {'base_vina_path': ('vina',), 'base_dock6_path': ('dock6',)},
+    'consensus': {'base_vina_path': ('vina',), 'base_dock6_path': ('dock6',),
+                  # Both GNINA modes rank compounds against receptors, so both
+                  # can be a consensus source: Mode B's own docking table and
+                  # Mode A's rescoring of poses another engine generated.
+                  'base_gnina_path': ('gnina_docking', 'gnina')},
     'pose_validation': {'base_input_path': ('receptor_pdb','prepared_structures','structures'),
                         'base_selected_mols': ('vina','dock6','molecular_poses','scores','gnina','gnina_docking')},
     # 'gnina' and 'gnina_docking' are both absent on purpose: scoring a GNINA
@@ -128,7 +132,7 @@ INPUT_RULES = {
     'docking_vina': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
     'docking_dock6': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
     'docking_gnina': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
-    'consensus': {'base_vina_path':('one_or_many',True),'base_dock6_path':('one_or_many',True)},
+    'consensus': {'base_vina_path':('one_or_many',True),'base_dock6_path':('one_or_many',True),'base_gnina_path':('one_or_many',True)},
     'pose_validation': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
     'gnina_rescoring': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
 }

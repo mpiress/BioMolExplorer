@@ -73,10 +73,10 @@ class MDInputs:
                 if selection:
                     from .selection_views import row_matches
                     if not row_matches(row,selection):continue
-                for name in ('conformer_file','pose_file','prepared_mol2','prepared_pdbqt','dock6_pose','vina_pose'):
+                for name in ('conformer_file','pose_file','prepared_mol2','prepared_pdbqt','dock6_pose','vina_pose','gnina_pose'):
                     if row.get(name):
                         pose=Path(row[name]);row[name]=str(self.store.scoped_path(self.pid,pose if pose.is_absolute() else path.parent/pose))
-                if not any(row.get(k) for k in ('conformer_file','pose_file','prepared_mol2','prepared_pdbqt')) and any(row.get(k) for k in ('dock6_pose','vina_pose')):
+                if not any(row.get(k) for k in ('conformer_file','pose_file','prepared_mol2','prepared_pdbqt')) and any(row.get(k) for k in ('dock6_pose','vina_pose','gnina_pose')):
                     for engine in ('dock6','vina'):
                         pose=row.get(engine+'_pose')
                         if not pose:continue

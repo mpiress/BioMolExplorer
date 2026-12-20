@@ -104,6 +104,7 @@ class GuidedForm:
                 from biomolexplorer.admet_config import PARAMETERS
                 if key in PARAMETERS:continue
             if stage['operation']=='consensus' and key in ('target','repulsion_weight'):continue
+            if stage['operation']=='consensus' and key=='ranking_sources':continue
             if stage['operation']=='retrieve_zinc' and key=='filename':continue
             if key=='graph_inputs':continue
             if key in ('pose_inputs','selected_receptors','selected_ligands','excluded_pairs'):continue
@@ -150,6 +151,14 @@ class GuidedForm:
             from .md_settings import MDSettings
             self.md_settings=MDSettings(self)
             self.controls.extend([self.md_settings.pair_control,self.md_settings.control])
+        if stage['operation']=='consensus':
+            from .consensus_settings import ConsensusSettings
+            self.consensus_settings=ConsensusSettings(self)
+            self.controls.append(self.consensus_settings.control)
+        if stage['operation'] in ('docking_gnina','gnina_rescoring'):
+            from .gnina_settings import GninaSettings
+            self.gnina_settings=GninaSettings(self)
+            self.controls.append(self.gnina_settings.control)
         if stage['operation']=='admet':
             from .admet_settings import AdmetSettings
             self.admet_settings=AdmetSettings(self)
@@ -301,6 +310,7 @@ class GuidedForm:
             control=ft.TextField(label=label,value='' if value is None else str(value),disabled=not self.writable)
             if key=='download_workers':control.helper='De 1 a 16; padrão: 4. Use 1 para baixar sequencialmente.'
             if key=='dock6_app_path': control.value=str(self.ui.service.dock6_path or ''); control.read_only=True; control.helper='Configuração da instalação feita pelo administrador.'
+            if key=='gnina_path': control.value=str(getattr(self.ui.service,'gnina_path','') or ''); control.read_only=True; control.helper='Configuração da instalação feita pelo administrador.'
             integers={'threshold','pubchem_threshold','pubchem_max_records','max_records','morgan_n_bits','num_modes','exhaustiveness','chunk_size','plot_max_residues','max_targets','similarity_threshold','max_orientations','num_scored_conformers','dock6_seed','minimization_steps'}
             if key=='radius' and self.stage['operation']=='fingerprints': integers.add('radius')
             kind=int if key in integers else float if key in NUMERIC else int if type(value)is int else float if type(value)is float else str

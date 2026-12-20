@@ -3,6 +3,13 @@ from pathlib import Path
 from .compound_tables import CompoundTables
 from .input_validation import columns
 from .workspace import AccessDenied
+from .pose_sources import ENGINE_POSE_COLUMNS
+
+# Which pose a request may ask this stage for: a row's own conformer, or the
+# pose one declared consensus source contributed. The engine list lives in
+# pose_sources, so this boundary widens with the platform instead of naming
+# the engines that existed when it was written.
+POSE_COLUMNS = ('conformer_file',)+tuple(ENGINE_POSE_COLUMNS)
 
 
 class DockingResults(CompoundTables):
@@ -56,7 +63,7 @@ class DockingResults(CompoundTables):
 
     def target_choices(self,token,pid,rid,sid,table,index,version,column='vina_pose',action='pose',validate=True):
         from .consensus_targets import target_details,target_label
-        if column not in ('vina_pose','dock6_pose','conformer_file') or action not in ('pose','footprint'):
+        if column not in POSE_COLUMNS or action not in ('pose','footprint'):
             raise AccessDenied('Conformação não autorizada.')
         if type(index) is not int or index<0:raise AccessDenied('Conformação não autorizada.')
         path=self._path(token,pid,rid,sid,table)
@@ -75,14 +82,14 @@ class DockingResults(CompoundTables):
         return result
 
     def pose(self,token,pid,rid,sid,table,index,version,column='conformer_file',target=None):
-        if column not in ('conformer_file','vina_pose','dock6_pose'):raise AccessDenied('Conformação não autorizada.')
+        if column not in POSE_COLUMNS:raise AccessDenied('Conformação não autorizada.')
         if target is not None:
             route=self._target_route(token,pid,rid,sid,table,index,version,column,target)
             if route:
                 child,source_rid,source_sid,selection=route
                 return child.pose(token,pid,source_rid,source_sid,**selection)
         path=self._path(token,pid,rid,sid,table)
-        if type(index) is not int or index<0 or column not in ('conformer_file','vina_pose','dock6_pose'):raise AccessDenied('Conformação não autorizada.')
+        if type(index) is not int or index<0 or column not in POSE_COLUMNS:raise AccessDenied('Conformação não autorizada.')
         try:row=self._record(path,index,version,root=self.store.project_dir(pid))
         except IndexError:raise AccessDenied('Conformação não autorizada.') from None
         value=row.get(column)
@@ -118,7 +125,7 @@ class DockingResults(CompoundTables):
             candidate=self.store.scoped_path(pid,Path(value) if Path(value).is_absolute() else path.parent/value)
             if str(candidate) not in allowed or not candidate.is_file():raise AccessDenied('Conformação não autorizada para esta etapa.')
             return candidate
-        engine='vina' if column=='vina_pose' else 'dock6' if column=='dock6_pose' else row.get('engine','')
+        engine=ENGINE_POSE_COLUMNS.get(column) or row.get('engine','')
         receptor=linked(engine+'_receptor_file') or linked('receptor_file')
         if receptor is None:
             receptor_id=row.get('receptor_id','')
@@ -131,7 +138,7 @@ class DockingResults(CompoundTables):
         return pose,path,row,stage,receptor,linked,engine
 
     def scene(self,token,pid,rid,sid,table,index,version,column='conformer_file',target=None):
-        if column not in ('conformer_file','vina_pose','dock6_pose'):raise AccessDenied('Conformação não autorizada.')
+        if column not in POSE_COLUMNS:raise AccessDenied('Conformação não autorizada.')
         if target is not None:
             route=self._target_route(token,pid,rid,sid,table,index,version,column,target)
             if route:

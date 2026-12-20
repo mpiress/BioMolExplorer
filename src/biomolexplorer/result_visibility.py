@@ -26,7 +26,7 @@ def retained(current,previous):
         if before and after is not None:
             # Records have nested lists; compare their stable textual identity.
             if not set(map(str,before))<=set(map(str,after)):return False
-    for field in ('input_file','filename','mol_filename','compound_id','base_input_path','base_selected_mols','base_vina_path','base_dock6_path','similarity_path'):
+    for field in ('input_file','filename','mol_filename','compound_id','base_input_path','base_selected_mols','base_vina_path','base_dock6_path','base_gnina_path','similarity_path'):
         before=previous['parameters'].get(field);after=current['parameters'].get(field)
         if before and after and before!=after:return False
     return True

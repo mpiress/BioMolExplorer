@@ -62,7 +62,11 @@ def target_route(service,token,pid,rid,sid,table,index,version,target,column):
     if target==row.get('receptor_id') and row.get(column):
         saved=service.store.scoped_path(pid,Path(row[column]) if Path(row[column]).is_absolute() else path.parent/row[column])
         if str(saved) in service._allowed(pid,stage) and saved.is_file():return None
-    engine='vina' if column=='vina_pose' else 'dock6'
+    from .pose_sources import ENGINE_POSE_COLUMNS
+    # The port a pose column routes back to. An unknown column would route to
+    # DOCK6's port and read another engine's table, so it names Vina's only
+    # when the column says Vina.
+    engine=ENGINE_POSE_COLUMNS.get(column,'dock6')
     port='base_'+engine+'_path'
     tables=stage.get('input_files',{}).get(port,[])
     if not tables and engine=='vina':tables=stage.get('input_files',{}).get('base_input_path',[])

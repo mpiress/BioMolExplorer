@@ -22,7 +22,7 @@ TITLES = {
  'docking_vina': ('Docking com Vina', 'Execute a seleção de compostos contra receptores preparados.', 'Docking'),
  'docking_dock6': ('Docking com DOCK6', 'Refine conformações e obtenha scores e footprints.', 'Docking'),
  'docking_gnina': ('Docking com GNINA', 'Procure conformações na caixa escolhida e ranqueie-as com a rede convolucional do GNINA, ao lado de Vina e DOCK6.', 'Docking'),
- 'consensus': ('Consenso de docking', 'Combine resultados Vina e DOCK6.', 'Docking'),
+ 'consensus': ('Consenso de docking', 'Combine os motores de docking conectados: Vina, DOCK6 e GNINA, dois ou os três.', 'Docking'),
  'pose_validation': ('Validar poses', 'Verifique a plausibilidade física e geométrica das poses de Vina, DOCK6 ou Consenso.', 'Docking'),
  'gnina_rescoring': ('Reavaliar poses com GNINA', 'Pontue com a rede convolucional do GNINA as poses que Vina, DOCK6 ou Consenso já geraram, sem mover nenhuma.', 'Docking'),
  'dynamics_dock6': ('Amber Score · DOCK6','Refine poses target–ligante com o Amber Score nativo do DOCK6 6.11 em solvente implícito.','Dinâmica Molecular'),
@@ -60,6 +60,10 @@ LABELS = {
  'max_records': 'Máximo de registros', 'base_input_path': 'Dados de entrada',
  'base_selected_mols': 'Compostos selecionados', 'base_vina_path': 'Resultados Vina',
  'base_dock6_path': 'Resultados DOCK6',
+ 'base_gnina_path': 'Resultados GNINA',
+ 'pairing': 'Cobertura exigida por composto',
+ 'pose_order': 'Motor cuja pose representa a linha',
+ 'ranking_sources': 'Fontes de ranqueamento declaradas',
  'similarity_path': 'Relações de similaridade', 'dock6_app_path': 'Instalação DOCK6',
  'mcs_timeout': 'Limite da busca do fragmento (s; 0 = sem limite)',
  'mcs_ring_matches_ring_only': 'Comparar átomos de anéis somente com anéis',
@@ -87,7 +91,7 @@ LABELS = {
  'files': 'Arquivos de compostos', 'morgan': 'Morgan', 'maccs': 'MACCS', 'pharmacophore': 'Farmacóforo',
  'verbose': 'Detalhar o processamento',
 }
-PATH_FIELDS = {'base_input_path','base_selected_mols','base_vina_path','base_dock6_path','similarity_path'}
+PATH_FIELDS = {'base_input_path','base_selected_mols','base_vina_path','base_dock6_path','base_gnina_path','similarity_path'}
 from .retrieval import MODES
 
 ENUMS = {
@@ -101,6 +105,10 @@ ENUMS = {
  'redocking_engine':['vina','dock6'],
  'ligand_selection':['recommended','all'],
  'docking_engines':['vina','dock6','both'],
+ # Which compounds a consensus row may describe: every connected engine must
+ # have seen it, or at least two of them. With two engines the two policies
+ # coincide, which is why the choice only begins to matter at three.
+ 'pairing':['all','any-two'],
  'reference_source':['compounds','manual'],'reference_type':['smiles','cid','name'],'selection_mode':['all','single'],
  'search_mode': list(MODES),
  'metric': ['Tanimoto','Dice','Cosine','Sokal','Russel','RogotGoldberg','AllBit','Kulczynski','McConnaughey','Asymmetric','BraunBlanquet'],
@@ -117,7 +125,8 @@ CHOICE_LABELS={'ranking_metric':{'CNNaffinity':'CNNaffinity · afinidade previst
                   'none':'Sem a rede; decide o escore empírico'},
               'scoring':{'':'Padrão do GNINA (vina)','vina':'Vina','vinardo':'Vinardo','ad4_scoring':'AutoDock 4',
                   'dkoes_scoring':'dkoes_scoring','dkoes_fast':'dkoes_fast','dkoes_scoring_old':'dkoes_scoring_old'},
-              'conformer_search_type':{'flex':'Flexível','rigid':'Rígida'},'redocking_engine':{'vina':'AutoDock Vina','dock6':'DOCK6 6.11'},'ligand_selection':{'recommended':'Priorizar candidatos para redocking','all':'Manter todos os ligantes'},'docking_engines':{'vina':'Vina','dock6':'DOCK6','both':'Vina e DOCK6'},'reference_source':{'compounds':'Arquivos ou compostos de outros blocos','manual':'Informar minha referência'},
+              'conformer_search_type':{'flex':'Flexível','rigid':'Rígida'},'redocking_engine':{'vina':'AutoDock Vina','dock6':'DOCK6 6.11'},'ligand_selection':{'recommended':'Priorizar candidatos para redocking','all':'Manter todos os ligantes'},'docking_engines':{'vina':'Vina e GNINA (mesmo PDBQT)','dock6':'DOCK6','both':'Vina, GNINA e DOCK6'},
+              'pairing':{'all':'Exigir todos os motores conectados','any-two':'Exigir ao menos dois motores'},'reference_source':{'compounds':'Arquivos ou compostos de outros blocos','manual':'Informar minha referência'},
               'reference_type':{'smiles':'SMILES','cid':'CID PubChem','name':'Nome do composto'},
               'selection_mode':{'all':'Todos os compostos de entrada','single':'Um composto específico'},
               'dock6_mode':{'auto':'Automático pela origem da entrada','guided':'Refinamento local da pose',
@@ -131,6 +140,7 @@ PRESETS = {
  'Meus PDBs → preparação': ['import_results', 'prepare_structures'],
  'Redocking → Vina': ['retrieve_structures', 'redocking', 'retrieve_compounds', 'docking_vina'],
  'Exploração completa → consenso': ['retrieve_structures', 'redocking', 'retrieve_compounds', 'fingerprints', 'similarity', 'graphs', 'admet', 'docking_vina', 'docking_dock6', 'consensus'],
+ 'Três motores → consenso': ['retrieve_structures', 'redocking', 'retrieve_compounds', 'docking_vina', 'docking_dock6', 'docking_gnina', 'consensus'],
 }
 
 

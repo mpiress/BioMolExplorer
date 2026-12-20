@@ -30,6 +30,7 @@ NOTES={
     'docking_dock6':'Selecione o receptor e, em Compostos selecionados, compostos ou resultados Vina. Receptores preparados são reutilizados. Escolha um composto específico ou mantenha todos.',
     'retrieve_pubchem':'Também aceita uma referência manual: SMILES, CID ou nome.',
     'graphs':'Conecte Calcular similaridade; compostos auxiliares podem ser enviados na configuração.',
+    'consensus':'Uma porta por motor: conecte dois ou os três. As métricas do GNINA vêm da mesma rede e contam como um motor; o consenso lê a que o bloco do GNINA usou para ranquear.',
 }
 
 

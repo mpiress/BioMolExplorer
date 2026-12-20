@@ -15,7 +15,7 @@ LAYOUT_COLUMNS = 30
 PLACEMENT_COLUMNS = 8
 PORT_LABELS = {'base_input_path':'Dados de entrada','base_selected_mols':'Compostos',
                'similarity_path':'Similaridades',
-               'base_vina_path':'Resultados Vina','base_dock6_path':'Resultados DOCK6'}
+               'base_vina_path':'Resultados Vina','base_dock6_path':'Resultados DOCK6','base_gnina_path':'Resultados GNINA'}
 OUTPUTS = {
     'dynamics_dock6': {'dynamics','molecular_poses','receptor_pdb'},
     'retrieve_pubchem': {'compounds'},
@@ -37,7 +37,7 @@ INPUTS = {
     'redocking': {'base_input_path':{'structures','prepared_structures'}},
     'docking_vina': {'base_input_path':{'structures','prepared_structures'},'base_selected_mols':{'compounds','vina','dock6'}},
     'docking_dock6': {'base_input_path':{'structures','prepared_structures'},'base_selected_mols':{'compounds','vina','dock6'}},
-    'consensus': {'base_vina_path':{'vina'},'base_dock6_path':{'dock6'}},
+    'consensus': {'base_vina_path':{'vina'},'base_dock6_path':{'dock6'},'base_gnina_path':{'gnina_docking','gnina'}},
 }
 # The typed contract is authoritative.  These legacy-shaped views keep the
 # existing editor API stable while the UI and executor consume one definition.

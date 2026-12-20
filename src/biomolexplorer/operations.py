@@ -52,7 +52,7 @@ OPERATIONS = {
          'gnina_path', 'ranking_metric', 'cnn_scoring', 'cnn_model', 'scoring', 'use_gpu', 'gpu_device',
          'cpu_count', 'seed', 'timeout')),
     'consensus': OperationSpec('wrappers.docking', 'generate_consensus', ('base_input_path', 'target'),
-        ('repulsion_weight', 'base_vina_path', 'base_dock6_path', 'ranking_sources', 'pairing', 'pose_order')),
+        ('repulsion_weight', 'base_vina_path', 'base_dock6_path', 'base_gnina_path', 'ranking_sources', 'pairing', 'pose_order')),
     'gnina_rescoring': OperationSpec('wrappers.gnina', 'rescore_poses', ('base_input_path', 'target'),
         ('base_selected_mols', 'pose_inputs', 'selected_receptors', 'selected_ligands', 'excluded_pairs',
          'gnina_path', 'ranking_metric', 'cnn_scoring', 'cnn_model', 'cpu_count', 'timeout')),
@@ -261,7 +261,7 @@ def _execute_operation(operation, parameters, output_path):
     kwargs.pop('verbose',None)
     output = Path(output_path).resolve()
     output.mkdir(parents=True, exist_ok=True)
-    for name in ('base_input_path', 'base_selected_mols', 'dock6_app_path', 'base_vina_path', 'base_dock6_path', 'similarity_path','fingerprints_path'):
+    for name in ('base_input_path', 'base_selected_mols', 'dock6_app_path', 'base_vina_path', 'base_dock6_path', 'base_gnina_path', 'similarity_path','fingerprints_path'):
         if kwargs.get(name) is not None:
             kwargs[name] = str(resolve_path(kwargs[name]))
     for name, reference in spec.enums.items():

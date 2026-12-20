@@ -287,11 +287,17 @@ def select_input(artifacts, field, selector='auto'):
         matching = [p for p in files if p.suffix == '.pdbqt']
         if matching:
             return matching[0].parent
+    if field == 'base_gnina_path':
+        matching = [p for p in files if p.name.endswith('.lig.sdf')]
+        if matching:
+            matching.sort(key=lambda p: ('Gnina' not in p.parts,len(p.parts),p.name))
+            return matching[0].parent
     raise ValueError('Não foi possível identificar esta entrada. Escolha um arquivo ou uma etapa compatível.')
 
 
 class PipelineService:
-    def __init__(self, store, worker_python=None, max_runs=2, cpu_workers=2, job_timeout=None, dock6_path=None):
+    def __init__(self, store, worker_python=None, max_runs=2, cpu_workers=2, job_timeout=None, dock6_path=None,
+                 gnina_path=None):
         self.store = store
         config = AppConfig(workspace=store.root,worker_python=worker_python,cpu_workers=cpu_workers,job_timeout=job_timeout)
         self.worker_python = config.worker_python
@@ -299,6 +305,17 @@ class PipelineService:
         self.job_timeout = config.job_timeout
         from .docking_tools import dock6_root
         self.dock6_path = dock6_root(dock6_path,self.worker_python)
+        # The engine is optional, so an absent GNINA is None and not an error;
+        # but which binary runs is the administrator's decision, as it is for
+        # DOCK6. A project that could name its own executable would be naming
+        # a program for this host to run.
+        from .gnina_tools import gnina_executable, gnina_source, gnina_version
+        self.gnina_path = gnina_executable(gnina_path,self.worker_python)
+        # Asked once, when the host starts, and not on every form that shows
+        # it: the answer is a property of the installation, and asking it per
+        # form would run the engine each time a block is opened.
+        self.gnina_version = gnina_version(self.gnina_path) if self.gnina_path else None
+        self.gnina_source = gnina_source(gnina_path)
         self._executor = ThreadPoolExecutor(max_workers=max_runs, thread_name_prefix='biomol-pipeline')
         self._lock = threading.RLock()
         self._active = {}
@@ -456,6 +473,18 @@ class PipelineService:
             if stage['operation']=='docking_dock6':
                 ligand=(params.get('preparation_options') or {}).get('ligand',{})
                 params['charge_type']=ligand.get('charge_type',params.get('charge_type') or 'gas')
+        if stage['operation'] in ('docking_gnina','gnina_rescoring'):
+            # Unlike DOCK6, an absent GNINA is not an error here: the engine is
+            # optional and the wrapper already reports its absence with the
+            # installation hint. What this does is make the host's own binary
+            # the one that runs, whatever the stage carries.
+            # `gnina_executable` already searched the PATH and the usual build
+            # directories, so None here means there is no engine on this host at
+            # all. A path the project carries is then left in place for the
+            # validator to refuse by name, rather than dropped: silently running
+            # whatever a project named is the one outcome to rule out.
+            if self.gnina_path is not None:
+                params['gnina_path']=str(self.gnina_path)
         return params
 
     def _validate_parameters(self, project_id, stage, partial=False, cache_only=False):
@@ -492,9 +521,17 @@ class PipelineService:
                 if operation == 'graphs' and not any(supplied.get(k) for k in ('similarity_path','graph_inputs')):
                     raise ValueError('Conecte um bloco Calcular similaridade ou forneça um CSV externo com source,target,value para gerar os grafos.')
                 if operation == 'consensus':
-                    for field,folder in (('base_vina_path','Vina'),('base_dock6_path','Dock6')):
-                        if not (fallback and (fallback / folder).is_dir()):
-                            required.add(field)
+                    # A consensus needs two ranking sources, not two particular
+                    # ones: Vina with GNINA, or DOCK6 with GNINA, is a consensus
+                    # too. Each engine counts when its port is connected or when
+                    # its folder sits beside the campaign the block was given.
+                    engines = {'base_vina_path':'Vina','base_dock6_path':'Dock6','base_gnina_path':'Gnina'}
+                    available = {field for field,folder in engines.items()
+                                 if supplied.get(field) or (fallback and (fallback/folder).is_dir())}
+                    if len(available) < 2:
+                        # Name the two the campaign has always had, so a block
+                        # with nothing connected still reads as instructions.
+                        required.update({'base_vina_path','base_dock6_path'}-available)
                 missing = {field for field in required if not supplied.get(field)}
                 if missing:
                     raise ValueError('Conecte um bloco de origem ou selecione seus arquivos em: ' +
@@ -517,6 +554,11 @@ class PipelineService:
                     continue
                 if self.dock6_path is None or Path(value).resolve() != self.dock6_path:
                     raise AccessDenied('Use a instalação DOCK6 configurada pelo administrador.')
+            if field == 'gnina_path' and value:
+                if partial or cache_only:
+                    continue
+                if self.gnina_path is None or Path(value).resolve() != self.gnina_path:
+                    raise AccessDenied('Use a instalação do GNINA configurada pelo administrador.')
             if field in ('filename','input_file','mol_filename') and value:
                 if not isinstance(value,str) or Path(value).name != value or '\\' in value or any(c in value for c in '\n\r\x00'):
                     raise ValueError('O nome do arquivo deve pertencer à entrada selecionada.')
@@ -760,7 +802,7 @@ class PipelineService:
             selected.extend(files);available.extend(companions)
         # Receptor-independent normalized tables are shared by all combinations.
         # Pose-bearing inputs keep the original path-preserving materialization.
-        pose_fields={'conformer_file','pose_file','vina_pose','dock6_pose','prepared_pdbqt','prepared_mol2'}
+        pose_fields={'conformer_file','pose_file','vina_pose','dock6_pose','gnina_pose','prepared_pdbqt','prepared_mol2'}
         from .input_validation import columns
         plain=all(Path(p).suffix.lower()=='.csv' and not columns(p)&pose_fields for p in selected)
         if plain:
@@ -826,7 +868,7 @@ class PipelineService:
 
     def _materialize_scores(self, project_id, stage, field, refs, results, directory):
         from .docking_data import score_input_records,copy_input_records
-        engine='dock6' if field=='base_dock6_path' else 'vina'
+        engine='dock6' if field=='base_dock6_path' else 'gnina' if field=='base_gnina_path' else 'vina'
         selected,available=self._docking_sources(project_id,refs,results,engine)
         rows=score_input_records(selected,available,engine)
         if stage['operation']=='consensus':
@@ -886,10 +928,10 @@ class PipelineService:
         receptor_only=target_input(stage,field)
         if field=='base_selected_mols' and operation in ('docking_vina','docking_dock6','docking_gnina','prepare_structures'):
             return self._materialize_docking_compounds(project_id,stage,field,refs,results,directory)
-        if field in ('base_vina_path','base_dock6_path') or operation=='consensus' and field=='base_input_path':
+        if field in ('base_vina_path','base_dock6_path','base_gnina_path') or operation=='consensus' and field=='base_input_path':
             return self._materialize_scores(project_id,stage,field,refs,results,directory)
         kind=('similarity' if field=='similarity_path' else 'fingerprints' if operation=='similarity' else
-              'vina' if field=='base_vina_path' or operation=='consensus' and field=='base_input_path' else 'dock6' if field=='base_dock6_path' else
+              'vina' if field=='base_vina_path' or operation=='consensus' and field=='base_input_path' else 'dock6' if field=='base_dock6_path' else 'gnina_docking' if field=='base_gnina_path' else
               'compounds' if field=='base_selected_mols' or operation in ('admet','fingerprints','graphs','retrieve_pubchem','expand_similar_compounds') else
               'other' if operation=='retrieve_zinc' else 'prepared_structures' if operation in ('docking_vina','docking_dock6','docking_gnina') and stage['parameters'].get('receptor_prepared',True) or operation=='prepare_structures' and stage['parameters'].get('receptor_prepared',False)
               or operation=='redocking' and not stage['parameters'].get('prepare_complex',True) else 'structures')
@@ -1414,14 +1456,19 @@ class PipelineService:
             if stage['operation']=='docking_dock6' and results is not None and {'base_input_path','base_selected_mols','base_vina_path'}<=set(fields):
                 from .docking_inputs import dock6_variant_matches
                 if not dock6_variant_matches(stage,dict(zip(fields,selection)),results,self.store,project_id):continue
-            if stage['operation']=='consensus' and {'base_vina_path','base_dock6_path'}<=set(fields):
+            engine_fields=[f for f in ('base_vina_path','base_dock6_path','base_gnina_path') if f in fields]
+            if stage['operation']=='consensus' and len(engine_fields)>1:
                 pair={field:ref for field,ref in zip(fields,selection)}
                 def identity(ref):
                     filename=asset_names.get(ref.get('asset'),Path(ref.get('selector','')).name)
                     if filename in ('','auto'):return None
-                    return filename.removesuffix('_scored.mol2').removesuffix('.pdbqt').removesuffix('.lig')
-                vina,dock6=identity(pair['base_vina_path']),identity(pair['base_dock6_path'])
-                if vina and dock6 and vina!=dock6:continue
+                    return filename.removesuffix('_scored.mol2').removesuffix('.pdbqt').removesuffix('.sdf').removesuffix('.lig')
+                # Every connected engine must speak about the same receptor and
+                # compound, not just the first two: a third engine paired by
+                # position instead of identity would consense across complexes.
+                named=[identity(pair[field]) for field in engine_fields]
+                present=[name for name in named if name]
+                if len(set(present))>1:continue
             variant=copy.deepcopy(stage);variant['input_processing']='merge';variant['_individual_input']=True
             labels=[]
             for field,ref in zip(fields,selection):
@@ -1436,7 +1483,7 @@ class PipelineService:
         if not emitted and stage['operation']=='docking_dock6':
             raise ValueError('Selecione receptores, compostos e poses Vina correspondentes para executar DOCK6.')
         if not emitted and stage['operation']=='consensus':
-            raise ValueError('Selecione resultados Vina e DOCK6 com os mesmos identificadores de receptor e composto.')
+            raise ValueError('Selecione resultados dos motores conectados com os mesmos identificadores de receptor e composto.')
 
     def _work_units(self,project_id,stage,results):
         # 'both' adds the combined batch to the individual ones; the dispatch
