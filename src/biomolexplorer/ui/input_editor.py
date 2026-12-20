@@ -14,7 +14,7 @@ class InputEditor:
         self.ui,self.stage,self.field,self.assets,self.writable=ui,stage,field,assets,writable
         self.docking_catalog=getattr(ui,'docking_catalog',None)
         self.is_target=target_input(stage,field['name'])
-        self.is_ligand=stage['operation'] in ('docking_vina','docking_dock6','prepare_structures') and field['name']=='base_selected_mols'
+        self.is_ligand=stage['operation'] in ('docking_vina','docking_dock6','docking_gnina','prepare_structures') and field['name']=='base_selected_mols'
         self.rows=[]
         self.selection=None
         self.selection_signature=None
@@ -39,7 +39,7 @@ class InputEditor:
                 ft.TextButton('Enviar meus arquivos',icon=ft.Icons.UPLOAD_FILE,on_click=self.upload,disabled=not writable)],wrap=True),
             ft.Text('Use a opção de processamento do bloco para manter os arquivos separados ou mesclar as entradas.',size=12,color='#64748B'),
             ft.Text('Selecione um complexo PDB ou reutilize um receptor preparado. Escolha os compostos ou resultados de docking em “Compostos selecionados”.'
-                if stage['operation'] in ('docking_vina','docking_dock6') else 'Selecione targets PDB e poses de ligantes para o Amber Score.' if stage['operation']=='dynamics_dock6' else '\n'.join(contract(k,'graphs' if stage['operation']=='graphs' else None)
+                if stage['operation'] in ('docking_vina','docking_dock6','docking_gnina') else 'Selecione targets PDB e poses de ligantes para o Amber Score.' if stage['operation']=='dynamics_dock6' else '\n'.join(contract(k,'graphs' if stage['operation']=='graphs' else None)
                 for k in sorted(self.expected) if k!='chembl'),size=12,color='#64748B')],spacing=18,data='input')
         self.refresh_selection(self.initial_references)
 
@@ -103,7 +103,7 @@ class InputEditor:
         self.selection.apply_pdb_reviews(getattr(self.ui,'pdb_review_states',{}))
         self.selection.pickers[self.field['name']].on_change=lambda:self.on_change() if self.on_change else None
         self.selection_box.controls=[self.selection.pickers[self.field['name']].control]
-        if self.stage['operation'] in ('docking_vina','docking_dock6'):
+        if self.stage['operation'] in ('docking_vina','docking_dock6','docking_gnina'):
             self.box.visible=False
         for _,selector,_ in self.rows:selector.visible=False
 
@@ -175,21 +175,21 @@ class InputEditor:
         options += [verbatim(ft.DropdownOption(key='asset:'+a['id'],text=a['name'])) for a in self.assets
             if (not self.is_target or not prepared_receptor(a['name']) or a['name'] in preferred or a['id'] in selected_assets)
             and accepted_asset(a)
-            and (self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6') or not self.is_target or prepared_receptor(a['name']))
+            and (self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') or not self.is_target or prepared_receptor(a['name']))
             and (not self.is_ligand or ligand_input_file(a['name']))
-            and (self.stage['operation'] not in ('docking_vina','docking_dock6') or self.field['name']!='base_input_path'
+            and (self.stage['operation'] not in ('docking_vina','docking_dock6','docking_gnina') or self.field['name']!='base_input_path'
                  or prepared_receptor(a['name']) or a['kind']=='structures' and a['name'].endswith('.pdb') and a['name'].count('.')==1)]
         if self.value:options.append(ft.DropdownOption(key='configured-path',text='Pasta configurada'))
         return options
 
     def mixed_receptor_source(self,value):
-        if self.stage['operation'] not in ('prepare_structures','docking_vina','docking_dock6') or self.field['name']!='base_input_path' or not value or not value.startswith('stage:'):return False
+        if self.stage['operation'] not in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') or self.field['name']!='base_input_path' or not value or not value.startswith('stage:'):return False
         from biomolexplorer.flow import output_types
         origin=next((s for s in self.ui.current['pipeline'] if s['id']==value.split(':',1)[1]),None)
         return bool(origin and origin['operation']=='import_results' and {'structures','prepared_structures'}<=output_types(origin))
 
     def prepared_source(self,value,selector=None):
-        if self.stage['operation'] not in ('prepare_structures','docking_vina','docking_dock6') or self.field['name']!='base_input_path':return self.is_target
+        if self.stage['operation'] not in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') or self.field['name']!='base_input_path':return self.is_target
         if self.mixed_receptor_source(value) and selector and selector!='auto':return prepared_receptor(selector)
         if value and value.startswith('stage:'):
             from biomolexplorer.flow import output_types
@@ -222,7 +222,7 @@ class InputEditor:
         if self.mixed_receptor_source(value):
             names={n for n in names if prepared_receptor(n) or n.endswith('.pdb') and n.rsplit('/',1)[-1].count('.')==1}
         elif is_target:names=set(preferred_receptors(n for n in names if prepared_receptor(n)))
-        if self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6') and self.field['name']=='base_input_path' and not is_target:
+        if self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') and self.field['name']=='base_input_path' and not is_target:
             names={n for n in names if n.endswith('.pdb') and n.rsplit('/',1)[-1].count('.')==1}
         origin=next((s for s in self.ui.current['pipeline'] if value=='stage:'+s['id']),None)
         item=getattr(self.ui,'artifact_items',{}).get(origin['id']) if origin else None
@@ -244,7 +244,7 @@ class InputEditor:
         source=ft.Dropdown(label=self.field['label'],value=value,options=self.source_options(),disabled=not self.writable)
         self.reference_metadata[id(source)]={key:copy.deepcopy(ref[key]) for key in
             ('output_port','mode','run_id','artifact_id') if key in ref}
-        selector=ft.Dropdown(label='Receptor que deseja utilizar' if self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6') and self.field['name']=='base_input_path' else 'Resultado usado nesta entrada',value=logical_path(ref.get('selector','auto')),options=self.selectors(value),disabled=not self.writable)
+        selector=ft.Dropdown(label='Receptor que deseja utilizar' if self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') and self.field['name']=='base_input_path' else 'Resultado usado nesta entrada',value=logical_path(ref.get('selector','auto')),options=self.selectors(value),disabled=not self.writable)
         if selector.value not in {o.key for o in selector.options}:
             if self.is_target:selector.value='auto'
             else:selector.options.append(ft.DropdownOption(key=selector.value,text=selector.value))
@@ -282,7 +282,7 @@ class InputEditor:
         entity.visible=self.stage['operation']!='pose_validation'
         input_controls.append(entity)
         row=ft.Column(input_controls,spacing=20,horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
-        if self.stage['operation'] in ('docking_vina','docking_dock6') and self.is_ligand:
+        if self.stage['operation'] in ('docking_vina','docking_dock6','docking_gnina') and self.is_ligand:
             compound=ft.Dropdown(label='Composto para docking (opcional)',value=ref.get('compound_id',''),
                 options=[],disabled=not self.writable,enable_filter=True,enable_search=True)
             from .compound_choice import CompoundChoice
@@ -338,7 +338,7 @@ class InputEditor:
     async def upload(self,e):
         async def action():
             token,project_id=self.ui.token,self.ui.current['id']
-            kind='other' if self.stage['operation'] in ('docking_vina','docking_dock6') and self.field['name']=='base_input_path' else 'zinc_urls' if self.stage['operation']=='retrieve_zinc' else next(iter(sorted(self.expected-{'chembl'})), 'other')
+            kind='other' if self.stage['operation'] in ('docking_vina','docking_dock6','docking_gnina') and self.field['name']=='base_input_path' else 'zinc_urls' if self.stage['operation']=='retrieve_zinc' else next(iter(sorted(self.expected-{'chembl'})), 'other')
             # MD accepts pose formats as well as compound tables. Scientific
             # validation and coordinate-preserving conversion run per pair.
             if self.stage['operation']=='dynamics_dock6':kind='receptor_pdb' if self.field['name']=='base_input_path' else 'other'
@@ -346,7 +346,7 @@ class InputEditor:
             if self.ui.token!=token or not self.ui.current or self.ui.current['id']!=project_id:return
             fresh=await self.ui.call(self.ui.store.assets,token,project_id)
             self.assets[:]=fresh
-            if self.stage['operation']=='retrieve_pubchem' or self.is_ligand and self.stage['operation'] in ('docking_vina','docking_dock6'):
+            if self.stage['operation']=='retrieve_pubchem' or self.is_ligand and self.stage['operation'] in ('docking_vina','docking_dock6','docking_gnina'):
                 from biomolexplorer.pubchem_retrieval import reference_choices
                 if self.stage['operation']!='retrieve_pubchem':
                     from biomolexplorer.docking_inputs import compound_identifiers as reference_choices
@@ -370,7 +370,7 @@ class InputEditor:
             if selected:return pack(selected)
             if picker.touched:return None
             return pack(self.connection_references())
-        if self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6') and self.field['name']=='base_input_path':
+        if self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') and self.field['name']=='base_input_path':
             modes=[self.prepared_source(source.value,selector.value) for source,selector,_ in self.rows if source.value]
             if any(modes) and not all(modes):
                 raise ValueError('Use receptores brutos ou preparados em um mesmo bloco de preparação.')

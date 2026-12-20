@@ -107,7 +107,7 @@ class GuidedForm:
             if stage['operation']=='retrieve_zinc' and key=='filename':continue
             if key=='graph_inputs':continue
             if key in ('pose_inputs','selected_receptors','selected_ligands','excluded_pairs'):continue
-            if stage['operation'] in ('prepare_structures','docking_vina','docking_dock6') and key in ('charge_type','preparation_options','receptor_prepared'):continue
+            if stage['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') and key in ('charge_type','preparation_options','receptor_prepared'):continue
             if stage['operation']=='prepare_structures' and key=='mol_filename':continue
             if stage['operation']=='redocking' and key in ('pdb_codes','preparation_pairs','charge_type','preparation_options'):continue
             if stage['operation']=='fingerprints' and key in ('morgan','maccs','pharmacophore'):continue
@@ -154,10 +154,10 @@ class GuidedForm:
             from .admet_settings import AdmetSettings
             self.admet_settings=AdmetSettings(self)
             self.controls.append(self.admet_settings.control)
-        if stage['operation'] in ('prepare_structures','docking_vina','docking_dock6'):
+        if stage['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina'):
             from .preparation_settings import PreparationSettings
             self.preparation_settings=PreparationSettings(self,stage['parameters'].get('preparation_options'))
-            if stage['operation'] in ('docking_vina','docking_dock6'):
+            if stage['operation'] in ('docking_vina','docking_dock6','docking_gnina'):
                 complex_control=self.field_controls['pdb_code']
                 self.controls.remove(complex_control)
                 from .settings_layout import add_field
@@ -176,7 +176,7 @@ class GuidedForm:
                 self.preparation_settings.sync()
                 stage['parameters']['receptor_prepared']=prepared
                 editor.is_target=prepared
-                if stage['operation'] in ('docking_vina','docking_dock6'):
+                if stage['operation'] in ('docking_vina','docking_dock6','docking_gnina'):
                     self.field_controls['pdb_code'].visible=not prepared
             editor.on_change=sync_preparation
             self.readers['receptor_prepared']=lambda:bool(self.preparation_settings.receptor_inactive)
@@ -223,7 +223,7 @@ class GuidedForm:
             self.controls.append(self.graph_notice)
             self.sync_graph_mode()
         for name in template_names(stage['operation']):
-            if stage['operation'] in ('prepare_structures','redocking','docking_vina','docking_dock6') and name.startswith('chimera/'):continue
+            if stage['operation'] in ('prepare_structures','redocking','docking_vina','docking_dock6','docking_gnina') and name.startswith('chimera/'):continue
             self.template(name)
         if stage['operation']=='redocking':
             from .redocking_settings import RedockingSettings
@@ -636,7 +636,7 @@ class GuidedForm:
             if result['operation']=='docking_dock6':
                 result['parameters']['charge_type']=result['parameters']['preparation_options']['ligand']['charge_type']
             else:result['parameters'].pop('charge_type',None)
-            if result['operation'] in ('docking_vina','docking_dock6') and result['parameters']['receptor_prepared']:
+            if result['operation'] in ('docking_vina','docking_dock6','docking_gnina') and result['parameters']['receptor_prepared']:
                 result['parameters'].pop('pdb_code',None)
         if result['operation']=='dynamics_dock6':
             from biomolexplorer.md_config import validate_settings

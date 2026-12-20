@@ -267,7 +267,7 @@ def prepare_docking_receptor(base_input_path, target, output, pdb_code, ph, opti
         else:
             records=list(records)
             if records and isinstance(records[0],str):records=[records]
-        if engine=='vina' and any(not (source/'Prepared'/f'{r[0]}_{r[3]}.dockprep.pdbqt').is_file() and
+        if engine in ('vina','gnina') and any(not (source/'Prepared'/f'{r[0]}_{r[3]}.dockprep.pdbqt').is_file() and
                 (source/'Prepared'/f'{r[0]}_{r[3]}.dockprep.mol2').is_file() for r in records):
             from biomolexplorer.docking_preparation import export_receptor_pdbqt
             destination=Path(output)/'Receptor'/target.replace(' ','')

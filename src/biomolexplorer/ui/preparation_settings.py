@@ -50,7 +50,7 @@ class PreparationSettings:
                 tooltip='gas: cargas Gasteiger, geralmente mais rápidas. am1: cargas AM1-BCC, com custo maior de preparação. A minimização também pode aumentar esse tempo.',
                 value={'gasteiger':'gas','am1bcc':'am1'}.get(values['charge_type'],values['charge_type']),options=[ft.DropdownOption(key=v,text=label) for v,label in [('gas','Gasteiger'),('am1','AM1-BCC')]],disabled=not form.writable)
             self.settings[role]=options
-            if role=='ligand' and form.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6'):
+            if role=='ligand' and form.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina'):
                 notice='Prepare os compostos selecionados de ChEMBL, PubChem, ZINC ou arquivos próprios. Todas as fontes usam estas opções.'
             if form.stage['operation']=='redocking':notice='Estas opções serão aplicadas a todos os receptores selecionados.' if role=='receptor' else 'Estas opções serão aplicadas a todos os ligantes selecionados.'
             controls=[ft.Text(notice,size=12)]

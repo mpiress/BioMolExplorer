@@ -847,7 +847,7 @@ class WorkspaceUI(ProjectTools):
                 folder=self.store.scoped_path(project['id'],direct)
                 references['configured-path']={str(p):await self.call(reference_choices,[p]) for p in folder.glob('*.csv')}
             if self.token!=token or self.current is not project or self._dialog_request!=request:return
-        if draft['operation'] in ('docking_vina','docking_dock6'):
+        if draft['operation'] in ('docking_vina','docking_dock6','docking_gnina'):
             from .compound_catalog import CompoundCatalog
             paths={};seen=set()
             for run in runs:
@@ -1081,6 +1081,7 @@ class WorkspaceUI(ProjectTools):
             'redocking': {'base_input_path':['retrieve_structures','import_results']},
             'docking_vina': {'base_input_path':['prepare_structures','redocking','import_results'], 'base_selected_mols':['admet','graphs','retrieve_compounds','retrieve_pubchem']},
             'docking_dock6': {'base_input_path':['prepare_structures','redocking','import_results'], 'base_selected_mols':['docking_vina','docking_dock6','admet','graphs','retrieve_compounds','retrieve_pubchem','import_results']},
+            'docking_gnina': {'base_input_path':['prepare_structures','redocking','import_results'], 'base_selected_mols':['admet','graphs','retrieve_compounds','retrieve_pubchem']},
             'consensus': {'base_input_path':['docking_vina'], 'base_vina_path':['docking_vina','import_results'], 'base_dock6_path':['docking_dock6','import_results']},
         }.get(operation,{})
         for field,candidates in wanted.items():

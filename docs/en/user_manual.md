@@ -662,6 +662,16 @@ Run on CPU; the coordinates of every pose are preserved.
 Compare the originating score and the GNINA metrics side by side in the published table.
 ```
 
+### Docking with GNINA (`docking_gnina`)
+
+```text
+Give the GNINA installation, or leave it blank for the platform to find it.
+Connect the same prepared receptor Vina uses and the selected compounds.
+Adjust the search space dimensions, the exhaustiveness and the number of poses.
+Choose the network strategy and the metric that orders the ranking; tick the GPU if there is one.
+Take the published table to the consensus as one more ranking source.
+```
+
 ### Projects, language and collaboration
 
 ```text

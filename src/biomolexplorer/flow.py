@@ -74,7 +74,7 @@ def artifact_types(kinds):
     """Semantic roles shared by graph outputs and uploaded-file selectors."""
     result=set(kinds)
     if 'structures' in result:result.add('receptor_pdb')
-    if result & {'vina','dock6','gnina'}:result.add('molecular_poses')
+    if result & {'vina','dock6','gnina','gnina_docking'}:result.add('molecular_poses')
     return result
 
 
@@ -92,8 +92,10 @@ def input_ports(stage):
 def compatible(source,target,field):
     if target.get('provided_results') or target['operation']=='import_results':return False
     if target['operation']=='retrieve_pubchem' and target['parameters'].get('reference_source')=='manual':return False
-    if source['operation']=='prepare_structures' and target['operation'] in ('docking_vina','docking_dock6'):
-        engine='vina' if target['operation']=='docking_vina' else 'dock6'
+    if source['operation']=='prepare_structures' and target['operation'] in ('docking_vina','docking_dock6','docking_gnina'):
+        # GNINA docks against the rigid PDBQT Vina uses, so a preparation that
+        # produced only DOCK6's formats cannot feed it either.
+        engine='dock6' if target['operation']=='docking_dock6' else 'vina'
         if source['parameters'].get('docking_engines','both') not in ('both',engine):return False
     if target['operation']=='graphs' and source['operation']!='similarity':
         return False
@@ -119,7 +121,7 @@ def connect(stages, source_id, target_id, field):
     # Reconnecting a producer whose files were already curated keeps that
     # choice instead of adding a parallel ``auto`` edge for the same pair.
     proposed['bindings'][field]=pack((sources(old) if old else [])+[reference],collapse=True)
-    if target['operation'] in ('prepare_structures','docking_vina','docking_dock6') and field=='base_input_path':
+    if target['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') and field=='base_input_path':
         proposed['parameters']['receptor_prepared']='prepared_structures' in output_types(source)
     if target['operation']=='consensus' and field=='base_vina_path':
         proposed['bindings']['base_input_path']=copy.deepcopy(proposed['bindings']['base_vina_path'])
@@ -139,7 +141,7 @@ def connect(stages, source_id, target_id, field):
 def reset_input_configuration(stage,field):
     """Drop selections derived from inputs that are no longer connected."""
     operation=stage['operation']
-    if operation in ('prepare_structures','redocking','docking_vina','docking_dock6','dynamics_dock6'):
+    if operation in ('prepare_structures','redocking','docking_vina','docking_dock6','docking_gnina','dynamics_dock6'):
         from .catalog import new_stage
         defaults=new_stage(operation)
         stage['parameters']=defaults['parameters']

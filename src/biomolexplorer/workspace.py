@@ -501,7 +501,7 @@ class WorkspaceStore:
         from .result_sync import plan
         with self.connect() as db:
             history=None
-            if any(stage.get('operation') in ('consensus','docking_vina','docking_dock6','redocking') for stage in stages):
+            if any(stage.get('operation') in ('consensus','docking_vina','docking_dock6','docking_gnina','redocking') for stage in stages):
                 from .result_catalog import read_proofs
                 ids=db.execute('SELECT id,status FROM runs WHERE project_id=?',(project_id,)).fetchall()
                 history=((rid,read_proofs(self,rid) or [],status) for rid,status in ids)

@@ -41,7 +41,7 @@ def _runtime_digest(path, signature):
 
 def runtime_manifest(operation, parameters, worker_python=None):
     """Native software changes also invalidate whole-stage hits."""
-    if operation not in ('redocking','prepare_structures','docking_vina','docking_dock6'):
+    if operation not in ('redocking','prepare_structures','docking_vina','docking_dock6','docking_gnina'):
         return {}
     binary=Path(worker_python or sys.executable).resolve()
     search=str(binary.parent)+os.pathsep+os.environ.get('PATH','')
@@ -51,6 +51,13 @@ def runtime_manifest(operation, parameters, worker_python=None):
     if operation=='docking_vina' or operation=='redocking' and parameters.get('redocking_engine','vina')=='vina':
         names.append('vina')
     files={name:shutil.which(name,path=search) for name in names}
+    if operation=='docking_gnina':
+        # The engine is found the way the block will find it, not on the PATH
+        # alone: a locally built GNINA is the usual case, and the build that
+        # produced a result is part of what the result means.
+        from .gnina_tools import gnina_executable
+        found=gnina_executable(parameters.get('gnina_path'))
+        files['gnina']=str(found) if found else None
     if (operation=='docking_dock6' or operation=='redocking' and parameters.get('redocking_engine','vina')=='dock6') and parameters.get('dock6_app_path'):
         root=Path(parameters['dock6_app_path'])
         for folder in ('bin','parameters'):
@@ -236,12 +243,12 @@ def runtime_signature(operation,python,parameters):
         predictor=isolated_python()
         value['predictor']=runtime_packages(str(predictor or python),include_models=True)
     tools=[]
-    if operation in ('prepare_structures','docking_vina','docking_dock6') or operation=='redocking' and parameters.get('prepare_complex',True):
+    if operation in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') or operation=='redocking' and parameters.get('prepare_complex',True):
         from .preparation_cache import tool_manifest
         value['tools'].update(tool_manifest(str(Path(python).parent)+os.pathsep+os.environ.get('PATH','')))
     if operation=='docking_vina' or operation=='redocking' and parameters.get('redocking_engine','vina')=='vina':tools+=['vina']
     if operation=='docking_dock6' or operation=='redocking' and parameters.get('redocking_engine')=='dock6':tools+=['dock6','grid','sphgen']
-    if operation=='gnina_rescoring':
+    if operation in ('gnina_rescoring','docking_gnina'):
         # The engine's own build, found the way the block will find it. A GNINA
         # rebuilt with other weights reports other numbers for the same pose, so
         # it must not be mistaken for a hit of the previous one.
@@ -355,7 +362,7 @@ def stage_configuration(stage, parameters, inputs, software, *, processing_versi
     # immutable input/output hashes still determine whether an experiment fits.
     if stage['operation'] in ('docking_dock6','dynamics_dock6'):
         config['parameters'].pop('dock6_app_path',None)
-    if stage['operation']=='gnina_rescoring':
+    if stage['operation'] in ('gnina_rescoring','docking_gnina'):
         # Where the engine is installed is this machine's business; which engine
         # it is travels in the runtime signature, as its digest.
         config['parameters'].pop('gnina_path',None)

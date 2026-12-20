@@ -58,7 +58,7 @@ def execution_modes(stages):
 def execution_stage(stage, mode):
     effective = copy.deepcopy(stage)
     effective.pop('_process_all_inputs',None)
-    if effective.get('operation') in ('prepare_structures','docking_vina','docking_dock6'):
+    if effective.get('operation') in ('prepare_structures','docking_vina','docking_dock6','docking_gnina'):
         from .redocking_config import chimera_preparation
         params=effective['parameters']
         params['preparation_options']=chimera_preparation(params.get('preparation_options'))
@@ -192,7 +192,7 @@ def validate_pipeline(stages):
                     raise ValueError('Escolha um nome de arquivo válido para a conexão.')
                 if 'compound_id' in binding:
                     code=binding['compound_id']
-                    if (stage['operation'] not in ('docking_vina','docking_dock6') or field!='base_selected_mols'
+                    if (stage['operation'] not in ('docking_vina','docking_dock6','docking_gnina') or field!='base_selected_mols'
                             or not isinstance(code,str) or not code.strip() or len(code)>200 or any(c in code for c in '\n\r\x00')):
                         raise ValueError('Selecione um identificador de composto válido para o docking.')
                 if 'stage' in binding:
@@ -884,14 +884,14 @@ class PipelineService:
         import hashlib
         operation=stage['operation']
         receptor_only=target_input(stage,field)
-        if field=='base_selected_mols' and operation in ('docking_vina','docking_dock6','prepare_structures'):
+        if field=='base_selected_mols' and operation in ('docking_vina','docking_dock6','docking_gnina','prepare_structures'):
             return self._materialize_docking_compounds(project_id,stage,field,refs,results,directory)
         if field in ('base_vina_path','base_dock6_path') or operation=='consensus' and field=='base_input_path':
             return self._materialize_scores(project_id,stage,field,refs,results,directory)
         kind=('similarity' if field=='similarity_path' else 'fingerprints' if operation=='similarity' else
               'vina' if field=='base_vina_path' or operation=='consensus' and field=='base_input_path' else 'dock6' if field=='base_dock6_path' else
               'compounds' if field=='base_selected_mols' or operation in ('admet','fingerprints','graphs','retrieve_pubchem','expand_similar_compounds') else
-              'other' if operation=='retrieve_zinc' else 'prepared_structures' if operation in ('docking_vina','docking_dock6') and stage['parameters'].get('receptor_prepared',True) or operation=='prepare_structures' and stage['parameters'].get('receptor_prepared',False)
+              'other' if operation=='retrieve_zinc' else 'prepared_structures' if operation in ('docking_vina','docking_dock6','docking_gnina') and stage['parameters'].get('receptor_prepared',True) or operation=='prepare_structures' and stage['parameters'].get('receptor_prepared',False)
               or operation=='redocking' and not stage['parameters'].get('prepare_complex',True) else 'structures')
         required={'compounds':{'canonical_smiles'},'fingerprints':{'fingerprint','molecule_chembl_id'},'similarity':{'source','target','value'}}
         selected=[]
@@ -1089,7 +1089,7 @@ class PipelineService:
                 if 'stage' in ref:
                     files=semantic.resolve(ref);ref['_resolved_paths']=files
                     if field=='base_input_path' and stage['operation'] in (
-                            'prepare_structures','redocking','docking_vina','docking_dock6','dynamics_dock6'):
+                            'prepare_structures','redocking','docking_vina','docking_dock6','docking_gnina','dynamics_dock6'):
                         ref['_bundle_paths']=list(dict.fromkeys(results.get(ref['stage'],[])))
                     chosen=validate_reference(ref,files)
                     if not ref.get('artifact_id') and ref.get('selector','auto')!='auto' and chosen is not None and not matches_selector(chosen,ref['selector']):
@@ -1104,7 +1104,7 @@ class PipelineService:
         if stage['operation']=='dynamics_dock6':
             from .md_inputs import MDInputs
             return MDInputs(self.store,project_id,results).resolve(dict(stage,parameters=params),item)
-        if stage['operation'] in ('prepare_structures','docking_vina','docking_dock6'):
+        if stage['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina'):
             from .docking_inputs import prepared_receptor
             modes=[]
             for ref in input_sources(stage.get('bindings',{}).get('base_input_path',{})):
@@ -1123,7 +1123,7 @@ class PipelineService:
                 stage=dict(stage,parameters=dict(stage['parameters'],receptor_prepared=all(modes)))
         if stage.get('_process_all_inputs') and 'base_input_path' in stage.get('bindings',{}):
             if stage['operation']=='prepare_structures':params.pop('pdb_codes',None)
-            elif stage['operation']=='docking_vina':params.pop('pdb_code',None)
+            elif stage['operation'] in ('docking_vina','docking_gnina'):params.pop('pdb_code',None)
         if stage['operation']=='graphs':
             from .graph_inputs import GraphInputs
             if pipeline is None:
@@ -1170,13 +1170,13 @@ class PipelineService:
                 continue
             refs=input_sources(group)
             if (stage.get('_process_all_inputs') or stage['operation']=='consensus' or
-                    field=='base_selected_mols' and stage['operation'] in ('docking_vina','docking_dock6','prepare_structures') or
+                    field=='base_selected_mols' and stage['operation'] in ('docking_vina','docking_dock6','docking_gnina','prepare_structures') or
                     stage['operation'] in ('retrieve_pubchem','prepare_structures','retrieve_zinc') or
                     len(refs)>1 or any('asset' in ref for ref in refs) or
                     any(ref.get('selector','auto')!='auto' for ref in refs)):
                 path,filename,selected=self._materialize_inputs(project_id,stage,field,refs,results,input_directory)
                 params[field]=str(path)
-                if stage.get('_individual_input') and field=='base_input_path' and stage['operation'] in ('prepare_structures','redocking','docking_vina','docking_dock6'):
+                if stage.get('_individual_input') and field=='base_input_path' and stage['operation'] in ('prepare_structures','redocking','docking_vina','docking_dock6','docking_gnina'):
                     raw={p.stem for p in selected if p.suffix.lower() in ('.pdb','.cif','.mmcif') and p.name.count('.')==1}
                     receptors={p.name.split('.',1)[0] for p in selected if '.dockprep.' in p.name}
                     def matches(record):return str(record[0]) in raw or f'{record[0]}_{record[3]}' in receptors
@@ -1238,7 +1238,7 @@ class PipelineService:
             if item is not None:
                 selected=[p for p in upstream if Path(p).parent==path and (binding.get('selector','auto')=='auto' or Path(p).name==Path(binding['selector']).name)]
                 item.setdefault('input_files',{})[field]=selected
-            if field=='base_selected_mols' and stage['operation'] in ('docking_vina','docking_dock6','prepare_structures'):
+            if field=='base_selected_mols' and stage['operation'] in ('docking_vina','docking_dock6','docking_gnina','prepare_structures'):
                 selector=binding.get('selector','auto')
                 if selector!='auto':
                     params['mol_filename']=Path(selector).stem
@@ -1388,7 +1388,7 @@ class PipelineService:
             if stage['operation']=='consensus' and field=='base_input_path' and group==bindings.get('base_vina_path'):continue
             refs=input_sources(group)
             if (results is not None and field=='base_input_path' and
-                    stage['operation'] in ('docking_vina','docking_dock6')):
+                    stage['operation'] in ('docking_vina','docking_dock6','docking_gnina')):
                 refs=[ref for ref in refs if not failed_redocking_receptor(ref,results)]
             primary=[];metadata=[]
             for ref in refs:
@@ -1697,7 +1697,7 @@ class PipelineService:
 
     def _cached_batch(self,project_id,stage_id,key,user_id=None,software=None,unit=None,results=None):
         """Completed batches survive later failures, cancellation and restarts."""
-        compact=bool(unit and unit.get('operation') in ('docking_vina','docking_dock6','redocking'))
+        compact=bool(unit and unit.get('operation') in ('docking_vina','docking_dock6','docking_gnina','redocking'))
         with self.store.connect() as db:
             column='NULL' if compact else 'stages'
             rows=db.execute(f"SELECT id,{column} FROM runs WHERE project_id=? AND status NOT IN ('queued','running','awaiting_input') ORDER BY created DESC",(project_id,)).fetchall()
@@ -1954,7 +1954,7 @@ class PipelineService:
             if asset is None:
                 raise AccessDenied('Arquivo não autorizado.')
             inputs['asset:'+asset_id]=path_manifest(self.store.scoped_path(project_id,asset['path']))
-        if not stage.get('provided_results') and stage['operation'] in ('redocking','prepare_structures','docking_vina','docking_dock6'):
+        if not stage.get('provided_results') and stage['operation'] in ('redocking','prepare_structures','docking_vina','docking_dock6','docking_gnina'):
             from .stage_cache import runtime_manifest
             inputs['scientific_runtime']=runtime_manifest(stage['operation'],parameters,self.worker_python)
             inputs.update({'bound:'+field:path_manifest(parameters[field])
@@ -1995,7 +1995,7 @@ class PipelineService:
 
     def _cached_stage(self,project_id,user_id,stage,key,software,refusals=None):
         from .provenance import refusal
-        compact=stage['operation'] in ('consensus','docking_vina','docking_dock6','redocking')
+        compact=stage['operation'] in ('consensus','docking_vina','docking_dock6','docking_gnina','redocking')
         with self.store.connect() as db:
             if compact:
                 previous=db.execute('SELECT id,NULL,status FROM runs WHERE project_id=? ORDER BY created DESC',(project_id,)).fetchall()
@@ -2025,7 +2025,7 @@ class PipelineService:
             if refused:
                 if refusals is not None:refusals.append(refused)
                 continue
-            if stage['operation'] in ('docking_vina','docking_dock6') and old.get('docking_failures'):
+            if stage['operation'] in ('docking_vina','docking_dock6','docking_gnina') and old.get('docking_failures'):
                 from .docking_reuse import accounted_preparation_exclusions
                 if not accounted_preparation_exclusions(old,stage['operation'],self.store.project_dir(project_id)):continue
             known_version=old.get('processing_version') or old.get('adopted_processing_version')
@@ -2121,7 +2121,7 @@ class PipelineService:
         project=self.store.project(token,project_id,'editor')
         found=set()
         root=self.store.project_dir(project_id).resolve()
-        if any(stage.get('operation') in ('consensus','docking_vina','docking_dock6','redocking') for stage in project['pipeline']):
+        if any(stage.get('operation') in ('consensus','docking_vina','docking_dock6','docking_gnina','redocking') for stage in project['pipeline']):
             from .result_catalog import read_proofs
             from .result_visibility import project_run
             with self.store.connect() as db:

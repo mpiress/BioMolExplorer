@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def target_input(stage, field):
-    return field == 'base_input_path' and (stage['operation'] in ('docking_vina', 'docking_dock6') and stage['parameters'].get('receptor_prepared',True) or
+    return field == 'base_input_path' and (stage['operation'] in ('docking_vina', 'docking_dock6', 'docking_gnina') and stage['parameters'].get('receptor_prepared',True) or
         stage['operation']=='prepare_structures' and stage['parameters'].get('receptor_prepared',False))
 
 

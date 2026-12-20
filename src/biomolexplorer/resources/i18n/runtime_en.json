@@ -204,7 +204,9 @@
   "check.gnina.source.configured": "given by --gnina-path",
   "check.gnina.source.environment": "from BIOMOL_GNINA_PATH",
   "check.gnina.source.detected": "detected automatically",
-  "check.hint.gnina": "Optional engine. To use it, build GNINA and point BIOMOL_GNINA_PATH at the executable, or pass --gnina-path.",
+  "check.hint.gnina": "Optional engine. To use it, build GNINA from github.com/gnina/gnina and point BIOMOL_GNINA_PATH at the executable, or pass --gnina-path.",
   "gnina.rescoring": "Rescoring poses with GNINA…",
-  "gnina.done": "GNINA rescoring completed."
+  "gnina.done": "GNINA rescoring completed.",
+  "gnina.docking": "Running docking with GNINA…",
+  "gnina.docking.done": "Docking with GNINA finished."
 }

@@ -32,7 +32,7 @@ def reset_selections(pipeline):
             if updated is None:bindings.pop(field)
             else:bindings[field]=updated
         params=stage.get('parameters',{})
-        if stage['operation'] in ('redocking','prepare_structures','docking_vina','docking_dock6'):
+        if stage['operation'] in ('redocking','prepare_structures','docking_vina','docking_dock6','docking_gnina'):
             for key in ('pdb_codes','pdb_code','preparation_pairs'):params.pop(key,None)
         if not bindings:continue
         for field in bindings:params.pop(field,None)

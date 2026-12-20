@@ -22,6 +22,7 @@ EXPECTED={
     'vina':'Pose .pdbqt com coordenadas ATOM/HETATM e a linha REMARK VINA RESULT com o score.',
     'dock6':'Resultado *_scored.mol2 com as seções @<TRIPOS>MOLECULE e @<TRIPOS>ATOM e um Grid_Score numérico.',
     'gnina':'Pose reavaliada pelo GNINA, com as coordenadas originais, acompanhada da tabela gnina_rescoring.csv.',
+    'gnina_docking':'Pose .sdf gerada pelo GNINA, com os campos CNNscore, CNNaffinity e minimizedAffinity, acompanhada da tabela docking_results.csv.',
     'scores':'CSV com um código de composto e colunas numéricas de score (vina/dock6 ou score).',
     'visualization':'PNG/JPEG ou arquivo *.biomol-view.json exportado pela plataforma.',
     'other':'Arquivo de dados gerais. Para listas de download ZINC, escolha o tipo Lista de downloads ZINC.',
@@ -33,6 +34,7 @@ def output_kind(operation):
     if operation=='dynamics_dock6':return 'dynamics'
     return {'retrieve_structures':'structures','prepare_structures':'prepared_structures','redocking':'prepared_structures',
             'fingerprints':'fingerprints','similarity':'similarity','docking_vina':'vina','docking_dock6':'dock6',
+            'docking_gnina':'gnina_docking',
             'consensus':'scores','pose_validation':'molecular_poses',
             'gnina_rescoring':'gnina'}.get(operation,'compounds')
 
@@ -81,7 +83,7 @@ def validate_file(path,kind,operation=None,validate_rows=True):
                 from PIL import Image
                 with Image.open(path) as image:image.verify()
             return
-        if kind in ('vina','dock6') and path.suffix=='.csv':
+        if kind in ('vina','dock6','gnina_docking') and path.suffix=='.csv':
             if not {'molecule_chembl_id','score'}<=columns(path):
                 raise ValueError('Tabela de docking incompleta.')
             validate_file(path,'scores',operation,validate_rows)
@@ -168,6 +170,15 @@ def validate_file(path,kind,operation=None,validate_rows=True):
                         score=math.isfinite(float(line.split(':',1)[1].split()[0]))
             if not count:raise ValueError('Não foram encontrados átomos com coordenadas.')
             if kind=='vina' and not score:raise ValueError('A pose está sem o score Vina.')
+            return
+        if kind=='gnina_docking':
+            # The engine writes its metrics into the pose file itself, so a
+            # file without them is not a GNINA result: it is a conformation
+            # whose score was lost, and accepting it would let an unscored
+            # pose enter a ranking.
+            from .gnina_engine import pose_metrics
+            if path.suffix.lower() not in ('.sdf','.mol2','.pdbqt'):raise ValueError('Extensão de pose GNINA inválida.')
+            if not any(pose_metrics(path)):raise ValueError('A pose está sem as métricas do GNINA.')
             return
         if kind=='dock6':
             text=path.read_text()
