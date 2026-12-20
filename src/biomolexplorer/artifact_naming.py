@@ -10,7 +10,7 @@ OPERATIONS={'retrieve_compounds':'chembl','retrieve_pubchem':'pubchem',
     'expand_similar_compounds':'chembl-similar','retrieve_zinc':'zinc','admet':'admet',
     'fingerprints':'fingerprint','similarity':'similarity','graphs':'graph',
     'import_results':'import','prepare_structures':'preparation','redocking':'redocking',
-    'docking_vina':'vina','docking_dock6':'dock6','consensus':'consensus','dynamics_dock6':'md','pose_validation':'pose-validation','gnina_rescoring':'gnina'}
+    'docking_vina':'vina','docking_dock6':'dock6','consensus':'consensus','dynamics_dock6':'md','pose_validation':'pose-validation','gnina_rescoring':'gnina','docking_gnina':'gnina-docking'}
 PATTERN=re.compile(r'^(B\d+)__([a-z0-9-]+)__(.+)$')
 
 
@@ -69,13 +69,13 @@ def output_role(operation,path,parameters):
                          'gnina_rescoring.csv','gnina_rescoring.json'):return 'report'
         if path.parent.name=='receptors' or path.suffix.lower()=='.pdb':return 'receptor'
         if path.suffix.lower() in ('.mol2','.sdf','.pdbqt'):return 'pose'
-    if operation in ('prepare_structures','redocking','docking_vina','docking_dock6','dynamics_dock6'):
+    if operation in ('prepare_structures','redocking','docking_vina','docking_dock6','docking_gnina','dynamics_dock6'):
         filename=path.name.lower()
         if '.dockprep.' in filename or '.noh.' in filename:return 'receptor'
         if '.lig.' in filename or '.ligand.' in filename:return 'pose'
     roles={'retrieve_structures':{'.pdb':'structure','.cif':'structure','.mmcif':'structure'},
         'prepare_structures':{'.pdbqt':'receptor','.mol2':'ligand'},
-        'docking_vina':{'.pdbqt':'pose'},'docking_dock6':{'.mol2':'pose'},
+        'docking_vina':{'.pdbqt':'pose'},'docking_dock6':{'.mol2':'pose'},'docking_gnina':{'.sdf':'pose'},
         'dynamics_dock6':{'.nc':'trajectory','.prmtop':'topology','.rst7':'coordinates'}}
     if path.name=='docking_results.csv':return 'scores'
     if path.name=='pdb_codes.csv':return 'rmsd' if operation=='redocking' else 'complexes'
@@ -238,7 +238,7 @@ PUBLIC_OPERATIONS={**OPERATIONS,'retrieve_structures':'PDB',
     'prepare_structures':'Preparation','redocking':'Redocking',
     'docking_vina':'Docking-Vina','docking_dock6':'Docking-DOCK6',
     'consensus':'Consensus','dynamics_dock6':'AmberScore-DOCK6','pose_validation':'PoseValidation',
-    'gnina_rescoring':'GNINA-Rescoring',
+    'gnina_rescoring':'GNINA-Rescoring','docking_gnina':'Docking-GNINA',
     'import_results':'Import'}
 PUBLIC_PATTERN=re.compile(r'^TG\[([^\[\]/\\]+)\]-SRC\[([^\[\]/\\]+)\]-OP\[([^\[\]/\\]+)\]-(.+?)(?:-ID\[([a-f0-9]{8,64})\])?\.([A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)*)$')
 GENERIC_TARGETS={'','meualvo','estruturas','structures','pubchem','zinc','chembl',
@@ -361,7 +361,7 @@ def result_type(record,config=None):
             prefix='ReferenceLigand-' if operation=='redocking' and parent=='Prepared' else 'Ligand-' if parent in ('Prepared','Molecules') else 'Pose-' if operation.startswith('docking_') or operation=='redocking' else 'Ligand-'
             return prefix+component(path.name.split('.',1)[0],28)
         if operation=='retrieve_structures':return 'Complex-'+component(path.stem,20)
-        if operation in ('docking_vina','docking_dock6','redocking','pose_validation','gnina_rescoring'):return 'Pose-'+component(path.stem.removesuffix('_scored'),28)
+        if operation in ('docking_vina','docking_dock6','docking_gnina','redocking','pose_validation','gnina_rescoring'):return 'Pose-'+component(path.stem.removesuffix('_scored'),28)
         return 'Ligand' if suffix in ('.sdf','.mol','.mol2') else 'Structure'
     if role.startswith('rules-'):return 'Rules-'+role[6:].replace('lipinski','Lipinski').replace('veber','Veber').replace('fragment','Fragment')
     if operation=='graphs':

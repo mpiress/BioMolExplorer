@@ -19,7 +19,9 @@ def validate_receptor_outputs(prepared, records, engines):
     prepared=Path(prepared)
     if not records:
         raise ValueError('A preparação não produziu receptores utilizáveis.')
-    suffixes=['.dockprep.pdbqt'] if engines in ('vina','both') else []
+    # GNINA reads the same rigid PDBQT Vina reads, so a campaign that docks
+    # with both engines validates one receptor bundle, not two.
+    suffixes=['.dockprep.pdbqt'] if engines in ('vina','gnina','both') else []
     if engines in ('dock6','both'):
         suffixes += ['.dockprep.mol2','.noH.pdb']
     for record in records:

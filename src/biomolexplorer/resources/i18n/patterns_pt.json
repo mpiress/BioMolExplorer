@@ -839,5 +839,17 @@
   "Selecione até {0} poses para reavaliar em um bloco.": "Selecione até {0} poses para reavaliar em um bloco.",
   "Select up to {0} poses to rescore in one block.": "Selecione até {0} poses para reavaliar em um bloco.",
   "Receptor preparado não encontrado para {0}": "Receptor preparado não encontrado para {0}",
-  "Prepared receptor not found for {0}": "Receptor preparado não encontrado para {0}"
+  "Prepared receptor not found for {0}": "Receptor preparado não encontrado para {0}",
+  "Estratégia de escore do GNINA desconhecida. Use uma destas: {0}.": "Estratégia de escore do GNINA desconhecida. Use uma destas: {0}.",
+  "Unknown GNINA scoring strategy. Use one of these: {0}.": "Estratégia de escore do GNINA desconhecida. Use uma destas: {0}.",
+  "Função de escore empírico desconhecida. Use uma destas: {0}.": "Função de escore empírico desconhecida. Use uma destas: {0}.",
+  "Unknown empirical scoring function. Use one of these: {0}.": "Função de escore empírico desconhecida. Use uma destas: {0}.",
+  "{0} precisa de três medidas positivas.": "{0} precisa de três medidas positivas.",
+  "{0} needs three positive measurements.": "{0} precisa de três medidas positivas.",
+  "GNINA: função de escore empírico desconhecida: {0}": "GNINA: função de escore empírico desconhecida: {0}",
+  "GNINA: unknown empirical scoring function: {0}": "GNINA: função de escore empírico desconhecida: {0}",
+  "GNINA: o docking não escreveu poses em {0}": "GNINA: o docking não escreveu poses em {0}",
+  "GNINA: the docking wrote no poses in {0}": "GNINA: o docking não escreveu poses em {0}",
+  "GNINA: ordem de poses desconhecida: {0}": "GNINA: ordem de poses desconhecida: {0}",
+  "GNINA: unknown pose order: {0}": "GNINA: ordem de poses desconhecida: {0}"
 }

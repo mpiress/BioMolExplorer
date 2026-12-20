@@ -53,7 +53,7 @@ def _request(payload):
         effective['alert_catalogs']=sorted(set(effective['alert_catalogs']))
         parameters={key:value for key,value in parameters.items() if key not in PARAMETERS}
         parameters.update(effective)
-    if not provided and op in ('redocking','prepare_structures','docking_vina','docking_dock6'):
+    if not provided and op in ('redocking','prepare_structures','docking_vina','docking_dock6','docking_gnina'):
         parameters['preparation_options']=preparation(parameters.get('preparation_options'),parameters.get('charge_type','gas'))
     # Filenames selected in a binding have one canonical representation.
     for field in stage.get('bindings',{}):parameters.pop(field,None)

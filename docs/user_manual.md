@@ -667,6 +667,16 @@ Execute em CPU; as coordenadas de cada pose são preservadas.
 Compare, na tabela publicada, o escore de origem e as métricas do GNINA lado a lado.
 ```
 
+### Docking com GNINA (`docking_gnina`)
+
+```text
+Informe a instalação do GNINA ou deixe em branco para a plataforma procurá-la.
+Conecte o mesmo receptor preparado que o Vina usa e os compostos selecionados.
+Ajuste as dimensões do espaço de busca, a exaustividade e o número de poses.
+Escolha a estratégia da rede e a métrica que ordena o ranqueamento; marque a GPU se houver.
+Leve a tabela publicada ao consenso como mais uma fonte de ranqueamento.
+```
+
 ### Projetos, idioma e colaboração
 
 ```text

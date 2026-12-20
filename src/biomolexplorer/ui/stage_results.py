@@ -77,7 +77,7 @@ class StageResults:
                 if not self.valid():return
                 self.child=MDResultsTable(self,rows)
                 self.root.controls=[self.child.build()];self.loaded=True;self.ui.page.update();return
-            if operation in ('docking_vina','docking_dock6','consensus'):
+            if operation in ('docking_vina','docking_dock6','docking_gnina','consensus'):
                 if self.stage.get('skip_reason'):
                     self.root.controls=[ft.Text(self.stage['skip_reason'])]
                     self.loaded=True;self.ui.page.update();return

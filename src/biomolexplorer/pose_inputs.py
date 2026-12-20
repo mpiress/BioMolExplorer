@@ -16,7 +16,7 @@ TARGET_FIELD = 'base_input_path'
 POSE_FIELD = 'base_selected_mols'
 MAX_POSES = 20000
 # Blocks whose poses complete the selection of a connected aggregate.
-DOCKING_OPERATIONS = ('docking_vina','docking_dock6')
+DOCKING_OPERATIONS = ('docking_vina','docking_dock6','docking_gnina')
 
 
 class PoseInputs:

@@ -118,7 +118,7 @@ def records(item, run_id=None, *, decorate=True):
     from .artifact_contracts import infer_output_port,port_types
     for record in result:
         from .docking_inputs import prepared_receptor
-        if record.get('operation') in ('prepare_structures','redocking','docking_vina','docking_dock6') and prepared_receptor(record['path']):
+        if record.get('operation') in ('prepare_structures','redocking','docking_vina','docking_dock6','docking_gnina') and prepared_receptor(record['path']):
             record['output']='receptor'
         port=record.get('output_port') or infer_output_port(record.get('operation'),record.get('output'))
         if port:record['output_port']=port
@@ -221,7 +221,7 @@ def index_run(stages, run_id, assets=()):
         ports=OUTPUT_PORTS.get(stage.get('operation'),{})
         for record in stage.get('artifact_records',[]):
             role=record.get('output')
-            if not role and stage.get('operation') in ('redocking','docking_vina','docking_dock6','dynamics_dock6'):
+            if not role and stage.get('operation') in ('redocking','docking_vina','docking_dock6','docking_gnina','dynamics_dock6'):
                 from .artifact_naming import output_role
                 role=output_role(stage['operation'],record['path'],
                     stage.get('configuration',stage).get('parameters',{}))

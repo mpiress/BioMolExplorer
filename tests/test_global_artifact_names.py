@@ -93,6 +93,7 @@ class GlobalNamesTests(unittest.TestCase):
             'redocking':('pdb_codes.csv','PDB_CODE,LIGAND,RESNUM,CHAIN,RMSD\n4M0E,LIG,1,A,0.2\n','RMSD'),
             'docking_vina':('docking_results.csv','molecule_chembl_id,engine,score\nM1,vina,-1\n','Scores'),
             'docking_dock6':('docking_results.csv','molecule_chembl_id,engine,score\nM1,dock6,-1\n','Scores'),
+            'docking_gnina':('docking_results.csv','molecule_chembl_id,engine,score\nM1,gnina,7.5\n','Scores'),
             'consensus':('scores.csv','molecule_chembl_id,vina,dock6\nM1,-1,-2\n','Scores'),
             'dynamics_dock6':('energies.json','{"score":-1}','AmberScore'),
             'pose_validation':('pose_validation.csv','pose_id,receptor_id,pose_valid\nP1,4M0E_A,True\n','PoseValidation'),

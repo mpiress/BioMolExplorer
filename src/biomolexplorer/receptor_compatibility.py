@@ -42,6 +42,8 @@ LABELS=dict(DIMENSIONS)
 CONSUMER_FORMATS={
     'redocking':('.dockprep.mol2','.noH.pdb'),
     'docking_vina':('.dockprep.pdbqt',),
+    # GNINA reads Vina's rigid receptor, so it needs the same single format.
+    'docking_gnina':('.dockprep.pdbqt',),
     'docking_dock6':('.dockprep.mol2','.noH.pdb'),
     'prepare_structures':('.dockprep.mol2','.noH.pdb'),
 }

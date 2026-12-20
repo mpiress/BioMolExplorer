@@ -67,7 +67,7 @@ class GuidedInputPreservationTests(unittest.TestCase):
                 source=new_stage('similarity' if operation=='graphs' else 'import_results')
                 if source['operation']=='import_results':source['parameters']['kind']=next(iter(sorted(kinds)))
                 origins.append(source)
-                suffix='.dockprep.pdbqt' if operation in ('docking_vina','docking_dock6','prepare_structures') and field=='base_input_path' else '.csv'
+                suffix='.dockprep.pdbqt' if operation in ('docking_vina','docking_dock6','docking_gnina','prepare_structures') and field=='base_input_path' else '.csv'
                 expected[field]={'sources':[{'stage':source['id'],'selector':'first/selected'+suffix},
                                            {'stage':source['id'],'selector':'second/selected'+suffix}]}
             stage['bindings']=copy.deepcopy(expected)

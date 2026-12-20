@@ -227,6 +227,18 @@ def copy_input_records(rows, destination):
 
 
 def score(path, engine):
+    if engine=='gnina':
+        # A GNINA pose file carries three metrics, and only one of them is
+        # directionally and dimensionally comparable to what Vina and DOCK6
+        # write: the empirical affinity, in kcal/mol, smaller being better. A
+        # campaign that ranked by a CNN metric says so in its own table, which
+        # names the metric it ranked; this function reads a bare pose file,
+        # where no such statement exists, so it reads the comparable number
+        # rather than guessing which network the reader had in mind.
+        from .gnina_engine import pose_metrics
+        values=[pose['minimizedAffinity'] for pose in pose_metrics(path) if 'minimizedAffinity' in pose]
+        if not values:raise ValueError('Score ausente no resultado: minimizedAffinity')
+        return min(values)
     label='REMARK VINA RESULT' if engine=='vina' else 'Grid_Score'
     match=re.search(re.escape(label)+r':\s*(\S+)',Path(path).read_text())
     if not match:raise ValueError('Score ausente no resultado: '+label)
@@ -270,30 +282,40 @@ def write_results(engine, poses, dataset, records, output, prepared=None):
             rows[-1].update(vina_input_score=float(row['score']),
                             vina_input_model=int(row.get('conformer_index') or 1))
     if prepared is not None:
-        import shutil
-        prepared=Path(prepared)
-        context=output/'receptors';context.mkdir(exist_ok=True)
-        copied={}
-        for row in rows:
-            rid=row['receptor_id']
-            source=next((prepared/(rid+suffix) for suffix in ('.noH.pdb','.dockprep.pdbqt','.dockprep.mol2') if (prepared/(rid+suffix)).is_file()),None)
-            if source:
-                target=context/source.name
-                if source not in copied:copy_out(source,target);copied[source]=target
-                row['receptor_file']=target.relative_to(output).as_posix()
-            record=next(r for r in records if f'{r[0]}_{r[3]}'==rid)
-            reference=prepared/f'{record[0]}_{record[1]}_{record[2]}{record[3]}.lig.pdb'
-            if reference.is_file():
-                target=context/reference.name
-                if reference not in copied:copy_out(reference,target);copied[reference]=target
-                row['reference_file']=target.relative_to(output).as_posix()
-            if engine=='dock6':
-                pdf=output/'Dock6/footprint/plots'/(row['molecule_chembl_id']+'.pdf')
-                if pdf.is_file():
-                    row['footprint_file']=pdf.relative_to(output).as_posix()
-                    row['footprint_origin']='docked_pose'
+        attach_receptor_context(rows,records,prepared,output,engine)
     if not rows:raise ValueError('O docking não produziu conformações com scores válidos.')
     write_csv(output/RESULT_FILE,rows,list(dict.fromkeys(k for row in rows for k in row)))
+    return rows
+
+
+def attach_receptor_context(rows, records, prepared, output, engine):
+    """Copy each row's receptor and native reference beside the results.
+
+    One implementation for every engine: a result is only readable later if the
+    receptor it was docked against travels with it, and a third engine that
+    copied its own files would be one more place for that to drift.
+    """
+    prepared=Path(prepared);output=Path(output)
+    context=output/'receptors';context.mkdir(parents=True,exist_ok=True)
+    copied={}
+    for row in rows:
+        rid=row['receptor_id']
+        source=next((prepared/(rid+suffix) for suffix in ('.noH.pdb','.dockprep.pdbqt','.dockprep.mol2') if (prepared/(rid+suffix)).is_file()),None)
+        if source:
+            target=context/source.name
+            if source not in copied:copy_out(source,target);copied[source]=target
+            row['receptor_file']=target.relative_to(output).as_posix()
+        record=next(r for r in records if f'{r[0]}_{r[3]}'==rid)
+        reference=prepared/f'{record[0]}_{record[1]}_{record[2]}{record[3]}.lig.pdb'
+        if reference.is_file():
+            target=context/reference.name
+            if reference not in copied:copy_out(reference,target);copied[reference]=target
+            row['reference_file']=target.relative_to(output).as_posix()
+        if engine=='dock6':
+            pdf=output/'Dock6/footprint/plots'/(row['molecule_chembl_id']+'.pdf')
+            if pdf.is_file():
+                row['footprint_file']=pdf.relative_to(output).as_posix()
+                row['footprint_origin']='docked_pose'
     return rows
 
 
@@ -322,9 +344,9 @@ def read_results(directory, engine):
             row['score']=value;rows.append(row)
     if tables:return rows
     # Compatibility with completed results supplied as individual pose files.
-    pattern='*.pdbqt' if engine=='vina' else '*_scored.mol2'
+    pattern='*.pdbqt' if engine=='vina' else '*.lig.sdf' if engine=='gnina' else '*_scored.mol2'
     for path in sorted(directory.rglob(pattern)):
-        code=path.name.removesuffix('_scored.mol2').removesuffix('.pdbqt').removesuffix('.lig')
+        code=path.name.removesuffix('_scored.mol2').removesuffix('.pdbqt').removesuffix('.sdf').removesuffix('.lig')
         rows.append(dict(molecule_chembl_id=code,canonical_smiles=structure_smiles(path),receptor_id='',engine=engine,
                          score=score(path,engine),conformer_file=str(path)))
     return rows

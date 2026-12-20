@@ -106,7 +106,7 @@ def choices(item):
                 or p.stem.endswith(('_FULL','_MOLS','_SIMS')) or _public_kind(p) in ('MOL','SIM','ALL'))]
     if item['operation']=='retrieve_structures':
         files=[p for p in files if p.suffix.lower()=='.pdb']
-    if item['operation'] in ('docking_vina','docking_dock6','consensus') and not item.get('configuration',{}).get('provided_results'):
+    if item['operation'] in ('docking_vina','docking_dock6','docking_gnina','consensus') and not item.get('configuration',{}).get('provided_results'):
         files=consolidated_docking_tables(files,item['operation'])
     if item['operation']=='graphs' and not item.get('configuration',{}).get('provided_results'):
         from .graph_exports import molecular_files
@@ -133,7 +133,7 @@ def consolidated_docking_tables(paths,operation=None):
         fields=columns(path)
         docking={'molecule_chembl_id','engine','score','conformer_file'}<=fields
         consensus={'molecule_chembl_id','vina','dock6'}<=fields
-        if (operation!='consensus' and docking) or (operation not in ('docking_vina','docking_dock6') and consensus):tables.append(path)
+        if (operation!='consensus' and docking) or (operation not in ('docking_vina','docking_dock6','docking_gnina') and consensus):tables.append(path)
     return tables
 
 

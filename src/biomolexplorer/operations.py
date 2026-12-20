@@ -46,6 +46,11 @@ OPERATIONS = {
     'docking_dock6': OperationSpec('wrappers.docking', 'perform_docking_dock6',
         ('base_input_path', 'target', 'base_selected_mols', 'dock6_app_path', 'charge_type', 'mol_filename'),
         ('pdb_code', 'base_vina_path','density', 'radius', 'distance', 'conformer_search_type', 'plot_max_residues', 'pH', 'preparation_options', 'receptor_prepared','dock6_mode')),
+    'docking_gnina': OperationSpec('wrappers.gnina_docking', 'perform_docking_gnina',
+        ('base_input_path', 'target', 'base_selected_mols', 'mol_filename'),
+        ('pdb_code', 'pH', 'sizeof_box', 'exhaustiveness', 'num_modes', 'preparation_options', 'receptor_prepared',
+         'gnina_path', 'ranking_metric', 'cnn_scoring', 'cnn_model', 'scoring', 'use_gpu', 'gpu_device',
+         'cpu_count', 'seed', 'timeout')),
     'consensus': OperationSpec('wrappers.docking', 'generate_consensus', ('base_input_path', 'target'),
         ('repulsion_weight', 'base_vina_path', 'base_dock6_path', 'ranking_sources', 'pairing', 'pose_order')),
     'gnina_rescoring': OperationSpec('wrappers.gnina', 'rescore_poses', ('base_input_path', 'target'),
@@ -85,6 +90,9 @@ def validate_operation(operation, parameters, *, defer_redocking_selection=False
     if operation=='gnina_rescoring':
         from .gnina_config import validate_parameters as validate_gnina_parameters
         validate_gnina_parameters(parameters)
+    if operation=='docking_gnina':
+        from .gnina_docking_config import validate_parameters as validate_gnina_docking_parameters
+        validate_gnina_docking_parameters(parameters)
     if operation=='retrieve_zinc':
         from .zinc_retrieval import validate_download_workers
         validate_download_workers(parameters.get('download_workers',4))
@@ -158,7 +166,7 @@ def validate_operation(operation, parameters, *, defer_redocking_selection=False
         if parameters.get('dock6_mode','auto') not in MODES:raise ValueError('Modo de operação DOCK6 inválido.')
     if operation=='prepare_structures' and parameters.get('docking_engines','both') not in ('vina','dock6','both'):
         raise ValueError('Selecione Vina, DOCK6 ou ambos para a saída de preparação.')
-    if operation in ('prepare_structures','docking_vina','docking_dock6') and 'preparation_options' in parameters:
+    if operation in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') and 'preparation_options' in parameters:
         from .redocking_config import validate_preparation_settings
         validate_preparation_settings(parameters['preparation_options'])
     if 'chembl_filters' in parameters:
@@ -225,13 +233,13 @@ def execute_operation(operation, parameters, output_path):
         preparation_path=preparation.write(output)
         details = dict(result.details,excluded_records=len(report.records))
         accounting=output/'docking_accounting.json'
-        if operation in ('docking_vina','docking_dock6') and accounting.is_file():
+        if operation in ('docking_vina','docking_dock6','docking_gnina') and accounting.is_file():
             import json
             details['docking_accounting']=json.loads(accounting.read_text())
         if preparation_path:
             details['preparation_failures']=len(preparation.records)
             details['preparation_report']=str(preparation_path)
-            if operation in ('docking_vina','docking_dock6'):
+            if operation in ('docking_vina','docking_dock6','docking_gnina'):
                 details['docking_failures']=(details.get('vina_failures',0)+len(preparation.records)
                     if operation=='docking_vina' else max(details.get('docking_failures',0),len(preparation.records)))
         if path:details['exclusion_report']=str(path)
@@ -286,7 +294,7 @@ def _execute_operation(operation, parameters, output_path):
     artifacts = [str(p) for p in sorted(output.rglob('*')) if p.is_file()
                  and 'cache' not in p.parts and '.quality-inputs' not in p.parts
                  and '.calculation-cache' not in p.parts and not p.name.startswith('.')
-                 and not (operation in ('docking_vina','docking_dock6') and 'Molecules' in p.relative_to(output).parts)
+                 and not (operation in ('docking_vina','docking_dock6','docking_gnina') and 'Molecules' in p.relative_to(output).parts)
                  and (p.suffix in ('.csv', '.png', '.json', '.pdb', '.pdbqt', '.mol2', '.sdf', '.pdf')
                       or p.name.endswith('_footprint_scored.txt') or operation=='redocking' and p.suffix in ('.in','.out'))]
     details = {'rows': len(result)} if hasattr(result, 'columns') else result if isinstance(result,dict) else {}

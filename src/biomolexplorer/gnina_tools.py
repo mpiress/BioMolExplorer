@@ -1,5 +1,15 @@
 """Discover the local GNINA installation, the way DOCK6's is discovered.
 
+The engine this project means by "GNINA" is the molecular docking program at
+https://github.com/gnina/gnina -- the one whose ``--score_only`` prints
+CNNscore, CNNaffinity and Affinity, and whose ``--cnn_scoring`` accepts none,
+rescore, refinement, metrorescore, metrorefine and all. Every flag and output
+label the platform relies on was read from that source tree, in
+``gninasrc/main/main.cpp`` and ``gninasrc/lib/result_info.cpp``. A different
+program of the same name would answer ``--version`` and then disagree about
+everything else, which is why the version and the binary's digest are recorded
+with each result.
+
 GNINA is optional. Everything here answers "is it there, and which one", and
 answers `None` without complaint when it is not: no workflow may depend on the
 answer being yes. The resolution order is the one `docking_tools.dock6_root`

@@ -18,7 +18,7 @@ RECEPTOR_TYPES = ('prepared_structures','receptor_pdb','structures')
 # executions, whose prepared receptors are only recognizable by their name.
 RECEPTOR_PORTS = ('structures','receptors','prepared_receptors','receptor_structures')
 PREPARED_PATTERNS = ('%.noH.pdb','%.dockprep.pdbqt','%.prepared.pdb','%.amber.pdb')
-POSE_TYPES = ('vina','dock6','gnina','molecular_poses','scores','other')
+POSE_TYPES = ('vina','dock6','gnina','gnina_docking','molecular_poses','scores','other')
 # Prefer a receptor file that is already free of the crystal ligand, solvent
 # and hydrogens; a raw complex PDB is the last resort and needs exclusions.
 RECEPTOR_PREFERENCE = ('.noh.pdb','.dockprep.pdbqt','.prepared.pdb','.amber.pdb','.pdb')

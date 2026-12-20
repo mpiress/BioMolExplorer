@@ -21,6 +21,7 @@ TITLES = {
  'redocking': ('Executar redocking', 'Avalie o protocolo de docking com ligantes de referência.', 'Docking'),
  'docking_vina': ('Docking com Vina', 'Execute a seleção de compostos contra receptores preparados.', 'Docking'),
  'docking_dock6': ('Docking com DOCK6', 'Refine conformações e obtenha scores e footprints.', 'Docking'),
+ 'docking_gnina': ('Docking com GNINA', 'Procure conformações na caixa escolhida e ranqueie-as com a rede convolucional do GNINA, ao lado de Vina e DOCK6.', 'Docking'),
  'consensus': ('Consenso de docking', 'Combine resultados Vina e DOCK6.', 'Docking'),
  'pose_validation': ('Validar poses', 'Verifique a plausibilidade física e geométrica das poses de Vina, DOCK6 ou Consenso.', 'Docking'),
  'gnina_rescoring': ('Reavaliar poses com GNINA', 'Pontue com a rede convolucional do GNINA as poses que Vina, DOCK6 ou Consenso já geraram, sem mover nenhuma.', 'Docking'),
@@ -33,6 +34,10 @@ LABELS = {
  'cnn_model':'Modelo da rede convolucional',
  'cpu_count':'Núcleos de CPU por pose (0 = decisão do GNINA)',
  'timeout':'Tempo máximo por pose (s)',
+ 'scoring':'Função de escore empírico',
+ 'use_gpu':'Usar GPU quando houver',
+ 'gpu_device':'Dispositivo de GPU',
+ 'seed':'Semente aleatória (em branco = não determinística)',
  'dock6_mode':'Modo de operação DOCK6',
  'strict_filter':'Entregar apenas poses válidas aos próximos blocos',
  'vdw_clash_scale':'Fração mínima da soma dos raios de van der Waals',
@@ -89,6 +94,10 @@ ENUMS = {
  'dock6_mode':['auto','guided','denovo','score_only','restrained','redock'],
  'ranking_metric':['CNNaffinity','CNNscore','minimizedAffinity'],
  'cnn_scoring':['rescore'],
+ # Mode B may move the ligand, so every strategy GNINA offers is on the
+ # list; the rescoring block keeps the single-value one above.
+ 'cnn_scoring_docking':['rescore','refinement','metrorescore','metrorefine','all','none'],
+ 'scoring':['','vina','vinardo','ad4_scoring','dkoes_scoring','dkoes_fast','dkoes_scoring_old'],
  'redocking_engine':['vina','dock6'],
  'ligand_selection':['recommended','all'],
  'docking_engines':['vina','dock6','both'],
@@ -102,6 +111,12 @@ CHOICE_LABELS={'ranking_metric':{'CNNaffinity':'CNNaffinity · afinidade previst
                   'CNNscore':'CNNscore · qualidade da pose prevista pela rede',
                   'minimizedAffinity':'minimizedAffinity · escore empírico (kcal/mol)'},
               'cnn_scoring':{'rescore':'Reavaliar a pose como ela está'},
+              'cnn_scoring_docking':{'rescore':'Rede só no ranqueamento final (mais rápido)',
+                  'refinement':'Rede refina as poses e ranqueia','metrorescore':'Metropolis + reavaliação',
+                  'metrorefine':'Metropolis + refinamento','all':'Rede durante toda a busca (muito custoso)',
+                  'none':'Sem a rede; decide o escore empírico'},
+              'scoring':{'':'Padrão do GNINA (vina)','vina':'Vina','vinardo':'Vinardo','ad4_scoring':'AutoDock 4',
+                  'dkoes_scoring':'dkoes_scoring','dkoes_fast':'dkoes_fast','dkoes_scoring_old':'dkoes_scoring_old'},
               'conformer_search_type':{'flex':'Flexível','rigid':'Rígida'},'redocking_engine':{'vina':'AutoDock Vina','dock6':'DOCK6 6.11'},'ligand_selection':{'recommended':'Priorizar candidatos para redocking','all':'Manter todos os ligantes'},'docking_engines':{'vina':'Vina','dock6':'DOCK6','both':'Vina e DOCK6'},'reference_source':{'compounds':'Arquivos ou compostos de outros blocos','manual':'Informar minha referência'},
               'reference_type':{'smiles':'SMILES','cid':'CID PubChem','name':'Nome do composto'},
               'selection_mode':{'all':'Todos os compostos de entrada','single':'Um composto específico'},
@@ -144,6 +159,8 @@ def operation_fields(operation):
             label=LABELS['pubchem_threshold' if key=='threshold' else 'pubchem_max_records']
         choices=ENUMS.get(key)
         if key=='dock6_mode':choices=['redock','score_only','restrained'] if operation=='redocking' else ['auto','guided','denovo','score_only','restrained']
+        # One field name, two scientific contracts: see ENUMS['cnn_scoring_docking'].
+        if key=='cnn_scoring' and operation=='docking_gnina':choices=ENUMS['cnn_scoring_docking']
         fields.append({'name': key, 'label': label, 'required': key in spec.required,
                        'default': default, 'path': key in PATH_FIELDS, 'choices': choices})
     return fields
@@ -163,7 +180,11 @@ def field_label(operation, key):
         if key=='base_input_path':return 'Receptor PDB (retrieval ou redocking)'
         if key=='docking_engines':return 'Preparar saída para'
 
-    if operation in ('docking_vina','docking_dock6') and key=='base_input_path':
+    if operation=='docking_gnina':
+        if key=='cpu_count':return 'Núcleos de CPU por composto (0 = decisão do GNINA)'
+        if key=='timeout':return 'Tempo máximo por composto (s)'
+        if key=='sizeof_box':return 'Dimensões do espaço de busca [x, y, z]'
+    if operation in ('docking_vina','docking_dock6','docking_gnina') and key=='base_input_path':
         return 'Alvo'
     return LABELS.get(key,key)
 
@@ -182,7 +203,7 @@ def template_names(operation):
     names = []
     if operation == 'retrieve_compounds':
         names += [f'crawlers/{name}.json' for name in ('target','bioactivity','molecules','similarmols')]
-    if operation in ('prepare_structures','redocking','docking_vina','docking_dock6'):
+    if operation in ('prepare_structures','redocking','docking_vina','docking_dock6','docking_gnina'):
         names += [f'chimera/{name}' for name in _packaged_templates('chimera')]
     if operation in ('redocking','docking_vina'):
         names += ['vina/config.template']
@@ -208,7 +229,7 @@ def new_stage(operation):
             parameters['target'] = 'MeuAlvo'
         if 'mol_filename' in OPERATIONS[operation].required:
             parameters['mol_filename'] = 'molecules'
-    if operation in ('prepare_structures','docking_vina','docking_dock6'):
+    if operation in ('prepare_structures','docking_vina','docking_dock6','docking_gnina'):
         from .redocking_config import chimera_preparation
         parameters['preparation_options']=chimera_preparation(parameters.get('preparation_options'))
     stage = {'id': uuid4().hex, 'operation': operation, 'name': TITLES[operation][0],

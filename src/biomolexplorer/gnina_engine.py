@@ -55,6 +55,91 @@ CNN_MODEL = '--cnn'
 # that scores a pose without moving it, which is what rescoring must do.
 CNN_SCORING_VALUES = ('none', 'rescore', 'refinement', 'metrorescore', 'metrorefine', 'all')
 
+# The search space and the run, for docking. GNINA takes the box the way Vina
+# does, which is why a campaign can hand both engines the same centre and the
+# same dimensions and mean the same region of the receptor.
+CENTER = ('--center_x', '--center_y', '--center_z')
+SIZE = ('--size_x', '--size_y', '--size_z')
+OUT = '--out'
+EXHAUSTIVENESS = '--exhaustiveness'
+NUM_MODES = '--num_modes'
+SEED = '--seed'
+SCORING = '--scoring'
+DEVICE = '--device'
+POSE_SORT_ORDER = '--pose_sort_order'
+# The empirical scoring functions GNINA can use underneath the CNN. 'vina' is
+# its default and the one the campaign's other engine already uses.
+SCORING_FUNCTIONS = ('vina', 'vinardo', 'ad4_scoring', 'dkoes_scoring', 'dkoes_fast', 'dkoes_scoring_old')
+# How a metric of this module is spelled to --pose_sort_order. GNINA calls the
+# empirical affinity 'Energy' there and 'minimizedAffinity' in the pose file;
+# asking the engine to sort by the metric the block ranks by is what keeps the
+# published pose order and the published table from disagreeing.
+SORT_ORDERS = {'CNNscore': 'CNNscore', 'CNNaffinity': 'CNNaffinity', 'minimizedAffinity': 'Energy'}
+
+
+def dock_command(executable, receptor, ligand, out, *, center, size, exhaustiveness=8, num_modes=9,
+                 seed=None, cnn_scoring='rescore', cnn_model='', scoring='', sort_order='',
+                 use_gpu=False, device=0, cpu_count=0):
+    """The command that docks one ligand into a declared box.
+
+    Everything the run depends on is passed explicitly, including the box: GNINA
+    would happily derive one from a reference ligand with `--autobox_ligand`, but
+    then two engines given "the same site" could search two different volumes.
+    The centre comes from the same `centers.csv` the other engines read.
+    """
+    if cnn_scoring not in CNN_SCORING_VALUES:
+        raise ValueError('GNINA: estratégia de escore desconhecida: '+str(cnn_scoring))
+    if scoring and scoring not in SCORING_FUNCTIONS:
+        raise ValueError('GNINA: função de escore empírico desconhecida: '+str(scoring))
+    if sort_order and sort_order not in SORT_ORDERS.values():
+        raise ValueError('GNINA: ordem de poses desconhecida: '+str(sort_order))
+    if len(center) != 3 or len(size) != 3:
+        raise ValueError('GNINA: o espaço de busca precisa de três coordenadas e três dimensões.')
+    if not all(math.isfinite(float(value)) for value in tuple(center)+tuple(size)):
+        raise ValueError('GNINA: espaço de busca com valores inválidos.')
+    if not all(float(value) > 0 for value in size):
+        raise ValueError('GNINA: as dimensões do espaço de busca precisam ser positivas.')
+    command = [str(executable), '--receptor', str(receptor), '--ligand', str(ligand), OUT, str(out),
+               CNN_SCORING, cnn_scoring]
+    for flag, value in zip(CENTER, center):
+        command += [flag, repr(float(value))]
+    for flag, value in zip(SIZE, size):
+        command += [flag, repr(float(value))]
+    command += [EXHAUSTIVENESS, str(int(exhaustiveness)), NUM_MODES, str(int(num_modes))]
+    if seed is not None:
+        # A declared seed is what makes one campaign's docking repeatable; its
+        # absence is GNINA's own non-deterministic default, never a zero.
+        command += [SEED, str(int(seed))]
+    if cnn_model:
+        command += [CNN_MODEL, str(cnn_model)]
+    if scoring:
+        command += [SCORING, scoring]
+    if sort_order:
+        command += [POSE_SORT_ORDER, sort_order]
+    if use_gpu:
+        # GPU is opt-in: the absence of one is a valid machine, so the flag that
+        # names a device is only written when the campaign asked for it.
+        command += [DEVICE, str(int(device))]
+    else:
+        command.append(WITHOUT_GPU)
+    if cpu_count:
+        command += [CPU_COUNT, str(int(cpu_count))]
+    return command
+
+
+def dock_pose(executable, receptor, ligand, out, *, timeout=3600, cwd=None, **options):
+    """Dock one ligand and return the metrics of every pose GNINA wrote.
+
+    The poses are read from the output file rather than from the standard
+    output: docking writes one record per binding mode, each with its own
+    metrics, and only the file keeps them attached to their coordinates.
+    """
+    from pathlib import Path as _Path
+    run_capturing(dock_command(executable, receptor, ligand, out, **options), cwd=cwd, timeout=timeout)
+    if not _Path(out).is_file() or not _Path(out).stat().st_size:
+        raise ValueError('GNINA: o docking não escreveu poses em '+str(out))
+    return pose_metrics(out)
+
 
 def score_command(executable, receptor, ligand, *, cnn_model='', cnn_scoring='rescore',
                   use_gpu=False, cpu_count=0):

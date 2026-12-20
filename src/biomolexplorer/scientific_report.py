@@ -153,7 +153,7 @@ def _analyze_table(operation,fields,rows,parameters,*,max_charts=8,language='en'
         if rmsd:tables.append({'title':'Redocking complexes','columns':[c for c in ('PDB_CODE','LIGAND','CHAIN',rmsd) if c in fields],'rows':rows[:50]})
         image=histogram(values,'Redocking RMSD distribution','RMSD (Å)')
         if image:charts.append({'title':'Redocking RMSD distribution','caption':f'Success criterion: RMSD ≤ {threshold} Å.','data':image})
-    elif operation in ('docking_vina','docking_dock6','consensus','dynamics_dock6'):
+    elif operation in ('docking_vina','docking_dock6','docking_gnina','consensus','dynamics_dock6'):
         candidates=('affinity','vina_score','Grid_Score','grid_score','score','amber_score','total_energy')
         score=_first(fields,*candidates);values=[_number(r.get(score)) for r in rows] if score else [];values=[v for v in values if v is not None]
         unit='kcal/mol' if score and any(term in score.casefold() for term in ('affinity','amber','energy')) else None

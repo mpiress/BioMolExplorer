@@ -37,6 +37,10 @@ TYPES = {
     'vina': ArtifactType('vina', entity_kind='pose', required_metadata=('engine',)),
     'dock6': ArtifactType('dock6', entity_kind='pose', required_metadata=('engine',)),
     'gnina': ArtifactType('gnina', entity_kind='pose', required_metadata=('engine',)),
+    # Mode B's poses are this engine's own search, not a rescoring of another
+    # engine's pose, and they travel with a docking table the consensus reads;
+    # vina and dock6 are separate types for the same reason.
+    'gnina_docking': ArtifactType('gnina_docking', entity_kind='pose', required_metadata=('engine',)),
     'scores': ArtifactType('scores', entity_kind='docking_pair'),
     'dynamics': ArtifactType('dynamics', entity_kind='trajectory'),
     'zinc_urls': ArtifactType('zinc_urls', entity_kind='compound'),
@@ -55,7 +59,7 @@ CONTENT_CONTRACTS = {
     'similarity': 'table', 'scores': 'table',
     'structures': 'structure', 'receptor_pdb': 'structure',
     'prepared_structures': 'prepared',
-    'molecular_poses': 'pose', 'vina': 'pose', 'dock6': 'pose', 'gnina': 'pose',
+    'molecular_poses': 'pose', 'vina': 'pose', 'dock6': 'pose', 'gnina': 'pose', 'gnina_docking': 'pose',
     'zinc_urls': 'download_list',
     'dynamics': 'present', 'other': 'present',
 }
@@ -75,9 +79,10 @@ OUTPUT_PORTS = {
     'graphs': {'selected_compounds': ('compounds',)},
     'docking_vina': {'docking_results': ('vina','molecular_poses'), 'compounds': ('compounds',), 'receptors': ('receptor_pdb',)},
     'docking_dock6': {'docking_results': ('dock6','molecular_poses'), 'compounds': ('compounds',), 'receptors': ('receptor_pdb',)},
+    'docking_gnina': {'docking_results': ('gnina_docking','molecular_poses'), 'compounds': ('compounds',), 'receptors': ('receptor_pdb',)},
     'consensus': {'consensus_scores': ('scores','compounds')},
     'dynamics_dock6': {'dynamics': ('dynamics',), 'poses': ('molecular_poses',), 'receptors': ('receptor_pdb',)},
-    'pose_validation': {'validated_poses': ('molecular_poses','vina','dock6'), 'validation_report': ('scores',),
+    'pose_validation': {'validated_poses': ('molecular_poses','vina','dock6','gnina_docking'), 'validation_report': ('scores',),
                         'receptors': ('receptor_pdb',)},
     # Mode A publishes the poses it scored unchanged, so they are pose
     # artifacts of this engine, plus the table that carries the metrics.
@@ -99,9 +104,12 @@ INPUT_PORTS = {
     'redocking': {'base_input_path': ('structures','prepared_structures',)},
     'docking_vina': {'base_input_path': ('structures','prepared_structures'), 'base_selected_mols': ('compounds','vina','dock6')},
     'docking_dock6': {'base_input_path': ('structures','prepared_structures'), 'base_selected_mols': ('compounds','vina','dock6')},
+    'docking_gnina': {'base_input_path': ('structures','prepared_structures'), 'base_selected_mols': ('compounds','vina','dock6')},
     'consensus': {'base_vina_path': ('vina',), 'base_dock6_path': ('dock6',)},
     'pose_validation': {'base_input_path': ('receptor_pdb','prepared_structures','structures'),
-                        'base_selected_mols': ('vina','dock6','molecular_poses','scores','gnina')},
+                        'base_selected_mols': ('vina','dock6','molecular_poses','scores','gnina','gnina_docking')},
+    # 'gnina' and 'gnina_docking' are both absent on purpose: scoring a GNINA
+    # pose with GNINA would measure one network against itself.
     'gnina_rescoring': {'base_input_path': ('receptor_pdb','prepared_structures','structures'),
                         'base_selected_mols': ('vina','dock6','molecular_poses','scores')},
 }
@@ -119,6 +127,7 @@ INPUT_RULES = {
     'redocking': {'base_input_path':('one_or_many',True)},
     'docking_vina': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
     'docking_dock6': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
+    'docking_gnina': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
     'consensus': {'base_vina_path':('one_or_many',True),'base_dock6_path':('one_or_many',True)},
     'pose_validation': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
     'gnina_rescoring': {'base_input_path':('one_or_many',True),'base_selected_mols':('one_or_many',True)},
@@ -150,6 +159,7 @@ ROLE_PORTS = {
     'graphs': {'lcc':'selected_compounds','component':'selected_compounds','compounds':'selected_compounds'},
     'docking_vina': {'scores':'docking_results','pose':'docking_results','compounds':'compounds','receptor':'receptors'},
     'docking_dock6': {'scores':'docking_results','pose':'docking_results','compounds':'compounds','receptor':'receptors'},
+    'docking_gnina': {'scores':'docking_results','pose':'docking_results','compounds':'compounds','receptor':'receptors'},
     'consensus': {'ranking':'consensus_scores','scores':'consensus_scores'},
     'pose_validation': {'pose':'validated_poses','ligand':'validated_poses','poses':'validated_poses',
                         'report':'validation_report','validation':'validation_report','scores':'validation_report',
@@ -215,7 +225,7 @@ def infer_output_port(operation, role, path='',legacy=False):
         'structures': ('receptor','structure','complex','center'),
         'redocking_results': ('redocking','pose','score'),
         'rescored_poses': ('pose','ligand'), 'rescoring_report': ('rescoring',),
-        'docking_results': ('vina','dock6','pose','score','ranking'),
+        'docking_results': ('vina','dock6','gnina','pose','score','ranking'),
         'receptors': ('receptor','structure'), 'poses': ('pose','ligand'),
         'dynamics': ('trajectory','topology','rmsd','rmsf','gyration','energy','protocol'),
         'consensus_scores': ('score','ranking','consensus'),

@@ -74,7 +74,7 @@ def prepare_selection_data(store,token,run,pending,assets):
     operation=pending['configuration']['operation'];pid=run['project_id']
     paths=list(dict.fromkeys(p for item in run['stages'] for p in item.get('artifacts',[])))
     asset_paths={asset['id']:store.asset_path(token,pid,asset['id']) for asset in assets
-                 if operation in ('retrieve_pubchem','docking_vina','docking_dock6') and asset['kind'] in ('compounds','other')}
+                 if operation in ('retrieve_pubchem','docking_vina','docking_dock6','docking_gnina') and asset['kind'] in ('compounds','other')}
     paths+=list(asset_paths.values());before=selection_file_state(paths)
     data=dict(assets=assets,paths=paths,files_before=before,records={},metadata={},reviews={},compound_references=None,outputs={})
     from biomolexplorer.result_origins import ResultOrigins
@@ -91,7 +91,7 @@ def prepare_selection_data(store,token,run,pending,assets):
     if operation=='redocking':
         from biomolexplorer.result_files import ResultFiles
         data['reviews']=ResultFiles(store).pdb_review_statuses(token,pid,run['id'])
-    if operation in ('retrieve_pubchem','docking_vina','docking_dock6'):
+    if operation in ('retrieve_pubchem','docking_vina','docking_dock6','docking_gnina'):
         from biomolexplorer.pubchem_retrieval import reference_choices
         from biomolexplorer.docking_inputs import compound_identifiers
         read_references=reference_choices if operation=='retrieve_pubchem' else compound_identifiers
@@ -199,7 +199,7 @@ class FileSelection:
                         else:
                             from biomolexplorer.molecular_roles import small_molecule_file
                             matching=[p for p in matching if small_molecule_file(p)]
-                if item.get('operation') in ('docking_vina','docking_dock6','consensus') and not item.get('configuration',{}).get('provided_results') and not kinds<={'structures','receptor_pdb','prepared_structures'}:
+                if item.get('operation') in ('docking_vina','docking_dock6','docking_gnina','consensus') and not item.get('configuration',{}).get('provided_results') and not kinds<={'structures','receptor_pdb','prepared_structures'}:
                     from biomolexplorer.artifact_choices import consolidated_docking_tables
                     allowed=set(consolidated_docking_tables(files,item['operation']))
                     matching=[p for p in matching if p in allowed]
@@ -207,12 +207,12 @@ class FileSelection:
                     from biomolexplorer.artifact_choices import choices
                     allowed=choices(item)
                     if allowed:matching=[p for p in matching if any(matches_selector(p,s) for s in allowed)]
-                if self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6') and field=='base_input_path' and any(prepared_receptor(p) for p in files):
+                if self.stage['operation'] in ('prepare_structures','docking_vina','docking_dock6','docking_gnina') and field=='base_input_path' and any(prepared_receptor(p) for p in files):
                     matching=preferred_receptors(p for p in matching if prepared_receptor(p))
-                if self.stage['operation'] in ('docking_vina','docking_dock6') and field=='base_selected_mols':
+                if self.stage['operation'] in ('docking_vina','docking_dock6','docking_gnina') and field=='base_selected_mols':
                     matching=[p for p in matching if ligand_input_file(p) and
                         (p.suffix!='.csv' or {'molecule_chembl_id','canonical_smiles'}<=columns(p))]
-                if item.get('operation') in ('docking_vina','docking_dock6'):
+                if item.get('operation') in ('docking_vina','docking_dock6','docking_gnina'):
                     tables=[p for p in matching if p.name=='docking_results.csv']
                     if tables:
                         from biomolexplorer.docking_data import result_tables
@@ -267,7 +267,7 @@ class FileSelection:
                     else:actions=file_actions(item,path) if file_actions else []
                     self.extras[id(check)]=actions
                     records={}
-                    if self.stage['operation'] in ('docking_vina','docking_dock6') and field=='base_selected_mols':
+                    if self.stage['operation'] in ('docking_vina','docking_dock6','docking_gnina') and field=='base_selected_mols':
                         from biomolexplorer.docking_inputs import compound_identifiers
                         records=(compound_references or {}).get(str(path),{}) if compound_references is not None else compound_identifiers([path])
                     self.add_docking_choice(field,check,reference,records,controls,page)
@@ -281,7 +281,7 @@ class FileSelection:
                 if not any(flag.value and self.same_file_reference(saved,ref) for flag,ref in rows):
                     flag=SimpleNamespace(label=saved.get('selector',asset_names.get(saved.get('asset'),'Arquivo indisponível')),value=True,on_change=None,available=False)
                     producer=completed.get(saved.get('stage'),{})
-                    if producer.get('operation') in ('docking_vina','docking_dock6','consensus'):
+                    if producer.get('operation') in ('docking_vina','docking_dock6','docking_gnina','consensus'):
                         # Keep a previously confirmed pose usable without offering
                         # intermediate poses again in the primary source catalog.
                         from biomolexplorer.artifacts import validate_reference
@@ -307,7 +307,7 @@ class FileSelection:
             if self.stage['operation']=='redocking' and field=='base_input_path':
                 from .redocking_files import RedockingFilePicker
                 picker_class=RedockingFilePicker
-            if self.stage['operation'] in ('docking_vina','docking_dock6'):
+            if self.stage['operation'] in ('docking_vina','docking_dock6','docking_gnina'):
                 from .docking_files import DockingFilePicker
                 picker_class=lambda rows,origins,page,extras,writable:DockingFilePicker(
                     rows,origins,page,extras,writable,ligands=field=='base_selected_mols')
@@ -367,7 +367,7 @@ class FileSelection:
             current.get('selector','auto'),saved['selector'])
 
     def add_docking_choice(self,field,check,ref,records,controls,page):
-        if self.stage['operation'] not in ('docking_vina','docking_dock6') or field!='base_selected_mols':return
+        if self.stage['operation'] not in ('docking_vina','docking_dock6','docking_gnina') or field!='base_selected_mols':return
         from .compound_choice import CompoundChoice
         choice=ft.Dropdown(label='Composto para docking (opcional)',value=ref.get('compound_id',''),
             enable_filter=True,enable_search=True,visible=bool(check.value),disabled=not records)

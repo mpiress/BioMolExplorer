@@ -24,7 +24,7 @@ from pathlib import Path
 from .workspace import AccessDenied
 
 # The interface opens these stages with the docking reader (ui/stage_results.py).
-DOCKING_OPERATIONS=('docking_vina','docking_dock6','consensus')
+DOCKING_OPERATIONS=('docking_vina','docking_dock6','docking_gnina','consensus')
 # Where each source of compounds is retrieved, by the operation that retrieves it.
 COMPOUND_SOURCES={'chembl':('retrieve_compounds',),'pubchem':('retrieve_pubchem',),
                   'import':('import_results',)}
@@ -346,7 +346,7 @@ class QueryService:
     def docking_scores(self,token,project_id,compound,*,receptor=None,engine=None,limit=500):
         """Docking scores of a compound, optionally against one receptor or engine."""
         where={key:value for key,value in (('receptor_id',receptor),('engine',engine)) if value is not None}
-        return self.entity_rows(token,project_id,compound,operations=('docking_vina','docking_dock6'),
+        return self.entity_rows(token,project_id,compound,operations=('docking_vina','docking_dock6','docking_gnina'),
             where=where or None,limit=limit)
 
     def consensus_rows(self,token,project_id,compound,*,receptor=None,limit=500):

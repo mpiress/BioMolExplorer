@@ -13,13 +13,13 @@ def accounted_preparation_exclusions(entry, operation, root):
     Retrying them requires an explicit forced execution or changed inputs.
     All accompanying files must still match the producer's original hashes.
     """
-    if operation not in ('docking_vina', 'docking_dock6'):
+    if operation not in ('docking_vina', 'docking_dock6', 'docking_gnina'):
         return False
     if entry.get('status') != 'succeeded' or any(entry.get(key) for key in (
             'outputs_removed', 'dependency_obsolete', 'partial_results')):
         return False
     from .result_state import input_digest
-    engine = 'vina' if operation == 'docking_vina' else 'dock6'
+    engine = {'docking_vina': 'vina', 'docking_dock6': 'dock6', 'docking_gnina': 'gnina'}[operation]
     root = Path(root).resolve()
     excluded = 0
     units = entry.get('batches') or [entry]
