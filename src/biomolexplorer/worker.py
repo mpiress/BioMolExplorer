@@ -11,7 +11,7 @@ from .progress import report_progress
 
 # Path parameters that name a folder the operation reads from.  ``dock6_app_path``
 # is left out on purpose: it is the DOCK6 installation, not a result.
-INPUT_FIELDS = ('base_input_path', 'base_selected_mols', 'base_vina_path', 'base_dock6_path',
+INPUT_FIELDS = ('base_input_path', 'base_selected_mols', 'base_vina_path', 'base_dock6_path', 'base_gnina_path',
                 'similarity_path', 'fingerprints_path')
 
 

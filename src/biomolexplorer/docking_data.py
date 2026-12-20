@@ -140,7 +140,7 @@ def input_records(selected, available):
     def table_rows(path):
         rows=read_compounds(path)
         for row in rows:
-            for key in ('conformer_file','pose_file','vina_pose','dock6_pose','prepared_pdbqt','prepared_mol2'):
+            for key in ('conformer_file','pose_file','vina_pose','dock6_pose','gnina_pose','prepared_pdbqt','prepared_mol2'):
                 pose=row.get(key)
                 if not pose:continue
                 resolved=(Path(pose) if Path(pose).is_absolute() else Path(path).parent/pose).resolve()
@@ -155,7 +155,7 @@ def input_records(selected, available):
             if Path(path).suffix.lower()=='.csv' and {'molecule_chembl_id','canonical_smiles'}<=columns(path):
                 rows=read_compounds(path)
                 for row in rows:
-                    for key in ('conformer_file','pose_file','vina_pose','dock6_pose','prepared_pdbqt','prepared_mol2'):
+                    for key in ('conformer_file','pose_file','vina_pose','dock6_pose','gnina_pose','prepared_pdbqt','prepared_mol2'):
                         pose=row.get(key)
                         if not pose:continue
                         resolved=(Path(pose) if Path(pose).is_absolute() else Path(path).parent/pose).resolve()

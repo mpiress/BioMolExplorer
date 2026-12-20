@@ -370,9 +370,10 @@ def result_type(record,config=None):
     if operation=='retrieve_pubchem' and role in ('compounds','mol'):role='sim'
     if operation=='similarity' and suffix=='.csv':return 'Similarity-'+component(str(params.get('metric') or role).capitalize(),20)
     if suffix=='.csv':
+        from .pose_sources import consensus_table
         fields=_fields(record.get('path',''))
         if 'RMSD' in fields:return 'RMSD'
-        if {'molecule_chembl_id','engine','score'}<=fields or {'molecule_chembl_id','vina','dock6'}<=fields:return 'Scores'
+        if {'molecule_chembl_id','engine','score'}<=fields or consensus_table(fields):return 'Scores'
         if 'PDB_CODE' in fields and 'LIGAND' in fields:return 'Pairs'
         if operation=='dynamics_dock6' and ('amber_score' in fields or 'Amber_Score' in fields):return 'AmberScore'
         if role in roles:return roles[role]

@@ -851,5 +851,11 @@
   "GNINA: o docking não escreveu poses em {0}": "GNINA: o docking não escreveu poses em {0}",
   "GNINA: the docking wrote no poses in {0}": "GNINA: o docking não escreveu poses em {0}",
   "GNINA: ordem de poses desconhecida: {0}": "GNINA: ordem de poses desconhecida: {0}",
-  "GNINA: unknown pose order: {0}": "GNINA: ordem de poses desconhecida: {0}"
+  "GNINA: unknown pose order: {0}": "GNINA: ordem de poses desconhecida: {0}",
+  "GNINA {0} disponível em {1}.": "GNINA {0} disponível em {1}.",
+  "GNINA {0} available at {1}.": "GNINA {0} disponível em {1}.",
+  "GNINA em {0} não informa a versão: os resultados não seriam reproduzíveis.": "GNINA em {0} não informa a versão: os resultados não seriam reproduzíveis.",
+  "GNINA at {0} does not report its version: results would not be reproducible.": "GNINA em {0} não informa a versão: os resultados não seriam reproduzíveis.",
+  "As métricas do GNINA ({0}) vêm da mesma rede, avaliada uma vez: no consenso elas contam como um motor, não como várias evidências. O consenso lê a métrica que o bloco do GNINA usou para ranquear, declarada na própria tabela.": "As métricas do GNINA ({0}) vêm da mesma rede, avaliada uma vez: no consenso elas contam como um motor, não como várias evidências. O consenso lê a métrica que o bloco do GNINA usou para ranquear, declarada na própria tabela.",
+  "GNINA’s metrics ({0}) come from the same network, evaluated once: in a consensus they count as one engine, not as several pieces of evidence. The consensus reads the metric the GNINA block ranked by, declared in the table itself.": "As métricas do GNINA ({0}) vêm da mesma rede, avaliada uma vez: no consenso elas contam como um motor, não como várias evidências. O consenso lê a métrica que o bloco do GNINA usou para ranquear, declarada na própria tabela."
 }

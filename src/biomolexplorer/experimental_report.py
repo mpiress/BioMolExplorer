@@ -30,7 +30,7 @@ def _semantic_stage(stage):
             ('id','block_id','name','operation','enabled','parameters','bindings','input_processing') if key in stage}
     # Physical paths are runtime adapter details and must not appear as method
     # configuration. Uploaded assets remain represented by stable IDs.
-    for key in ('base_input_path','base_selected_mols','base_vina_path','base_dock6_path','similarity_path','dock6_app_path'):
+    for key in ('base_input_path','base_selected_mols','base_vina_path','base_dock6_path','base_gnina_path','similarity_path','dock6_app_path'):
         result.get('parameters',{}).pop(key,None)
     result['contract']=operation_contract(stage['operation'])
     return result

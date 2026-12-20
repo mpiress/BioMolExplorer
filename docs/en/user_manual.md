@@ -154,7 +154,7 @@ The **ⓘ** icon on each block, in the library and canvas, opens a short explana
 | Run redocking | Raw PDBs with preparation enabled; prepared receptors with preparation disabled |
 | Docking with Vina | Prepared receptors and selected compounds |
 | Docking with DOCK6 | Prepared receptors and selected compounds or poses; optional Vina poses |
-| Docking consensus | Vina poses and DOCK6 results with matching identifiers |
+| Docking consensus | Results from the connected engines (Vina, DOCK6, GNINA) with matching identifiers |
 | Amber Score · DOCK6 | Receptor structures and explicitly selected 3D poses |
 | Validate poses | Prepared receptors and poses from Vina, DOCK6 or consensus |
 
@@ -637,10 +637,11 @@ Run and inspect scores, 3D poses and available footprints.
 ### Docking consensus (`consensus`)
 
 ```text
-Connect Vina and DOCK6 results at their respective inputs.
-Use matching compounds and receptors in both result sets.
+Connect two of the engines or all three at their respective inputs: Vina, DOCK6 and GNINA.
+Use matching compounds and receptors across every connected result set.
+Choose the coverage required per compound and, if you wish, the engine whose pose represents the row.
 Run the automatic consensus without a repulsion-weight adjustment.
-Sort normalized scores and inspect the available poses.
+Sort normalized scores and inspect each engine's poses.
 ```
 
 ### Validate poses (`pose_validation`)
@@ -655,7 +656,7 @@ Read the validation table, open the per-pose verdict and inspect the complex in 
 ### Rescore poses with GNINA (`gnina_rescoring`)
 
 ```text
-Give the GNINA installation, or leave it blank for the platform to find it.
+Check in the engine panel whether GNINA is available on this server, and in which version.
 Connect prepared receptors and poses from Vina, DOCK6 or consensus.
 Choose the metric that orders the ranking: CNNaffinity, CNNscore or minimizedAffinity.
 Run on CPU; the coordinates of every pose are preserved.
@@ -665,7 +666,7 @@ Compare the originating score and the GNINA metrics side by side in the publishe
 ### Docking with GNINA (`docking_gnina`)
 
 ```text
-Give the GNINA installation, or leave it blank for the platform to find it.
+Check in the engine panel whether GNINA is available on this server, and in which version.
 Connect the same prepared receptor Vina uses and the selected compounds.
 Adjust the search space dimensions, the exhaustiveness and the number of poses.
 Choose the network strategy and the metric that orders the ranking; tick the GPU if there is one.

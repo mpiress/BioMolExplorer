@@ -154,7 +154,7 @@ Entradas incompatíveis, ciclos e dependências de blocos desativados são recus
 | Executar redocking | PDBs brutos com preparação ativada; receptores preparados com preparação desativada |
 | Docking com Vina | Receptores preparados e compostos selecionados |
 | Docking com DOCK6 | Receptores preparados e compostos ou poses selecionados; poses Vina opcionais |
-| Consenso de docking | Poses Vina e resultados DOCK6 com os mesmos identificadores |
+| Consenso de docking | Resultados dos motores conectados (Vina, DOCK6, GNINA) com os mesmos identificadores |
 | Amber Score · DOCK6 | Receptores estruturais e poses 3D selecionadas explicitamente |
 | Validar poses | Receptores preparados e poses de Vina, DOCK6 ou consenso |
 
@@ -642,10 +642,11 @@ Execute e inspecione scores, poses 3D e footprint disponível.
 ### Consenso de docking (`consensus`)
 
 ```text
-Conecte resultados Vina e DOCK6 às respectivas entradas.
-Use compostos e receptores correspondentes nos dois resultados.
+Conecte dois ou os três motores às respectivas entradas: Vina, DOCK6 e GNINA.
+Use compostos e receptores correspondentes em todos os resultados conectados.
+Escolha a cobertura exigida por composto e, se quiser, o motor cuja pose representa a linha.
 Execute o consenso automático, sem ajuste de peso de repulsão.
-Ordene os scores normalizados e inspecione as poses disponíveis.
+Ordene os scores normalizados e inspecione as poses de cada motor.
 ```
 
 ### Validar poses (`pose_validation`)
@@ -660,7 +661,7 @@ Leia a tabela de validação, abra o laudo por pose e inspecione o complexo em 3
 ### Reavaliar poses com GNINA (`gnina_rescoring`)
 
 ```text
-Informe a instalação do GNINA ou deixe em branco para a plataforma procurá-la.
+Confira, no painel do motor, se o GNINA está disponível neste servidor e em qual versão.
 Conecte receptores preparados e poses de Vina, DOCK6 ou consenso.
 Escolha a métrica que ordena o ranqueamento: CNNaffinity, CNNscore ou minimizedAffinity.
 Execute em CPU; as coordenadas de cada pose são preservadas.
@@ -670,7 +671,7 @@ Compare, na tabela publicada, o escore de origem e as métricas do GNINA lado a 
 ### Docking com GNINA (`docking_gnina`)
 
 ```text
-Informe a instalação do GNINA ou deixe em branco para a plataforma procurá-la.
+Confira, no painel do motor, se o GNINA está disponível neste servidor e em qual versão.
 Conecte o mesmo receptor preparado que o Vina usa e os compostos selecionados.
 Ajuste as dimensões do espaço de busca, a exaustividade e o número de poses.
 Escolha a estratégia da rede e a métrica que ordena o ranqueamento; marque a GPU se houver.

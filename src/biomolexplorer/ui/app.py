@@ -1082,7 +1082,7 @@ class WorkspaceUI(ProjectTools):
             'docking_vina': {'base_input_path':['prepare_structures','redocking','import_results'], 'base_selected_mols':['admet','graphs','retrieve_compounds','retrieve_pubchem']},
             'docking_dock6': {'base_input_path':['prepare_structures','redocking','import_results'], 'base_selected_mols':['docking_vina','docking_dock6','admet','graphs','retrieve_compounds','retrieve_pubchem','import_results']},
             'docking_gnina': {'base_input_path':['prepare_structures','redocking','import_results'], 'base_selected_mols':['admet','graphs','retrieve_compounds','retrieve_pubchem']},
-            'consensus': {'base_input_path':['docking_vina'], 'base_vina_path':['docking_vina','import_results'], 'base_dock6_path':['docking_dock6','import_results']},
+            'consensus': {'base_input_path':['docking_vina'], 'base_vina_path':['docking_vina','import_results'], 'base_dock6_path':['docking_dock6','import_results'], 'base_gnina_path':['docking_gnina','gnina_rescoring','import_results']},
         }.get(operation,{})
         for field,candidates in wanted.items():
             def compatible(s):
@@ -1098,6 +1098,8 @@ class WorkspaceUI(ProjectTools):
                     stage['parameters']['search_term']=source['parameters']['search_term']
         if operation=='docking_dock6' and self.service.dock6_path:
             stage['parameters']['dock6_app_path']=str(self.service.dock6_path)
+        if operation in ('docking_gnina','gnina_rescoring') and getattr(self.service,'gnina_path',None):
+            stage['parameters']['gnina_path']=str(self.service.gnina_path)
 
     async def preset_dialog(self):
         choice=ft.Dropdown(label='Modelo de pipeline',value=next(iter(PRESETS)),options=[ft.DropdownOption(key=k,text=k) for k in PRESETS],width=440)
@@ -2083,6 +2085,8 @@ def build_parser():
     parser.add_argument('--log-dir',type=Path,help='Diretório central dos logs da interface e dos workers.')
     parser.add_argument('--worker-python',type=Path)
     parser.add_argument('--dock6-path',type=Path)
+    parser.add_argument('--gnina-path',type=Path,
+        help='GNINA executable, or the folder holding it; the optional engine every project then runs')
     from biomolexplorer.i18n import locales
     parser.add_argument('--language',choices=tuple(locales()),default='en',help='Initial interface language; users can change it on the login screen.')
     return parser
@@ -2106,7 +2110,8 @@ def main():
     store=WorkspaceStore(args.data_dir)
     os.environ.setdefault('FLET_SECRET_KEY',secrets.token_urlsafe(48))
     os.environ.setdefault('FLET_MAX_UPLOAD_SIZE',str(store.max_upload_bytes))
-    service=PipelineService(store,worker_python=args.worker_python,dock6_path=args.dock6_path)
+    service=PipelineService(store,worker_python=args.worker_python,dock6_path=args.dock6_path,
+        gnina_path=args.gnina_path)
     from biomolexplorer.updates import UpdateChecker
     updates=UpdateChecker(store.root)
     from biomolexplorer.pdb_view import StructureViewers

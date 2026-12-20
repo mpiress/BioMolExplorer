@@ -1,6 +1,7 @@
 """Qualified output selectors prevent ambiguous filenames across data sources."""
 from pathlib import Path
 from .input_validation import columns
+from .pose_sources import consensus_table
 import re
 
 
@@ -132,7 +133,7 @@ def consolidated_docking_tables(paths,operation=None):
         if path.suffix.lower()!='.csv' or path.parent.name in ('context','poses','Prepared','inputs','.inputs'):continue
         fields=columns(path)
         docking={'molecule_chembl_id','engine','score','conformer_file'}<=fields
-        consensus={'molecule_chembl_id','vina','dock6'}<=fields
+        consensus=consensus_table(fields)
         if (operation!='consensus' and docking) or (operation not in ('docking_vina','docking_dock6','docking_gnina') and consensus):tables.append(path)
     return tables
 

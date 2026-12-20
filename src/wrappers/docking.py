@@ -146,18 +146,65 @@ def plot_scatter_comparison(df:DataFrame, output_path:str):
 
 
 
-def consensus_sources(base_input_path,ranking_sources=None,base_vina_path=None,base_dock6_path=None):
+def gnina_direction(path):
+    """Which way a GNINA table reads, taken from the table and not from a form.
+
+    The docking block already chose the metric that ranked its rows and wrote
+    both the name and the direction on every row. Asking again here would be a
+    second place to answer one question, and the two answers could disagree
+    with the numbers already in the column. A bare pose directory says nothing,
+    and there the empirical affinity is what `docking_data.score` reads: smaller
+    is better, which is ascending.
+    """
+    from biomolexplorer.consensus_model import ASCENDING,DIRECTIONS
+    from biomolexplorer.docking_data import RESULT_FILE
+    import csv as _csv
+    summary=Path(path);summary=summary if summary.is_file() else summary/RESULT_FILE
+    if not summary.is_file():
+        return ASCENDING
+    with summary.open(encoding='utf-8-sig',newline='') as stream:
+        for row in _csv.DictReader(stream):
+            declared=(row.get('ranking_direction') or '').strip()
+            if declared in DIRECTIONS:
+                return declared
+            break
+    return ASCENDING
+
+
+def consensus_sources(base_input_path,ranking_sources=None,base_vina_path=None,base_dock6_path=None,
+                      base_gnina_path=None):
     """The ranking sources this consensus reads, in declaration order.
 
-    Named sources are the general form; `base_vina_path` and `base_dock6_path`
-    are the two-engine spelling that saved projects still carry, and they mean
-    exactly the pair this operation has always read. A project saved before the
-    generalization therefore opens and runs unchanged.
+    Named sources are the general form; `base_vina_path`, `base_dock6_path` and
+    `base_gnina_path` are the per-engine spelling the canvas wires, and the
+    first two mean exactly the pair this operation has always read. A project
+    saved before the generalization therefore opens and runs unchanged, and one
+    that never connected GNINA keeps the two-engine campaign it published:
+    a Gnina folder sitting beside the others is not an invitation, only a
+    connected port is.
+
+    One GNINA port, so one GNINA source. The engine's three metrics are
+    correlated by construction, and a canvas that let the same model enter
+    twice would be offering overrepresentation as a convenience;
+    `gnina_engine.metric_sources` is where a campaign says otherwise, in
+    `ranking_sources`, deliberately.
     """
     from biomolexplorer.consensus_model import ASCENDING,DIRECTIONS
     if not ranking_sources:
-        return [{'name':'vina','path':str(base_vina_path or Path(base_input_path)/'Vina'),'direction':ASCENDING},
-                {'name':'dock6','path':str(base_dock6_path or Path(base_input_path)/'Dock6'),'direction':ASCENDING}]
+        # Vina and DOCK6 fall back to their folders beside the campaign, which
+        # is what the two-engine spelling has always meant. GNINA has no such
+        # fallback: a Gnina folder is read only when its port says to. With no
+        # campaign root there is nothing to fall back to, and only the ports
+        # actually given are read -- the alternative was Path(None).
+        root=Path(base_input_path) if base_input_path else None
+        declared=[]
+        for name,folder,given in (('vina','Vina',base_vina_path),('dock6','Dock6',base_dock6_path),
+                                  ('gnina','Gnina',base_gnina_path)):
+            path=given or (root/folder if root is not None and name!='gnina' else None)
+            if path is None:continue
+            declared.append({'name':name,'path':str(path),
+                             'direction':gnina_direction(path) if name=='gnina' else ASCENDING})
+        return declared
     declared=[]
     for item in ranking_sources:
         name=str(item.get('name') or '').strip()
@@ -171,7 +218,7 @@ def consensus_sources(base_input_path,ranking_sources=None,base_vina_path=None,b
 
 
 def generate_consensus(base_input_path:str, base_output_path:str, target:str, repulsion_weight: float = 1.0,
-                       base_vina_path:str=None, base_dock6_path:str=None,
+                       base_vina_path:str=None, base_dock6_path:str=None, base_gnina_path:str=None,
                        ranking_sources=None, pairing:str='all', pose_order=None):
     from biomolexplorer.docking_data import NO_INTERSECTION
     from biomolexplorer.consensus_io import read_scores, write_table
@@ -180,7 +227,7 @@ def generate_consensus(base_input_path:str, base_output_path:str, target:str, re
     from biomolexplorer.consensus_model import Source,ranked_consensus,pose_names,ASCENDING,MODEL,POSE_ORDER
     output=Path(base_output_path);output.mkdir(parents=True,exist_ok=True)
     report_progress(key='consensus.reading')
-    declared=consensus_sources(base_input_path,ranking_sources,base_vina_path,base_dock6_path)
+    declared=consensus_sources(base_input_path,ranking_sources,base_vina_path,base_dock6_path,base_gnina_path)
     names=[source['name'] for source in declared]
     # Two sources named vina and dock6 are the published campaign, and its pose
     # precedence is part of what was published. Any other set declares its own.

@@ -365,6 +365,7 @@ class FlowCanvas:
         self.remember(); stage=new_stage(operation)
         if hasattr(self.ui,'tr'):stage['name']=self.ui.tr(stage['name'])
         if operation=='docking_dock6' and self.ui.service.dock6_path: stage['parameters']['dock6_app_path']=str(self.ui.service.dock6_path)
+        if operation in ('docking_gnina','gnina_rescoring') and getattr(self.ui.service,'gnina_path',None): stage['parameters']['gnina_path']=str(self.ui.service.gnina_path)
         stage['position']=self.visible_position(stage) if x is None or y is None else flow.available_position(self.stages,stage,x,y)
         self.stages.append(stage); self.ui.selected=stage['id']; self.changed()
     async def undo(self,e):

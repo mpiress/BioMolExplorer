@@ -1,4 +1,11 @@
-"""Paginated scores and pose previews shared by Vina, DOCK6 and consensus."""
+"""Paginated scores and pose previews shared by the docking engines and consensus.
+
+The consensus table names its own sources. Until three engines existed this
+viewer could assume which two they were and hard-code the pair; it now reads
+the names out of the columns, because a campaign may consense Vina with GNINA,
+or all three, and a column the viewer does not know about is a column the
+reader never sees.
+"""
 import flet as ft
 import math
 import json
@@ -15,6 +22,43 @@ def relevance_text(value):
     except (ValueError,TypeError):
         return '—' if value in (None,'') else str(value)
     return f'{number:.3f}' if math.isfinite(number) else '—'
+
+
+ENGINE_LABELS = {'vina': 'Vina', 'dock6': 'DOCK6', 'gnina': 'GNINA'}
+# Single-source score columns, in the order the non-consensus table shows them.
+PLAIN_SCORES = ('score', 'vina', 'dock6', 'gnina', 'z-score', 'min-max')
+
+
+def consensus_sources(properties):
+    """The engines a consensus table combined, in the order its columns run.
+
+    `ranked_consensus` writes `<name>` beside `<name>_raw` for every source it
+    read, whatever the sources were called, so the pair of columns is what
+    identifies one. Tables written before the generalization carry the two
+    engines without that pairing, and are read by name.
+    """
+    names = [key for key in properties if key+'_raw' in properties]
+    if not names and 'vina' in properties and 'dock6' in properties:
+        names = ['vina', 'dock6']
+    return names
+
+
+def engine_label(name):
+    return ENGINE_LABELS.get(name, name)
+
+
+def contact_column(fields):
+    """The pose a row's residue view reads: a named source's, or the row's own.
+
+    Precedence follows `consensus_model.POSE_ORDER` reversed into reading
+    order, so a two-engine table keeps citing the pose it always cited; a
+    source this viewer does not know about is still offered, after the ones it
+    does, rather than falling through to a conformer the row may not have.
+    """
+    for name in list(ENGINE_LABELS)+[key for key in consensus_sources(fields) if key not in ENGINE_LABELS]:
+        if fields.get(name+'_pose'):
+            return name+'_pose'
+    return 'conformer_file'
 
 
 def multiple_targets(fields):
@@ -36,12 +80,14 @@ class DockingResultsTable(CompoundTableViewer):
 
     def render_rows(self,result):
         properties=self.data.get('columns',[]) or (self.data['rows'][0]['properties'] if self.data['rows'] else {})
-        consensus='vina' in properties and 'dock6' in properties
+        sources=consensus_sources(properties)
+        consensus=len(sources)>=2
         relevance='consensus_model' in properties
-        scores=['vina','dock6','normalized_score'] if consensus else [k for k in ('score','vina','dock6','z-score','min-max') if k in properties]
+        scores=sources+['normalized_score'] if consensus else [k for k in PLAIN_SCORES if k in properties]
+        labels={'normalized_score':'Consenso' if relevance else 'Score normalizado'}
+        labels.update({name:('Relevância ' if relevance else 'Score ')+engine_label(name) for name in sources})
         columns=[('molecule_chembl_id','Código do composto')]+([] if consensus else [('receptor_id','Alvo')])+[
-            (key,({'vina':'Relevância Vina','dock6':'Relevância DOCK6','normalized_score':'Consenso'} if relevance else
-                  {'vina':'Score Vina','dock6':'Score DOCK6','normalized_score':'Score normalizado'}).get(key,key)) for key in scores]+([] if consensus else [('canonical_smiles','SMILES')])
+            (key,labels.get(key,key)) for key in scores]+([] if consensus else [('canonical_smiles','SMILES')])
         self.table.columns=[]
         for index,(key,label) in enumerate(columns):
             self.table.columns.append(ft.DataColumn(ft.Text(label),numeric=key in scores))
@@ -53,14 +99,17 @@ class DockingResultsTable(CompoundTableViewer):
             multi=consensus and multiple_targets(fields)
             async def remove(e,row=row):await self.ui.guard(lambda:self.confirm_remove(row))
             actions=[]
-            for column,label in (('vina_pose','3D Vina'),('dock6_pose','3D DOCK6')) if 'vina_pose' in fields or multi else (('conformer_file','3D'),):
+            # One preview per source that cited a pose, and a single 3D button
+            # for a table that has one pose per row and no sources to name.
+            per_engine=[(name+'_pose','3D '+engine_label(name)) for name in sources] if sources else []
+            for column,label in per_engine if (multi or any(key in fields for key,_ in per_engine)) else (('conformer_file','3D'),):
                 async def preview(e,row=row,column=column):await self.ui.guard(lambda:self.pose_preview(row,column))
                 url=self.view_url(row,column) if fields.get(column) and not multi else None
                 actions.append(ft.TextButton(label,on_click=None if url else preview,disabled=not (multi or bool(fields.get(column))),
                     url=ft.Url(url,target=ft.UrlTarget.BLANK) if url else None))
             async def contacts(e,row=row):await self.ui.guard(lambda:self.contacts(row))
             actions.append(ft.TextButton('Resíduos',icon=ft.Icons.SCIENCE_OUTLINED,on_click=contacts,
-                disabled=not (multi or bool(fields.get('vina_pose') or fields.get('conformer_file')))))
+                disabled=not (multi or bool(fields.get(contact_column(fields))))))
             if multi or fields.get('engine')=='dock6' or fields.get('dock6_pose') or fields.get('footprint_file'):
                 async def footprint(e,row=row):await self.ui.guard(lambda:self.footprint(row))
                 actions.append(ft.TextButton('Footprint',icon=ft.Icons.BAR_CHART,on_click=footprint,disabled=not (multi or row.get('footprint_available',False))))
@@ -138,9 +187,9 @@ class DockingResultsTable(CompoundTableViewer):
         from .docking_scene import residue_dialog
         sequence=self.sequence
         if target is None and multiple_targets(row['properties']):
-            await self.choose_target(row,'contacts','vina_pose' if row['properties'].get('vina_pose') else 'conformer_file');return
+            await self.choose_target(row,'contacts',contact_column(row['properties']));return
         selection=dict(table=self.selector.value,index=row['index'],version=self.data['version'],
-            column='vina_pose' if row['properties'].get('vina_pose') else 'conformer_file')
+            column=contact_column(row['properties']))
         if target is not None:selection['target']=target
         await residue_dialog(self.ui,self.project_id,
             lambda:self.service.scene(self.token,self.project_id,self.run_id,self.stage_id,**selection),

@@ -12,15 +12,35 @@ import csv
 import re
 from pathlib import Path
 
-POSE_COLUMNS = ('pose_file','conformer_file','dock6_pose','vina_pose','prepared_mol2','prepared_pdbqt')
-RECEPTOR_COLUMNS = ('receptor_file','dock6_receptor_file','vina_receptor_file')
-REFERENCE_COLUMNS = ('reference_file','vina_reference_file','dock6_reference_file')
+# A consensus row cites one pose per source it read, under `<source>_pose`,
+# and the engine each column speaks for is what pose validation needs to know.
+# Declared once here so that adding an engine is one line and not a search
+# through every allowlist that happens to enumerate the columns.
+ENGINE_POSE_COLUMNS = {'dock6_pose':'dock6','vina_pose':'vina','gnina_pose':'gnina'}
+POSE_COLUMNS = ('pose_file','conformer_file')+tuple(ENGINE_POSE_COLUMNS)+('prepared_mol2','prepared_pdbqt')
+RECEPTOR_COLUMNS = ('receptor_file','dock6_receptor_file','vina_receptor_file','gnina_receptor_file')
+REFERENCE_COLUMNS = ('reference_file','vina_reference_file','dock6_reference_file','gnina_reference_file')
 LIGAND_COLUMNS = ('ligand_id','LIGAND','molecule_chembl_id','compound_id','zinc_id','PubChem_CID')
 POSE_SUFFIXES = ('.mol2','.sdf','.pdbqt','.pdb')
 RECEPTOR_MARKERS = ('.dockprep.','.noh.','.prepared.','.amber.','receptor')
 POSE_MARKERS = ('.lig.','_scored','pose','ligand')
 # A four-character PDB code followed by the ligand code and residue/chain.
 POSE_NAME = re.compile(r'^(?P<receptor>[A-Za-z0-9]{4})_(?P<ligand>[A-Za-z0-9]{1,8})(?:_(?P<residue>-?\d+)_?(?P<chain>[A-Za-z0-9])?)?')
+
+
+# A consensus table is recognized by what the model writes on every row, not by
+# the names of the engines it combined: Vina with GNINA is a consensus too, and
+# so is all three. The two-engine membership stays as the spelling of tables
+# published before the consensus accepted any number of sources.
+CONSENSUS_MARKERS = ('normalized_score','consensus_model')
+
+
+def consensus_table(fields):
+    """True when these CSV columns are a published docking consensus."""
+    fields = set(fields)
+    if 'molecule_chembl_id' not in fields:
+        return False
+    return bool(fields & set(CONSENSUS_MARKERS)) or {'vina','dock6'} <= fields
 
 
 def _text(value):
@@ -84,7 +104,7 @@ def table_records(path):
         receptor = next((_resolve(base,row[key]) for key in RECEPTOR_COLUMNS if _text(row.get(key))),None)
         reference = next((_resolve(base,row[key]) for key in REFERENCE_COLUMNS if _text(row.get(key))),None)
         poses = [(key,_resolve(base,row[key])) for key in POSE_COLUMNS if _text(row.get(key))]
-        engines = {'vina_pose':'vina','dock6_pose':'dock6'}
+        engines = ENGINE_POSE_COLUMNS
         chosen = [entry for entry in poses if entry[0] in engines] or poses[:1]
         if not chosen:
             records.append(dict(shared,pose=None,receptor=str(receptor) if receptor else None,
@@ -118,7 +138,7 @@ def score_tables(paths):
         except (OSError,UnicodeError,csv.Error):
             continue
         fields = {name for name in header if name}
-        if fields & set(POSE_COLUMNS) or ({'receptor_id','score'} <= fields) or ({'molecule_chembl_id'} <= fields and fields & {'vina','dock6'}):
+        if fields & set(POSE_COLUMNS) or ({'receptor_id','score'} <= fields) or consensus_table(fields):
             tables.append(path)
     return tables
 

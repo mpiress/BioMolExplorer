@@ -34,12 +34,19 @@ class ConsensusAutomationTests(unittest.TestCase):
         with patch.object(self,'finish_selected',side_effect=lambda service,run:self.wait(run)):
             execution.PipelineExecutionTests.test_imported_docking_results_connect_through_the_two_visual_consensus_ports(self)
 
-    def test_configuration_contains_only_the_two_inputs(self):
-        vina,dock6,stage=[new_stage(op) for op in ('docking_vina','docking_dock6','consensus')]
-        stage['bindings']={'base_vina_path':{'stage':vina['id']},'base_dock6_path':{'stage':dock6['id']}}
-        ui=SimpleNamespace(current={'pipeline':[vina,dock6,stage]},service=SimpleNamespace(dock6_path=None),page=SimpleNamespace(update=lambda:None))
+    def test_configuration_contains_only_the_engine_inputs(self):
+        """One port per engine and nothing else the consensus does not ask for.
+
+        The third port is GNINA's. A campaign that leaves it unconnected still
+        publishes the two-engine consensus it always did; what the port adds is
+        a way to say so on the canvas instead of only in `ranking_sources`.
+        """
+        vina,dock6,gnina,stage=[new_stage(op) for op in ('docking_vina','docking_dock6','docking_gnina','consensus')]
+        stage['bindings']={'base_vina_path':{'stage':vina['id']},'base_dock6_path':{'stage':dock6['id']},
+                           'base_gnina_path':{'stage':gnina['id']}}
+        ui=SimpleNamespace(current={'pipeline':[vina,dock6,gnina,stage]},service=SimpleNamespace(dock6_path=None),page=SimpleNamespace(update=lambda:None))
         form=GuidedForm(ui,stage,[],True)
-        self.assertEqual(set(form.input_editors),{'base_vina_path','base_dock6_path'})
+        self.assertEqual(set(form.input_editors),{'base_vina_path','base_dock6_path','base_gnina_path'})
         self.assertNotIn('target',form.field_controls);self.assertNotIn('repulsion_weight',form.field_controls)
         self.assertFalse(hasattr(form,'processing'));self.assertFalse(hasattr(form,'provided'))
         self.assertEqual(form.read()['input_processing'],'merge')

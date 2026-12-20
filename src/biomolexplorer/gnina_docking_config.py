@@ -77,6 +77,16 @@ HELP = {
 }
 
 
+def ranks_by_absent_network(cnn_scoring, ranking_metric):
+    """A CNN metric chosen for a campaign that switched the network off.
+
+    One spelling of the rule, so the editor can name the combination while
+    there is still something to change and `validate_parameters` can refuse it
+    later, without the two drifting into disagreeing about what is allowed.
+    """
+    return bool(cnn_scoring == 'none' and ranking_metric and ranking_metric != 'minimizedAffinity')
+
+
 def validate_parameters(parameters):
     if parameters.get('ranking_metric') is not None and parameters['ranking_metric'] not in RANKING_METRICS:
         raise ValueError('Escolha uma métrica de ranqueamento do GNINA: '+', '.join(RANKING_METRICS)+'.')
@@ -86,8 +96,7 @@ def validate_parameters(parameters):
     if parameters.get('scoring') is not None and parameters['scoring'] not in EMPIRICAL_SCORING:
         raise ValueError('Função de escore empírico desconhecida. Use uma destas: '
                          +', '.join(name for name in EMPIRICAL_SCORING if name)+'.')
-    if (parameters.get('cnn_scoring') == 'none' and parameters.get('ranking_metric')
-            and parameters['ranking_metric'] != 'minimizedAffinity'):
+    if ranks_by_absent_network(parameters.get('cnn_scoring'), parameters.get('ranking_metric')):
         # Refused by name rather than discovered as an empty column: without the
         # network GNINA writes no CNN metric at all, so a campaign that ranks by
         # one would have nothing to rank by on any row.
