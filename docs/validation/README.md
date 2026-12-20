@@ -25,6 +25,7 @@ These files record checks and limits at the stated date. They are not current in
 - [editor_responsiveness_2026-10-20.md](editor_responsiveness_2026-10-20.md)
 - [execution_controls_2026-10-30/README.md](execution_controls_2026-10-30/README.md)
 - [global_artifact_naming_2026-10-31/README.md](global_artifact_naming_2026-10-31/README.md)
+- [gnina_real_case_2026-12-20/README.md](gnina_real_case_2026-12-20/README.md)
 - [incremental_redocking_review_2026-10-30/README.md](incremental_redocking_review_2026-10-30/README.md)
 - [installation_2026-11-03/README.md](installation_2026-11-03/README.md)
 - [lazy_execution_2026-10-31/README.md](lazy_execution_2026-10-31/README.md)

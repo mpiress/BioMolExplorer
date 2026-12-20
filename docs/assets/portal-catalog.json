@@ -95,6 +95,11 @@
     "search": "consensus consenso ECR rank quantile coverage Vina DOCK6 multialvo target",
     "icon": "<div class=\"topic-icon mint\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M4 5h16M4 12h16M4 19h16\"></path></svg></div>"
   },
+  "docking_engines": {
+    "group": "docking",
+    "search": "engines motores GNINA Vina DOCK6 CNN GPU rescoring docking install instalacao evidencia",
+    "icon": "<div class=\"topic-icon mint\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M12 3v4M12 17v4M3 12h4M17 12h4\"></path><circle cx=\"12\" cy=\"12\" r=\"4\"></circle></svg></div>"
+  },
   "amber_score_structural_support": {
     "group": "energy",
     "search": "AMBER score DOCK6 energia saneamento structural sanitation PTM ff03 resíduos dynamics",

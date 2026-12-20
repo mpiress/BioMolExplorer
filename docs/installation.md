@@ -140,6 +140,7 @@ Para acessar de outro dispositivo na mesma rede, use `biomolexplorer-ui --web-se
 | `--language pt` ou `en` | Idioma inicial; pode ser trocado na tela de entrada |
 | `--worker-python CAMINHO` | Interpretador usado pelos workers científicos |
 | `--dock6-path CAMINHO` | Raiz da instalação DOCK6 6.11; opcional quando o DOCK6 é localizado automaticamente (etapa 4) |
+| `--gnina-path CAMINHO` | Executável do GNINA, ou a pasta que o contém; motor opcional, veja a seção abaixo |
 | `--log-dir CAMINHO` | Diretório central dos logs da interface e dos workers |
 
 ## Recuperação de senha por e-mail
@@ -178,6 +179,29 @@ O redocking com preparação verifica Chimera, Open Babel e Vina. Com entradas j
 **Amber Score · DOCK6** requer instalação completa do DOCK6 **6.11**, incluindo seus helpers AMBER e biblioteca de parâmetros. Não usa ambiente AmberTools separado, sander ou cpptraj. Consulte a seção Amber Score nativo no [manual](user_manual.md).
 
 Consulte [Configuração do redocking](redocking_configuration.md) para seleção de pares, cofatores, entradas preparadas, diagnóstico e resultados.
+
+## Motor GNINA opcional
+
+O GNINA é o terceiro motor de docking e é **opcional em toda a plataforma**: uma máquina sem ele executa todos os protocolos existentes, e o verificador o reporta como ausente sem bloquear nada. Instale-o apenas se a campanha for usar os blocos *Docking com GNINA* ou *Reavaliar poses com GNINA*.
+
+A instalação não é feita por pip nem pelo `requirements.yml`: siga as instruções de compilação de [github.com/gnina/gnina](https://github.com/gnina/gnina). O motor depende de bibliotecas que a plataforma não gerencia, e por isso não é declarado como dependência deste repositório.
+
+Depois de compilado, aponte o executável para a aplicação de uma destas formas, nesta ordem de precedência:
+
+```bash
+# 1. Na inicialização, valendo para todos os projetos deste servidor
+biomolexplorer-ui --web --gnina-path ~/progs/gnina/build/bin/gnina
+
+# 2. Por variável de ambiente
+export BIOMOL_GNINA_PATH=~/progs/gnina/build/bin/gnina
+
+# 3. Conferir o que esta máquina encontraria, antes de subir a interface
+biomolexplorer-check --gnina-path ~/progs/gnina/build/bin/gnina
+```
+
+Sem nenhuma das três, a plataforma procura `gnina` no `PATH` do worker e nas pastas de compilação usuais (`~/progs/gnina/build/bin`, `~/progs/gnina`, `~/gnina`). As duas primeiras formas aceitam o executável ou a pasta que o contém. Um caminho configurado e ausente não é trocado em silêncio por outro: o verificador avisa, em vez de rodar um binário diferente do que foi pedido.
+
+O caminho do GNINA é **configuração do administrador**: no formulário dos blocos ele aparece somente leitura, com a versão detectada ao lado, e um projeto não pode nomear o executável que o servidor vai rodar. A GPU é opcional nos dois sentidos — sem GPU, ou com a opção desmarcada, os blocos rodam em CPU e o resultado registra isso. Consulte os [motores de docking](docking_engines.md) para modos de execução, métricas, consenso híbrido e limites de interpretação.
 
 ## Preditor ADMET-AI opcional
 

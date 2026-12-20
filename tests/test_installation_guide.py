@@ -24,6 +24,10 @@ class InstallationGuideTests(unittest.TestCase):
             self.assertLess(text.index("python -m pip install -e '.[ui]'"),
                             text.index('biomolexplorer-check'))
             self.assertIn('BIOMOL_DOCK6_ROOT', text)
+            # The optional engine is configured the same way, and the guide has
+            # to say so in both languages or the flag exists only in --help.
+            self.assertIn('BIOMOL_GNINA_PATH', text)
+            self.assertIn('--gnina-path', text)
             for block in re.findall(r'```bash\n(.*?)```', text, re.S):
                 subprocess.run(['bash', '-n'], input=block, text=True, check=True)
 
@@ -50,7 +54,7 @@ class InstallationGuideTests(unittest.TestCase):
                 self.assertIn('usage:', result.stdout)
             result = subprocess.run([str(target / 'env/bin/biomolexplorer-ui'), '--help'],
                                     env=env, cwd=target, capture_output=True, text=True)
-            for flag in ('--web', '--web-server', '--language', '--dock6-path', '--no-browser'):
+            for flag in ('--web', '--web-server', '--language', '--dock6-path', '--gnina-path', '--no-browser'):
                 self.assertIn(flag, result.stdout)
 
 

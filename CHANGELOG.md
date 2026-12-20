@@ -9,6 +9,74 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-20 — GNINA, and the consensus that takes any number of sources (#5)
+
+The six fractions of [#5](https://github.com/mpiress/BioMolExplorer/issues/5),
+from the generalized ECR to this documentation. Evidence:
+[gnina_real_case_2026-12-20](docs/validation/gnina_real_case_2026-12-20/README.md),
+which also declares what is **not** verified.
+
+This entry covers the GNINA phase only. The changelog has a gap between
+2026-12-06 and this entry — the issues merged in between are in the git log and
+in `docs/validation/`, and filling it is not part of this work.
+
+### Added
+
+- **A consensus of N ranking sources** (#131). `consensus_model.ranked_consensus`
+  takes any number of named sources, each with its own ranking direction;
+  `consensus_rows(vina, dock6)` is literally that function with two ascending
+  sources, and a fixture compares the published pair's whole row, column order
+  included. A pairing policy decides how many sources must have seen a
+  compound (`all`, or `any-two`), and pose precedence declares which source
+  speaks for a row instead of leaving `dock6_pose or vina_pose` implicit.
+- **GNINA discovery and parsing** (#132). `gnina_tools` resolves the engine in
+  the order DOCK6 established — configured path, `BIOMOL_GNINA_PATH`, the
+  worker's `PATH`, the usual build folders — and answers `None` without
+  complaint when there is none. `gnina_engine` declares each metric's
+  direction, reads the labels from GNINA's own source, and refuses to hand two
+  metrics of one engine to a consensus that averages its sources.
+  `biomolexplorer-check --gnina-path` reports the engine at informational
+  level when it is absent, because no protocol depends on it.
+- **Mode A: rescoring existing poses** (#133). The block scores poses other
+  engines produced, where they already are, and accepts only the strategy that
+  does not move the ligand. The published table carries the origin score and
+  GNINA's metrics side by side.
+- **Mode B: full docking** (#134). A third engine beside Vina and DOCK6,
+  searching inside a declared box — the centre from the same `centers.csv` the
+  others read, never inferred from a reference ligand, so that two engines
+  given "the same site" do not search two volumes.
+- **The interface and the third port** (#135). `base_gnina_path` on the canvas
+  and in the artifact contracts, availability and metric panels, named choices
+  for pairing and pose precedence, and a results table whose sources come from
+  the columns instead of a hard-coded `vina` plus `dock6`.
+- **Documentation** (#136). A new bilingual guide,
+  [docking_engines.md](docs/docking_engines.md), on installing and configuring
+  GNINA, CPU and GPU, the difference between scoring, rescoring and full
+  docking, hybrid consensus examples, and what each number is — calculated
+  data, trained model, platform heuristic or experimental evidence.
+
+### Changed
+
+- [docking_consensus.md](docs/docking_consensus.md), in both languages, states
+  the model for N sources: notation, source direction, the pairing policy, pose
+  precedence, a column schema derived from the source names, and two new worked
+  examples — three sources with one descending, and the same campaign under
+  both pairing policies.
+- `gnina_path` became an **administrator installation**, like the DOCK6 root:
+  `--gnina-path` at startup, read-only in the form, and a stage that supplies
+  its own path has it replaced, or is refused by name on a host with no engine.
+- The scientific documentation, the backend guide and both user manuals name
+  the three engines and the 1/S weight.
+
+### Not changed
+
+- No claim of predictive performance. There is no prospective comparison of
+  the three engines with actives and decoys in this repository, and the
+  documentation says so in every place where someone might infer one.
+- The real-case validation. The development environment has neither the GNINA
+  executable nor `torch`; the block is declared in the evidence file and in
+  [#136](https://github.com/mpiress/BioMolExplorer/issues/136).
+
 ## 2026-12-06 — ADR-013: published results come under management, by link (#52)
 
 The decision ADR-003 deferred, which ADR-010 was supposed to take and did not.

@@ -106,11 +106,13 @@ MCS uses `rdFMCS.FindMCS`; ring options and timeout come from graph-operation se
 
 Per-component profiles (`src/biomolexplorer/component_profiles.py`) count Bemis–Murcko scaffolds from `MurckoScaffold.GetScaffoldForMol` on each compound's largest fragment, compared without stereochemistry. Support divides compounds with the scaffold by compounds with valid SMILES, including acyclic molecules. MCS and a frequent scaffold answer different questions: MCS must occur in every compound of the group, while a frequent scaffold need not.
 
-## Docking and Vina + DOCK 6 consensus
+## Docking and consensus: Vina, DOCK 6 and GNINA
 
 ### Raw scores
 
-Vina and DOCK 6 retain raw scores and poses. Consensus does not directly compare energies across engines or receptors. For each engine, target and compound, `src/biomolexplorer/consensus_model.py` keeps the lowest score; ties use the conformer path deterministically.
+Vina, DOCK 6 and GNINA retain raw scores and poses. Consensus does not directly compare energies across engines or receptors. For each source, target and compound, `src/biomolexplorer/consensus_model.py` keeps the best score under that source's declared direction; ties use the conformer path deterministically.
+
+Direction belongs to the source, not to the model: Vina and DOCK 6 are ascending (lower is better), and GNINA depends on the ranked metric — `CNNscore` and `CNNaffinity` are descending, `minimizedAffinity` is ascending, as declared in `src/biomolexplorer/gnina_engine.py`. A descending source has its values oriented by `-x` before sorting; the exported raw value keeps the published sign.
 
 ### Tie-aware quantiles and ECR
 
@@ -124,14 +126,14 @@ r = exp(-q / tau), with tau = 0.1
 The best rank therefore has `q=0` and relevance 1; the worst approaches `q=1`. For `T` targets, missing ranks use `q=1` in the penalty and observed coverage multiplies the geometric mean:
 
 ```text
-coverage_engine = engine_observations / T
-factor_engine = coverage_engine * exp(-(sum_t q_engine,t) / (T tau))
-consensus = (factor_vina + factor_dock6) / 2
+coverage_source = source_observations / T
+factor_source = coverage_source * exp(-(sum_t q_source,t) / (T tau))
+consensus = (sum_source factor_source) / S
 ```
 
-Only compounds with at least one observed target–compound pair in both engines enter the result. Partial coverage remains explicit. `repulsion_weight` is accepted for compatibility but currently has no effect. The model identity is `target-balanced-ecr-v1`. Results are sorted by descending consensus and ascending molecular code.
+`S` is the number of connected sources, and each weighs `1/S`; with `S=2` the expression is the published mean `(factor_vina + factor_dock6) / 2`. A compound enters the result when at least one target–compound pair satisfies the pairing policy: `all` requires all `S` sources at that pair, `any-two` requires `min(2, S)`. Partial coverage remains explicit under both policies, and neither imputes a score. The pose cited by the row follows a declared precedence (`pose_order`, by default `dock6` then `vina`), and the footprint comes only from the source that speaks for the row. `repulsion_weight` is accepted for compatibility but currently has no effect. The model identity is `target-balanced-ecr-v1`. Results are sorted by descending consensus and ascending molecular code.
 
-This rank consensus reduces dependence on incompatible scales. It is not a calibrated binding probability and cannot guarantee fewer false positives; that hypothesis requires independent validation.
+This rank consensus reduces dependence on incompatible scales. It is not a calibrated binding probability and cannot guarantee fewer false positives; that hypothesis requires independent validation. Adding engines does not change that condition: GNINA's three metrics come from the same forward pass of the same network and count as one source, rescoring is not evidence independent of the pose it rescores, and no prospective comparison of the three engines has been made in this repository. Details in [docking engines](docking_engines.md) and in the [consensus model](docking_consensus.md).
 
 ## DOCK 6 energy footprints
 
@@ -204,4 +206,4 @@ Recognized protein rings are Phe, Tyr, Trp and His/HID/HIE/HIP. Residue neighbor
 
 ## Implementation traceability
 
-The principal auditable points are `src/caad/admet.py`, `src/biomolexplorer/admet_config.py`, `src/biomolexplorer/admet_predictors.py`, `src/kernel/descriptors.py`, `src/biomolexplorer/consensus_model.py`, `src/biomolexplorer/footprints.py`, `src/biomolexplorer/docking_interactions.py`, `src/biomolexplorer/network_analysis.py`, `src/biomolexplorer/network_centrality.py`, `src/biomolexplorer/pose_geometry.py`, `src/biomolexplorer/molecular_surface.py`, `src/biomolexplorer/operations.py` and the templates under `src/biomolexplorer/resources/dock6/`.
+The principal auditable points are `src/caad/admet.py`, `src/biomolexplorer/admet_config.py`, `src/biomolexplorer/admet_predictors.py`, `src/kernel/descriptors.py`, `src/biomolexplorer/consensus_model.py`, `src/biomolexplorer/gnina_engine.py`, `src/biomolexplorer/footprints.py`, `src/biomolexplorer/docking_interactions.py`, `src/biomolexplorer/network_analysis.py`, `src/biomolexplorer/network_centrality.py`, `src/biomolexplorer/pose_geometry.py`, `src/biomolexplorer/molecular_surface.py`, `src/biomolexplorer/operations.py` and the templates under `src/biomolexplorer/resources/dock6/`.
