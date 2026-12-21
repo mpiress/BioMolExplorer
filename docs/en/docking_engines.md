@@ -32,6 +32,12 @@ The practical consequence is the independence of the evidence. Rescoring is **no
 
 That is why the rescoring block accepts only the `rescore` strategy, the one that scores without moving the ligand. GNINA would accept `refinement` and the Metropolis variants, which optimize the conformation while scoring it — but a refined pose is no longer the pose Vina published, and the comparison the block exists to make would become one between a measured pose and an improved one. `none` is excluded for a different reason: without the network the run reports only the empirical affinity, the number Vina already published, so the block would cost one execution per pose to state what the campaign already knew.
 
+### One pose per file
+
+GNINA reads **one** conformation per ligand file. The engines do not publish that way: Vina puts every pose of a compound in a single PDBQT, wrapped in `MODEL`/`ENDMDL`, and GNINA's own docking publishes SD files of several records. The rescoring block cuts out the cited pose before calling the engine, copying the atom lines character for character, and publishes which pose it read, out of how many, in `conformer_index` and `conformers_in_file`.
+
+This is not an implementation detail. Handing over the published file as it stands makes GNINA refuse the PDBQT with `Unknown or inappropriate tag` — the whole campaign fails — and, worse, makes the SD file **succeed**, with the engine answering about every record and the first number published without saying which pose it came from. Both happened on real data before the fix; see [gnina_real_engine_2026-12-21](../validation/gnina_real_engine_2026-12-21/README.md), sections 2 and 3.
+
 In the docking block every strategy is accepted, `none` included: there, moving the ligand is the point, and switching the network off to let the empirical function decide is a legitimate campaign — Vinardo docking, say — not a degenerate one.
 
 ## 3. GNINA's metrics and which way each one points
@@ -105,14 +111,18 @@ The checker never blocks anything because of GNINA. An absent engine is reported
 | `use_gpu` | Optional **in both directions**: unchecked, the platform passes `--no_gpu`; checked, it uses the GPU |
 | `gpu_device` | Which GPU to use when there is more than one; only has effect with the GPU enabled |
 | `cpu_count` | Cores per compound (docking) or per pose (rescoring); `0` lets GNINA decide |
-| `seed` | A declared seed makes the search repeatable; blank, GNINA draws its own and the result records that there was no seed |
+| `seed` | The seed the search is given; blank, GNINA draws its own and the result records that there was no seed. **On its own it does not make a run repeatable** — see below |
 | `timeout` | A compound or pose exceeding this time is recorded as a failure and does not interrupt the batch |
 | `exhaustiveness` | Proportional to runtime. GNINA's default is 8; the platform uses 20, as it does for Vina |
 | `num_modes` | How many poses per compound GNINA may return; all of them are kept |
 
 A machine without a GPU runs both blocks on CPU. A machine with one only uses it when the campaign says so, because **which device ran a calculation is part of what has to be reproducible** — every published row records `hardware` as `cpu` or `gpu`. In this release the rescoring block runs on CPU by construction.
 
-The GPU changes runtime, not the meaning of the score. What it does not guarantee is bit-for-bit reproduction: floating-point summation in a convolutional network depends on reduction order, and the order depends on the device. To compare two runs, compare them on the same device, with the same seed and the same model.
+The GPU changes runtime, not the meaning of the score. In rescoring, measured against the real engine, it is 2.4× faster and the numbers agree to the fourth decimal — there is no search there, only the pass through the network. In docking the difference is of another kind: 27× faster and **different results**.
+
+**The seed pins the search together with the thread count, not on its own.** Two docking runs on the same device, with the same seed, diverged on 4 compounds out of 5, and between CPU and GPU they diverged on all 5, with the published order changing in every position. With `cpu_count=1` the runs are identical again. What breaks it is parallelism, not the seed.
+
+That is why the docking table records `cpu_threads`, `gpu_device` and `repeatable`, the last true only with a seed, no GPU and a single thread. To repeat a GNINA docking: `cpu_count=1` and no GPU — at the cost of giving up the 27×. The measurements are in [gnina_real_engine_2026-12-21](../validation/gnina_real_engine_2026-12-21/README.md), section 10.
 
 ## 6. The search box is declared, never derived
 
@@ -150,7 +160,7 @@ This section exists because the published table mixes all four, with the same ap
 
 Every row published by the GNINA blocks records the metric and its direction (`ranking_metric`, `ranking_direction`), the engine version (`gnina_version`), the strategy (`cnn_scoring`), the network model (`cnn_model`), the empirical function (`empirical_scoring`), the device (`hardware`), the seed (`seed`) and, for docking, the search effort (`exhaustiveness`, `num_modes`) and the box (`box_center`, `box_size`), besides `poses_generated` and the index of the cited pose.
 
-To repeat a campaign: same engine version, same model, same strategy, same seed, same device and same box. Without a seed the search is not repeatable by construction, and the result says so instead of suggesting determinism.
+To repeat a docking campaign: same engine version, same model, same strategy, same box, same seed **and a single thread, no GPU**. The `repeatable` column says whether the published run meets those conditions; with any of them missing it says `False` instead of suggesting determinism. Rescoring runs no search, so it repeats on any device, down to the network's last decimals.
 
 What is **not** reproducible from the table: the composition of the network's training set and floating-point summation across different devices.
 
@@ -160,7 +170,7 @@ Processing identity covers the rest: changing a block's code changes its cache s
 
 ## 10. Known limitations
 
-- GNINA is not verified on a real case in this repository. The development environment has neither the executable nor `torch`, and the validation is declared blocked in [docs/validation/gnina_real_case_2026-12-20](../validation/gnina_real_case_2026-12-20/README.md).
+- GNINA docking is not repeatable in parallel or on the GPU, even with a seed. The `repeatable` column declares this per row; see section 5.
 - There is no prospective comparison of the three engines with actives and decoys. No claim of predictive superiority is made, and none should be derived from the existence of the block.
 - The consensus does not penalize disagreement between sources, nor guarantee minimum performance at every target; see examples 4, 5 and 6 of the [model](docking_consensus.md).
 - Rescoring does not produce evidence independent of the engine that generated the pose.

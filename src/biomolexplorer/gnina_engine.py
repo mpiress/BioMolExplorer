@@ -16,6 +16,7 @@ from its documentation, which does not describe them.
 """
 import math
 import re
+import tempfile
 from pathlib import Path
 
 from .consensus_model import ASCENDING, DESCENDING
@@ -164,7 +165,125 @@ def score_command(executable, receptor, ligand, *, cnn_model='', cnn_scoring='re
     return command
 
 
-def score_pose(executable, receptor, ligand, *, timeout=600, cwd=None, **options):
+#: What Vina writes around each pose of a multi-pose file, and what GNINA's
+#: PDBQT parser refuses: it reads one conformation per file and stops at the
+#: tag that closes a model.
+MODEL_OPEN = 'MODEL'
+MODEL_CLOSE = 'ENDMDL'
+
+
+def model_count(text):
+    """How many conformations a published pose file holds."""
+    return sum(1 for line in text.splitlines() if line.strip().split(' ')[0] == MODEL_OPEN)
+
+
+def extract_model(text, index=1):
+    """One conformation, with the MODEL wrapper removed and the atoms untouched.
+
+    Vina publishes every pose of a compound in one PDBQT, wrapped in
+    MODEL/ENDMDL. GNINA reads one conformation per file and rejects those tags
+    with "Unknown or inappropriate tag", so a published Vina pose cannot be
+    handed to it as it stands -- which is what rescoring a real campaign found,
+    and what no stand-in engine could find, because a stand-in never parses.
+
+    The ATOM lines are copied verbatim: rescoring promises the pose is scored
+    where it already is, so nothing here may move a coordinate. REMARK lines
+    are kept, since GNINA accepts them and they carry the score Vina gave.
+    """
+    wanted, current, lines, seen = int(index), 0, [], False
+    for line in text.splitlines():
+        tag = line.strip().split(' ')[0]
+        if tag == MODEL_OPEN:
+            current += 1
+            seen = seen or current == wanted
+            continue
+        if tag == MODEL_CLOSE:
+            if current == wanted:
+                break
+            continue
+        if current == wanted:
+            lines.append(line)
+    if not seen:
+        raise ValueError('GNINA: a pose %d não existe no arquivo, que tem %d.'
+                         % (wanted, model_count(text)))
+    return '\n'.join(lines)+'\n'
+
+
+#: What separates one molecule from the next in an SD file. GNINA's own docked
+#: poses are published this way, several records to a file.
+RECORD_END = '$$$$'
+
+
+def record_count(text):
+    """How many molecules an SD file holds."""
+    return sum(1 for line in text.splitlines() if line.strip() == RECORD_END)
+
+
+def extract_record(text, index=1):
+    """One record of an SD file, copied verbatim.
+
+    A multi-record SD file is not refused by GNINA the way a wrapped PDBQT is:
+    the engine reads every record and prints a block of metrics for each. That
+    is the quieter failure of the two, because nothing errors -- the caller
+    parses the first block and reports it as the pose it asked about, with no
+    column saying which of five it read. Here the file is cut down to the one
+    record the caller named, so there is one answer to parse.
+    """
+    wanted, current, lines, taken = int(index), 1, [], False
+    for line in text.splitlines():
+        if current == wanted:
+            lines.append(line); taken = True
+        if line.strip() == RECORD_END:
+            if current == wanted:
+                break
+            current += 1
+    if not taken:
+        raise ValueError('GNINA: a pose %d não existe no arquivo, que tem %d.'
+                         % (wanted, record_count(text)))
+    return '\n'.join(lines)+'\n'
+
+
+def readable_ligand(ligand, conformer_index=1, directory=None):
+    """The ligand path to hand GNINA, cut down to one pose when needed.
+
+    GNINA answers about every pose a ligand file holds, and the two formats a
+    campaign publishes hold several: Vina's PDBQT wraps them in MODEL/ENDMDL,
+    which the parser refuses outright, and an SD file simply lists them, which
+    the parser accepts and answers five times over. Either way the caller asked
+    about one pose, so one pose is what the engine is given.
+
+    A file that already holds a single pose is handed over by path, untouched;
+    nothing here rewrites a coordinate, in any branch.
+    """
+    path, where = Path(ligand), None
+    suffix = path.suffix.lower()
+    if suffix == '.pdbqt':
+        text = path.read_text()
+        if model_count(text) >= 1:
+            where, content = '.model%d.pdbqt', extract_model(text, conformer_index)
+    elif suffix in ('.sdf', '.sd'):
+        text = path.read_text()
+        if record_count(text) > 1:
+            where, content = '.record%d'+suffix, extract_record(text, conformer_index)
+    if where is None:
+        return path
+    target = Path(directory or path.parent)/(path.stem+where % int(conformer_index))
+    target.write_text(content)
+    return target
+
+
+def answered_poses(text):
+    """How many poses the engine answered about, counted from its own output.
+
+    Under ``--score_only`` GNINA prints one ``Affinity:`` line per pose it was
+    given, so this counts what the engine did rather than what the caller
+    believes it sent.
+    """
+    label = SCORE_LABELS['minimizedAffinity']+':'
+    return sum(1 for line in text.splitlines() if line.strip().startswith(label))
+
+
+def score_pose(executable, receptor, ligand, *, timeout=600, cwd=None, conformer_index=1, **options):
     """Score one pose and return its metrics, or raise the project's tool error.
 
     GNINA answers on its standard output, so the engine is run once and read,
@@ -173,9 +292,25 @@ def score_pose(executable, receptor, ligand, *, timeout=600, cwd=None, **options
     non-zero exit raise the same `ScientificToolError` codes the shared runner
     raises, and the same diagnostics are recorded, so a GNINA failure reads in
     the log exactly like a Vina or DOCK6 one.
+
+    `conformer_index` names which conformation of a published pose file is the
+    one the row cites. Vina's tables cite the first, which is the one whose
+    score they publish.
     """
-    return score_metrics(run_capturing(score_command(executable, receptor, ligand, **options),
-                                       cwd=cwd, timeout=timeout))
+    with tempfile.TemporaryDirectory() as staging:
+        readable = readable_ligand(ligand, conformer_index, staging)
+        answer = run_capturing(score_command(executable, receptor, readable, **options),
+                               cwd=cwd, timeout=timeout)
+        answered = answered_poses(answer)
+        if answered > 1:
+            # The answer is not ambiguous to the engine -- it is one block per
+            # pose, in order -- but it is ambiguous to a caller that asked about
+            # one pose and has one row to fill. Reading the first block and
+            # saying nothing is how a number about another pose gets published
+            # under this one's name, so this refuses instead of guessing.
+            raise ValueError('GNINA: a saída descreve %d poses e esta pergunta era sobre uma. '
+                             'O arquivo %s não foi reduzido a uma pose.' % (answered, Path(ligand).name))
+        return score_metrics(answer)
 
 
 def run_capturing(command, *, cwd=None, timeout=600):

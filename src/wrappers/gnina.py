@@ -15,6 +15,13 @@ row, and the published pose is a copy of the file that came in, byte for byte.
 When that stops being true, it will be because the docking fraction wrote this
 table, and the column will say so.
 
+One pose per file is read.  Vina publishes a compound's poses in a single
+PDBQT wrapped in MODEL/ENDMDL and its table cites the first; GNINA reads one
+conformation per file and rejects that wrapper outright, so the block hands it
+the cited conformation alone, atoms copied verbatim.  ``conformer_index`` and
+``conformers_in_file`` put that choice in the report instead of leaving it to
+be inferred from a filename.
+
 The engine is optional.  A project without GNINA runs every other block exactly
 as before; only this one refuses to start, and it says which setting to fill.
 
@@ -45,8 +52,26 @@ FIELDS = ('pose_id', 'receptor_id', 'ligand_id', 'compound_id',
           'CNNscore', 'CNNaffinity', 'minimizedAffinity', 'CNNvariance', 'intramolecular_energy',
           'ranking_metric', 'ranking_score', 'ranking_direction',
           'method', 'gnina_version', 'cnn_scoring', 'cnn_model', 'hardware',
-          'pose_coordinates', 'status', 'error',
+          'pose_coordinates', 'conformer_index', 'conformers_in_file', 'status', 'error',
           'pose_file', 'receptor_file', 'published_pose_file')
+
+
+def _conformers(path):
+    """How many conformations a published pose file holds, and which was read.
+
+    Vina publishes every pose of a compound in one PDBQT and its table cites
+    the first, so this block reads the first and the report says so.  Without
+    these two columns a row would name a file of ten poses and leave which one
+    was scored to be guessed, and the nine unscored ones differ from the scored
+    one by far more than the numbers beside them.
+    """
+    from biomolexplorer.gnina_engine import model_count
+    try:
+        if Path(path).suffix.lower() != '.pdbqt':
+            return 1, 1
+        return 1, max(model_count(Path(path).read_text()), 1)
+    except OSError:
+        return 1, 1
 
 
 def _logger():
@@ -117,6 +142,7 @@ def rescore_poses(base_input_path: str, base_output_path: str, target: str = 'Me
             if completed % 10 == 0 or completed == len(records):
                 report_progress(key='gnina.rescoring', completed=completed, total=len(records))
             row = {key: '' for key in FIELDS}
+            conformer, conformers = _conformers(record['pose'])
             row.update(pose_id=record.get('pose_id') or Path(record['pose']).name.split('.', 1)[0],
                        receptor_id=record.get('receptor_id') or '', ligand_id=record.get('ligand_id') or '',
                        compound_id=record.get('compound_id') or record.get('ligand_id') or '',
@@ -130,6 +156,7 @@ def rescore_poses(base_input_path: str, base_output_path: str, target: str = 'Me
                        method=METHOD, gnina_version=version, cnn_scoring=cnn_scoring,
                        cnn_model=cnn_model or '', hardware=HARDWARE,
                        pose_coordinates='original',
+                       conformer_index=conformer, conformers_in_file=conformers,
                        status='scored' if metrics else 'failed', error=failure,
                        pose_file=str(record['pose']), receptor_file=str(record.get('receptor') or ''))
             for name in tuple(METRICS)+OPTIONAL:
@@ -149,7 +176,7 @@ def rescore_poses(base_input_path: str, base_output_path: str, target: str = 'Me
         engines[row['source_engine'] or 'unknown'] = engines.get(row['source_engine'] or 'unknown', 0)+1
     summary = {'target': target, 'poses': len(rows), 'scored_poses': scored, 'failed_poses': len(rows)-scored,
                'method': METHOD, 'hardware': HARDWARE, 'conformational_search': False,
-               'pose_coordinates': 'original',
+               'pose_coordinates': 'original', 'conformer_read': 1,
                'gnina_version': version, 'gnina_source': gnina_tools.gnina_source(gnina_path),
                'cnn_scoring': cnn_scoring, 'cnn_model': cnn_model or '',
                'ranking_metric': ranking_metric, 'ranking_direction': direction,

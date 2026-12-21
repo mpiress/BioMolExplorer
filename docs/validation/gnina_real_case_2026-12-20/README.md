@@ -17,6 +17,14 @@ dados reais de campanha e está na seção 2.
 
 ## 1. O bloqueio, declarado
 
+> **Resolvido em 21/12/2026.** O motor foi instalado na #146 e a verificação
+> que esta seção dava como pendente foi executada na #144. Os números estão em
+> [`../gnina_real_engine_2026-12-21/`](../gnina_real_engine_2026-12-21/README.md),
+> e a primeira execução real encontrou um defeito que esta suíte, verde, não
+> podia encontrar: o Modo A falhava em 30 das 30 poses publicadas pela Vina.
+> O que segue nesta seção é o registro do bloqueio como ele era, preservado
+> porque a #136 foi entregue sob ele.
+
 **O GNINA não está instalado neste ambiente de desenvolvimento.** Não há
 executável `gnina` no `PATH` nem nas pastas de compilação usuais, e não há
 `torch` no ambiente científico (`ModuleNotFoundError: No module named 'torch'`).

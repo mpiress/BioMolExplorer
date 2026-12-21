@@ -24,8 +24,18 @@ ANSWERS = {'MOL1': (-9.12345, 0.91234, 7.54321), 'MOL2': (-6.50000, 0.31000, 4.1
            'MOL3': (-7.80000, 0.65000, 5.90000)}
 
 
-def fake_gnina(path, failing=(), variance=True):
-    """A script that answers like GNINA, and fails for the named ligands."""
+def fake_gnina(path, failing=(), variance=True, seen=None):
+    """A script that answers like GNINA, and fails for the named ligands.
+
+    It parses like GNINA too, in the one way that matters here: GNINA reads a
+    single conformation per ligand file and refuses MODEL/ENDMDL with "Unknown
+    or inappropriate tag".  A stand-in that ignores the file cannot tell a
+    published Vina pose from one the engine can read, and for a while this one
+    did ignore it -- which is why a real campaign failed thirty poses out of
+    thirty against a suite that was green.  With ``seen`` the script also copies
+    each ligand it is handed, so a test can read what the engine actually got
+    instead of what the caller meant to send.
+    """
     cases = []
     for code, (affinity, score, affinity_cnn) in ANSWERS.items():
         answer = [f'echo "Affinity: {affinity:.5f} (kcal/mol)"',
@@ -42,17 +52,37 @@ def fake_gnina(path, failing=(), variance=True):
               '  case "$1" in\n    --ligand) ligand="$2"; shift 2 ;;\n'
               '    --version) echo "gnina v1.3 master:0000000"; exit 0 ;;\n'
               '    *) shift ;;\n  esac\ndone\n'
+              +('[ -n "$ligand" ] && cp "$ligand" "%s/" \n' % seen if seen else '')
+              +'if [ -n "$ligand" ] && grep -q "^MODEL" "$ligand"; then\n'
+              '  echo "Parse error on line 1 in file \\"$ligand\\": '
+              'Unknown or inappropriate tag" >&2\n  exit 1\nfi\n'
               'case "$ligand" in\n'+'\n'.join(cases)+'\n  *)\n    echo "unknown ligand" >&2\n    exit 1\n    ;;\nesac\n')
     path.write_text(script)
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP)
     return path
 
 
-def pose_file(path, code, score):
-    """A pose as Vina publishes it; its content is never read by this block."""
-    path.write_text('MODEL 1\nREMARK VINA RESULT:   '+f'{score:.1f}'+'      0.000      0.000\n'
-                    'ATOM      1  C1  '+code[:3]+' A   1      10.000  10.000  10.000  1.00  0.00    +0.000 C\n'
-                    'ENDMDL\n')
+#: How many conformations Vina puts in one published file.  Ten is what the
+#: real campaign had, and the number matters: the block must read one of them.
+CONFORMERS = 10
+
+
+def pose_file(path, code, score, conformers=CONFORMERS):
+    """A pose file as Vina publishes it: every conformation of one compound.
+
+    The cited conformation is the first, and the table publishes its score.
+    The others sit a little worse and a little elsewhere, so a block that read
+    the wrong one, or the whole file, would not be reporting this pose.
+    """
+    blocks = []
+    for index in range(1, conformers+1):
+        offset = 10.000+index-1
+        blocks.append('MODEL %d\n' % index
+                      +'REMARK VINA RESULT:   '+f'{score+0.7*(index-1):.3f}'+'      0.000      0.000\n'
+                      +'ATOM      1  C1  '+code[:3]+' A   1      '
+                      +f'{offset:7.3f} {offset:7.3f} {offset:7.3f}'+'  1.00  0.00    +0.000 C\n'
+                      +'ENDMDL\n')
+    path.write_text(''.join(blocks))
     return path
 
 
@@ -301,6 +331,74 @@ class CacheIdentityTests(Workspace):
     def test_the_declared_metric_belongs_to_the_experiment(self):
         self.assertNotEqual(self.key(ranking_metric='CNNaffinity'),
                             self.key(ranking_metric='minimizedAffinity'))
+
+
+class PublishedConformerTests(Workspace):
+    """What reached the engine, read from the engine's side.
+
+    Every other test here asks what the block reported.  These ask what the
+    engine was handed, because the defect these fix was invisible from the
+    report: the block passed a published Vina file straight through, GNINA's
+    parser refused it, and the batch came back thirty failures out of thirty
+    with every column correctly filled in.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.seen = self.base/'seen'; self.seen.mkdir()
+        self.engine = fake_gnina(self.base/'gnina-seen', seen=self.seen)
+
+    def handed(self, code='MOL1'):
+        return next(path for path in self.seen.iterdir() if code in path.name).read_text()
+
+    def test_the_engine_is_handed_one_conformation_and_not_the_published_file(self):
+        summary = self.run_block()
+        self.assertEqual(summary['scored_poses'], 3)
+        for code in ANSWERS:
+            text = self.handed(code)
+            self.assertNotIn('MODEL', text)
+            self.assertNotIn('ENDMDL', text)
+            self.assertEqual(text.count('ATOM'), 1)
+
+    def test_the_conformation_handed_over_is_the_one_the_table_cites(self):
+        # Vina cites its first pose and publishes that pose's score.  Model 2
+        # sits 0.7 kcal/mol worse and a whole angstrom away, so reading it
+        # instead would be reporting a pose nobody asked about.
+        self.run_block()
+        text = self.handed('MOL1')
+        self.assertIn(' 10.000  10.000  10.000', text)
+        self.assertNotIn(' 11.000', text)
+        self.assertIn('-7.000', text)
+        self.assertNotIn('-6.300', text)
+
+    def test_the_atoms_are_copied_byte_for_byte_out_of_the_published_file(self):
+        self.run_block()
+        published = [line for line in self.poses['MOL1'].read_text().splitlines()
+                     if line.startswith('ATOM')][0]
+        self.assertIn(published, self.handed('MOL1').splitlines())
+
+    def test_the_report_says_which_conformation_of_how_many_was_read(self):
+        self.run_block()
+        for row in self.rows():
+            self.assertEqual(row['conformer_index'], '1')
+            self.assertEqual(row['conformers_in_file'], str(CONFORMERS))
+            self.assertEqual(row['pose_coordinates'], 'original')
+
+    def test_a_single_conformation_still_loses_its_wrapper(self):
+        # The parser refuses the tag, not the count: a file holding one MODEL
+        # fails exactly like a file holding ten, which is how the real engine
+        # answered a one-pose file carved out of the campaign by hand.
+        pose_file(self.poses['MOL1'], 'MOL1', -7.0, conformers=1)
+        self.run_block()
+        row = next(row for row in self.rows() if row['compound_id'] == 'MOL1')
+        self.assertEqual((row['status'], row['conformers_in_file']), ('scored', '1'))
+        self.assertNotIn('MODEL', self.handed('MOL1'))
+
+    def test_a_pose_written_without_the_wrapper_is_handed_over_as_it_is(self):
+        self.poses['MOL1'].write_text('ATOM      1  C1  MOL A   1      '
+                                      ' 10.000  10.000  10.000  1.00  0.00    +0.000 C\n')
+        self.run_block()
+        self.assertEqual(self.handed('MOL1'), self.poses['MOL1'].read_text())
 
 
 if __name__ == '__main__':

@@ -195,6 +195,40 @@ class DockingTests(Workspace):
         self.assertEqual(summary['gnina_version'], '1.3')
         self.assertEqual({row['pose_coordinates'] for row in self.table()}, {'docked'})
 
+    def test_a_seed_alone_is_not_published_as_a_repeatable_run(self):
+        """A seed pins GNINA's search only alongside a single thread.
+
+        Measured against the real engine: seed 42 on one thread gives two
+        identical runs; the same seed across sixteen threads, or on the GPU,
+        moves four compounds out of five to different minima and changes the
+        published order.  So the row carries the thread count beside the seed,
+        and says outright whether this combination pins anything -- a reader
+        who sees only ``seed 42`` concludes more than the number supports.
+        """
+        self.dock(seed=42)
+        self.assertEqual({row['repeatable'] for row in self.table()}, {'False'})
+        self.assertIs(self.summary()['repeatable'], False)
+
+        self.dock(seed=42, cpu_count=1)
+        self.assertEqual({row['repeatable'] for row in self.table()}, {'True'})
+        self.assertEqual({row['cpu_threads'] for row in self.table()}, {'1'})
+        self.assertIs(self.summary()['repeatable'], True)
+        self.assertEqual(self.summary()['cpu_threads'], 1)
+
+    def test_a_single_thread_without_a_seed_pins_nothing_either(self):
+        self.dock(cpu_count=1)
+        self.assertEqual({row['repeatable'] for row in self.table()}, {'False'})
+
+    def test_the_gpu_device_is_recorded_only_when_the_gpu_was_used(self):
+        self.dock(seed=42, cpu_count=1, use_gpu=True, gpu_device=1)
+        rows = self.table()
+        self.assertEqual({row['gpu_device'] for row in rows}, {'1'})
+        self.assertEqual({row['hardware'] for row in rows}, {'gpu'})
+        # A thread count cannot pin a search the GPU is running.
+        self.assertEqual({row['repeatable'] for row in rows}, {'False'})
+        self.dock(seed=42, cpu_count=1)
+        self.assertEqual({row['gpu_device'] for row in self.table()}, {''})
+
     def test_a_run_without_a_seed_says_so_instead_of_reporting_zero(self):
         self.dock()
         self.assertIsNone(self.summary()['seed'])
