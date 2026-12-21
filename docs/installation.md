@@ -184,9 +184,23 @@ Consulte [Configuração do redocking](redocking_configuration.md) para seleçã
 
 O GNINA é o terceiro motor de docking e é **opcional em toda a plataforma**: uma máquina sem ele executa todos os protocolos existentes, e o verificador o reporta como ausente sem bloquear nada. Instale-o apenas se a campanha for usar os blocos *Docking com GNINA* ou *Reavaliar poses com GNINA*.
 
-A instalação não é feita por pip nem pelo `requirements.yml`: siga as instruções de compilação de [github.com/gnina/gnina](https://github.com/gnina/gnina). O motor depende de bibliotecas que a plataforma não gerencia, e por isso não é declarado como dependência deste repositório.
+A instalação não é feita por pip nem pelo `requirements.yml`, porque o motor depende de bibliotecas que a plataforma não gerencia. Há um instalador que cuida disso:
 
-Depois de compilado, aponte o executável para a aplicação de uma destas formas, nesta ordem de precedência:
+```bash
+# 1. Esta máquina aguenta o binário publicado?
+python scripts/setup_gnina.py --check
+
+# 2. Se aguentar, instalar
+python scripts/setup_gnina.py
+```
+
+O `--check` responde sim ou não **com o motivo**, e sai com status 1 quando a resposta é não. Os requisitos vêm do único binário que o projeto publica, `gnina.cuda12.8.static`: Linux em x86_64, driver NVIDIA que fale CUDA 12.8 ou mais novo, e cerca de 8 GB livres. **Não existe binário publicado para CPU**, então uma máquina sem GPU NVIDIA é incompatível com este caminho — o que não a impede de rodar todo o resto da plataforma.
+
+O instalador baixa o binário do release, **confere o `sha256` contra o que o projeto publica** e recusa o arquivo se não bater, instala as bibliotecas de CUDA e cuDNN num ambiente conda próprio — nunca no ambiente científico, onde uma troca dessas mudaria a assinatura de runtime de todas as operações — e grava o caminho dessas bibliotecas dentro do executável, para que ele rode sem `LD_LIBRARY_PATH`. Essa última etapa altera os bytes do arquivo, então o digest do binário instalado nunca é igual ao publicado; o manifesto `~/progs/gnina/build/bin/.gnina-install.json` guarda os dois, a versão e a data.
+
+Um detalhe que o instalador declara na saída e vale repetir: **`--version` responder não prova que a rede neural funciona.** O cuDNN carrega suas partes sob demanda, então só um escore real as exercita. Depois de instalar, rode `biomolexplorer-check` e pontue uma pose antes de confiar uma campanha ao motor.
+
+Quem prefere compilar o GNINA por conta própria, seguindo [github.com/gnina/gnina](https://github.com/gnina/gnina), continua atendido: a plataforma não exige que o motor tenha vindo do instalador. Em qualquer dos casos, aponte o executável de uma destas formas, nesta ordem de precedência:
 
 ```bash
 # 1. Na inicialização, valendo para todos os projetos deste servidor
@@ -200,6 +214,8 @@ biomolexplorer-check --gnina-path ~/progs/gnina/build/bin/gnina
 ```
 
 Sem nenhuma das três, a plataforma procura `gnina` no `PATH` do worker e nas pastas de compilação usuais (`~/progs/gnina/build/bin`, `~/progs/gnina`, `~/gnina`). As duas primeiras formas aceitam o executável ou a pasta que o contém. Um caminho configurado e ausente não é trocado em silêncio por outro: o verificador avisa, em vez de rodar um binário diferente do que foi pedido.
+
+**Sem motor instalado, os dois blocos do GNINA ficam fechados na interface.** Eles continuam visíveis na biblioteca, com cadeado, e explicam no tooltip por que estão assim e como instalar — um bloco que simplesmente sumisse não ensinaria a ninguém que o motor existe. Não é possível arrastá-los nem adicioná-los, e o modelo *Três motores → consenso* deixa de ser oferecido, inteiro: um consenso de três motores com dois motores é outro experimento, e renomeá-lo sozinho seria decidir pelo leitor. Um pipeline **já salvo** com blocos do GNINA continua abrindo normalmente — o porteiro impede incluir, nunca reescreve o que já existe.
 
 O caminho do GNINA é **configuração do administrador**: no formulário dos blocos ele aparece somente leitura, com a versão detectada ao lado, e um projeto não pode nomear o executável que o servidor vai rodar. A GPU é opcional nos dois sentidos — sem GPU, ou com a opção desmarcada, os blocos rodam em CPU e o resultado registra isso. Consulte os [motores de docking](docking_engines.md) para modos de execução, métricas, consenso híbrido e limites de interpretação.
 

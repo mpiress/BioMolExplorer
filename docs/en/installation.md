@@ -184,9 +184,23 @@ See [Redocking configuration](redocking_configuration.md) for pair selection, co
 
 GNINA is the third docking engine and is **optional throughout the platform**: a machine without it runs every existing protocol, and the checker reports it as absent without blocking anything. Install it only if the campaign will use the *Dock with GNINA* or *Rescore poses with GNINA* blocks.
 
-Installation is not handled by pip or by `requirements.yml`: follow the build instructions at [github.com/gnina/gnina](https://github.com/gnina/gnina). The engine depends on libraries this platform does not manage, which is why it is not declared as a dependency of this repository.
+Installation is not handled by pip or by `requirements.yml`, because the engine depends on libraries this platform does not manage. An installer takes care of that:
 
-Once built, point the application at the executable in one of these ways, in this order of precedence:
+```bash
+# 1. Can this machine run the published build?
+python scripts/setup_gnina.py --check
+
+# 2. If it can, install it
+python scripts/setup_gnina.py
+```
+
+`--check` answers yes or no **with the reason**, and exits with status 1 when the answer is no. The requirements come from the only binary the project publishes, `gnina.cuda12.8.static`: Linux on x86_64, an NVIDIA driver that speaks CUDA 12.8 or newer, and about 8 GB free. **There is no published CPU build**, so a machine without an NVIDIA GPU is incompatible with this route — which does not stop it from running everything else on the platform.
+
+The installer downloads the release binary, **verifies its `sha256` against the one the project publishes** and refuses the file when it does not match, installs the CUDA and cuDNN libraries into a conda environment of their own — never into the scientific environment, where such a swap would change the runtime signature of every operation — and writes the path of those libraries into the executable, so it runs with no `LD_LIBRARY_PATH`. That last step changes the file's bytes, so the installed binary's digest is never equal to the published one; the manifest `~/progs/gnina/build/bin/.gnina-install.json` keeps both, the release and the date.
+
+One detail the installer states in its output and that bears repeating: **`--version` answering does not prove the neural network works.** cuDNN loads its parts on demand, so only a real score exercises them. After installing, run `biomolexplorer-check` and score one pose before trusting a campaign to the engine.
+
+If you would rather build GNINA yourself, following [github.com/gnina/gnina](https://github.com/gnina/gnina), that is still supported: the platform does not require the engine to have come from the installer. Either way, point the application at the executable in one of these ways, in this order of precedence:
 
 ```bash
 # 1. At startup, for every project on this server
@@ -200,6 +214,8 @@ biomolexplorer-check --gnina-path ~/progs/gnina/build/bin/gnina
 ```
 
 With none of the three, the platform looks for `gnina` on the worker's `PATH` and in the usual build folders (`~/progs/gnina/build/bin`, `~/progs/gnina`, `~/gnina`). The first two accept the executable or the folder holding it. A configured path that is absent is not silently swapped for another: the checker warns instead of running a different binary than the one requested.
+
+**With no engine installed, the two GNINA blocks stay closed in the interface.** They remain visible in the library, with a padlock, and explain in the tooltip why they are closed and how to install — a block that simply vanished would teach nobody that the engine exists. They cannot be dragged or added, and the *Three engines → consensus* model is no longer offered, as a whole: a three-engine consensus with two engines is a different experiment, and renaming it unasked would be deciding for the reader. A pipeline **already saved** with GNINA blocks still opens normally — the gate stops inclusion, it never rewrites what is already there.
 
 The GNINA path is an **administrator setting**: in the blocks' form it appears read-only, with the detected version beside it, and a project may not name the executable the server will run. The GPU is optional in both directions — without a GPU, or with the option unchecked, the blocks run on CPU and the result records that. See [docking engines](docking_engines.md) for execution modes, metrics, hybrid consensus and interpretation limits.
 

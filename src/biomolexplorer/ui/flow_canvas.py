@@ -19,6 +19,15 @@ def icon_button(**kwargs):
 
 from .pipeline_palette import COLORS
 
+#: Blocks that cannot run without the optional engine. They stay in the
+#: library, closed and explained, instead of vanishing: a block that is not
+#: there teaches nobody that it exists and could be installed.
+ENGINE_BLOCKED = {
+    'docking_gnina': 'gnina.block.unavailable',
+    'gnina_rescoring': 'gnina.block.unavailable',
+}
+
+
 class FlowCanvas:
     def __init__(self,ui,writable):
         self.ui,self.writable=ui,writable
@@ -358,8 +367,34 @@ class FlowCanvas:
         if self.writable:
             operation=self.drag_source(e,'stage-library')
             if operation is not None:await self.add(operation,e.local_position.x,e.local_position.y)
+    def blocked_operations(self):
+        """Blocks this machine cannot run, by the reason to show for each.
+
+        Resolved once per view, not once per frame: the answer reads the file
+        system. An engine installed while the editor is open appears when the
+        pipeline is reopened, which is the same moment the environment report
+        would start naming it.
+        """
+        from biomolexplorer.gnina_install import available
+        # Both getattr calls are deliberate: a shell without a service at all,
+        # and a service without the field, must both reach the engine lookup
+        # instead of raising where the error would be swallowed.
+        if available(getattr(getattr(self.ui,'service',None),'gnina_path',None)):
+            return {}
+        # getattr, not attribute access: a service or shell that does not carry
+        # the renderer must close the block anyway. Reading it directly is the
+        # bug #135 shipped, where an AttributeError was swallowed and a whole
+        # preset disappeared without a word.
+        render=getattr(self.ui,'message',None)
+        return {operation:(render(key) if render else key) for operation,key in ENGINE_BLOCKED.items()}
     async def add(self,operation,x=None,y=None):
         if not self.writable: return
+        # The palette closes the block, the guided flow skips it and the preset
+        # is not offered; this refuses it anyway, because three doors that each
+        # check are three chances to forget one.
+        blocked=self.blocked_operations()
+        if operation in blocked:
+            self.ui.notify(blocked[operation]); return
         if len(self.stages)>=100:
             self.ui.notify('Um pipeline pode conter até 100 blocos.'); return
         self.remember(); stage=new_stage(operation)
@@ -488,6 +523,7 @@ class FlowCanvas:
         if built and built[0]==include_library:return built[1]
         if not hasattr(self.ui,'sidebar_expanded'):self.ui.sidebar_expanded={}
         palette=[]; items=[]; sections=[]
+        blocked=self.blocked_operations()
         for category in COLORS:
             blocks=[]
             for operation,(title,help_,group) in TITLES.items():
@@ -495,11 +531,14 @@ class FlowCanvas:
                 if group!=category: continue
                 async def add(e,op=operation): await self.add(op)
                 async def information(e,op=operation):self.show_information(new_stage(op))
-                blocks.append(ft.Container(padding=8,bgcolor='#FFFFFF',border_radius=10,border=ft.Border.all(1,'#E2E8F0'),tooltip=help_,content=ft.Row([ft.Draggable(group='stage-library',data=operation,on_drag_start=self.drag_started,max_simultaneous_drags=1 if self.writable else 0,
+                closed=operation in blocked
+                # A closed block keeps its information button: the only way to
+                # learn what it would do, and why it cannot be used, is to read it.
+                blocks.append(ft.Container(padding=8,bgcolor='#F4F6F9' if closed else '#FFFFFF',border_radius=10,border=ft.Border.all(1,'#E2E8F0'),tooltip=blocked[operation] if closed else help_,content=ft.Row([ft.Draggable(group='stage-library',data=operation,on_drag_start=self.drag_started,max_simultaneous_drags=0 if closed or not self.writable else 1,
                     content_feedback=ft.Container(ft.Text(title,color='#FFFFFF'),bgcolor=COLORS[category],padding=16,border_radius=12),
-                    content=ft.Container(width=126,padding=4,content=ft.Row([ft.Icon(ft.Icons.DRAG_INDICATOR,size=16,color=COLORS[category]),ft.Text(title,size=12,expand=True)],spacing=4))),
+                    content=ft.Container(width=126,padding=4,content=ft.Row([ft.Icon(ft.Icons.LOCK_OUTLINE if closed else ft.Icons.DRAG_INDICATOR,size=16,color='#94A3B8' if closed else COLORS[category]),ft.Text(title,size=12,expand=True,color='#94A3B8' if closed else None)],spacing=4))),
                     icon_button(icon=ft.Icons.INFO_OUTLINE,icon_size=18,tooltip='Informações do bloco',on_click=information),
-                    icon_button(icon=ft.Icons.ADD,icon_size=18,tooltip='Adicionar '+title,on_click=add,disabled=not self.writable)],spacing=0)))
+                    icon_button(icon=ft.Icons.ADD,icon_size=18,tooltip=blocked[operation] if closed else 'Adicionar '+title,on_click=add,disabled=not self.writable or closed)],spacing=0)))
                 items.append((title,blocks[-1]))
             section=ft.ExpansionTile(title=ft.Text(category,size=13,color=COLORS[category],weight=ft.FontWeight.W_600),
                 controls=blocks,expanded=self.ui.sidebar_expanded.get('library-'+category,False),maintain_state=True,dense=True,min_tile_height=44,
