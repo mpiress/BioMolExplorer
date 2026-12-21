@@ -135,7 +135,9 @@ Every row published by the GNINA blocks records the metric and its direction (`r
 
 To repeat a campaign: same engine version, same model, same strategy, same seed, same device and same box. Without a seed the search is not repeatable by construction, and the result says so instead of suggesting determinism.
 
-What is **not** reproducible from the table: the composition of the network's training set, the bit-for-bit identity of the compiled binary (the platform records the version the engine reports, not a digest of the executable) and floating-point summation across different devices.
+What is **not** reproducible from the table: the composition of the network's training set and floating-point summation across different devices.
+
+The binary's identity is not in the table, but it is recorded. The `sha256` of the executable that ran goes into the stage's runtime record, under `tools.gnina`, for both blocks; for docking it also enters the cache key, beside the other scientific tools. The practical consequence is that a GNINA rebuilt with other weights is **not** taken for a cache hit of the previous one, even when it answers the same `--version` string — which is exactly the case the version alone would not catch. The installation path is not part of the experiment: the same binary in another folder is the same binary.
 
 Processing identity covers the rest: changing a block's code changes its cache signature, and earlier results stop being reusable as results of the new calculation. See [reuse, recompute, clean up and migrate](reuse_and_cleanup.md).
 
