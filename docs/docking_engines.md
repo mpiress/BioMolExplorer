@@ -56,9 +56,26 @@ Os rótulos foram lidos do código-fonte do próprio GNINA (`gninasrc/main/main.
 
 O motor é o programa em [github.com/gnina/gnina](https://github.com/gnina/gnina) — aquele cujo `--score_only` imprime CNNscore, CNNaffinity e Affinity, e cujo `--cnn_scoring` aceita `none`, `rescore`, `refinement`, `metrorescore`, `metrorefine` e `all`. Um programa diferente com o mesmo nome responderia `--version` e discordaria de todo o resto.
 
-A instalação não é feita por `pip` nem pelo `requirements.yml`: siga as instruções de compilação do projeto upstream. O GNINA depende de bibliotecas que a plataforma não gerencia (entre elas libmolgrid e Caffe/Torch, conforme a versão), e por isso não é declarado como dependência deste repositório.
+A instalação não é feita por `pip` nem pelo `requirements.yml`: o GNINA depende de bibliotecas que a plataforma não gerencia, e por isso não é declarado como dependência deste repositório. Há dois caminhos.
 
-Depois de compilado, a plataforma encontra o executável nesta ordem:
+**Pelo instalador**, que é o recomendado:
+
+```bash
+python scripts/setup_gnina.py --check   # esta máquina aguenta?
+python scripts/setup_gnina.py           # se aguentar
+```
+
+Ele instala o binário que o upstream publica — um só, `gnina.cuda12.8.static`, para Linux em x86_64 contra CUDA 12.8 — com o `sha256` conferido contra o publicado. Preferir o release ao HEAD tem uma razão que é nossa e não do upstream: **a versão fica identificável**, e é ela que vai para `gnina_version` em cada linha publicada; um build do HEAD reportaria uma versão de desenvolvimento, e um resultado que não sabe nomear a versão do seu motor não é reproduzível.
+
+Três coisas que esse binário ensina sobre o seu próprio nome:
+
+- **"Static" não quer dizer autocontido.** Ele exige o runtime CUDA 12 e o cuDNN 9, cerca de 2,8 GB que não vêm junto. O instalador os põe num ambiente conda próprio e grava o caminho no executável, para dispensar `LD_LIBRARY_PATH`.
+- **O `ldd` subestima essa dependência.** O cuDNN 9 carrega suas partes por `dlopen`, então elas não aparecem como dependências de ligação. Consequência direta: um `--version` bem-sucedido não prova que a rede roda. Só um escore com `--cnn_scoring` exercita o cuDNN.
+- **Gravar o caminho altera os bytes.** O digest do binário instalado nunca é igual ao que o upstream publica. Como é o instalado que entra no registro de runtime do resultado, o manifesto `.gnina-install.json` guarda os dois, e é ele que liga a proveniência ao release.
+
+**Compilando por conta própria**, seguindo as instruções do upstream, também funciona: a plataforma não exige que o motor tenha vindo do instalador, e não há manifesto nesse caso — o relatório informa a versão e onde achou o executável, sem alegar release nem digest de upstream.
+
+Em qualquer dos dois casos, a plataforma encontra o executável nesta ordem:
 
 1. O caminho que o administrador configurou em `--gnina-path`.
 2. A variável de ambiente `BIOMOL_GNINA_PATH`.

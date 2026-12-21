@@ -9,7 +9,9 @@ were taken from GNINA's own source: gninasrc/main/main.cpp writes the standard
 output, gninasrc/lib/result_info.cpp writes the pose files. The project's
 documentation describes neither.
 """
+import contextlib
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -21,6 +23,25 @@ from biomolexplorer.gnina_tools import ENVIRONMENT_VARIABLE, gnina_executable, g
 from biomolexplorer.processes import ScientificToolError
 
 FIXTURES = Path(__file__).parent/'fixtures'/'gnina'
+
+
+@contextlib.contextmanager
+def no_engine_anywhere():
+    """A machine where GNINA is not installed, stated instead of assumed.
+
+    These tests used to describe absence by emptying the PATH alone, which was
+    true of every machine until one of us installed the engine: resolution also
+    walks the usual build directories under the home, so a developer who ran
+    the installer started failing three tests that are about absence and not
+    about their machine. The home is pointed at an empty directory here, which
+    is what "not installed" has to mean for a test that may run anywhere.
+    """
+    import os
+    with tempfile.TemporaryDirectory() as home, \
+            mock.patch.dict(os.environ, {'PATH': os.path.join(home, 'nowhere')}, clear=False), \
+            mock.patch.object(Path, 'home', return_value=Path(home)):
+        os.environ.pop(ENVIRONMENT_VARIABLE, None)
+        yield Path(home)
 
 
 class ScoreOutputTests(unittest.TestCase):
@@ -203,9 +224,7 @@ class ExecutionTests(unittest.TestCase):
 
 class DiscoveryTests(unittest.TestCase):
     def test_an_absent_engine_is_absent_and_not_an_error(self):
-        import os
-        with mock.patch.dict(os.environ, {'PATH': '/nonexistent'}, clear=False):
-            os.environ.pop(ENVIRONMENT_VARIABLE, None)
+        with no_engine_anywhere():
             self.assertIsNone(gnina_executable(worker_python='/nonexistent/python'))
 
     def test_a_configured_path_that_does_not_run_is_not_replaced_by_another(self):
@@ -240,7 +259,8 @@ class EnvironmentCheckTests(unittest.TestCase):
     def test_the_check_reports_the_engine_without_blocking_anything(self):
         """An optional engine may never make a ready machine look unready."""
         from biomolexplorer.environment_check import ERROR, INFO, WARN, check_gnina, readiness
-        absent = check_gnina()
+        with no_engine_anywhere():
+            absent = check_gnina()
         self.assertTrue(all(check.group == 'optional' for check in absent))
         self.assertTrue(all(check.status != ERROR for check in absent))
         self.assertEqual(readiness(list(absent)), {'core': True, 'prep': True, 'dock6': True, 'amber': True})
@@ -251,7 +271,8 @@ class EnvironmentCheckTests(unittest.TestCase):
 
     def test_the_rendered_report_speaks_the_chosen_language(self):
         from biomolexplorer.environment_check import check_gnina, render
-        checks = list(check_gnina())
+        with no_engine_anywhere():
+            checks = list(check_gnina())
         for language, expected in (('en', 'GNINA not found'), ('pt', 'GNINA não encontrado')):
             self.assertIn(expected, render(checks, None, None, language))
 

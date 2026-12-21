@@ -1101,13 +1101,31 @@ class WorkspaceUI(ProjectTools):
         if operation in ('docking_gnina','gnina_rescoring') and getattr(self.service,'gnina_path',None):
             stage['parameters']['gnina_path']=str(self.service.gnina_path)
 
+    def offered_presets(self):
+        """The models this machine can actually build.
+
+        A preset is a shortcut, and a shortcut that ends in a block nobody can
+        run is worse than no shortcut: the pipeline looks complete and fails at
+        execution. A model naming an engine that is absent is withheld, not
+        silently stripped of that block -- a three-engine consensus with two
+        engines is a different experiment, and renaming it is ours to decide,
+        not something to do behind the reader.
+        """
+        from biomolexplorer.gnina_install import available
+        from .flow_canvas import ENGINE_BLOCKED
+        if available(getattr(self.service,'gnina_path',None)):
+            return dict(PRESETS)
+        closed=set(ENGINE_BLOCKED)
+        return {name:operations for name,operations in PRESETS.items() if not closed.intersection(operations)}
+
     async def preset_dialog(self):
-        choice=ft.Dropdown(label='Modelo de pipeline',value=next(iter(PRESETS)),options=[ft.DropdownOption(key=k,text=k) for k in PRESETS],width=440)
+        presets=self.offered_presets()
+        choice=ft.Dropdown(label='Modelo de pipeline',value=next(iter(presets)),options=[ft.DropdownOption(key=k,text=k) for k in presets],width=440)
         token,project=self.token,self.current
         async def apply(e):
             if self.token!=token or self.current is not project:return
             stages=[]
-            for operation in PRESETS[choice.value]:
+            for operation in presets[choice.value]:
                 stage=new_stage(operation)
                 stage['name']=self.tr(stage['name'])
                 if operation=='import_results' and choice.value=='Meus PDBs → preparação':

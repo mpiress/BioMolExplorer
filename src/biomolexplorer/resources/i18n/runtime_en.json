@@ -204,9 +204,15 @@
   "check.gnina.source.configured": "given by --gnina-path",
   "check.gnina.source.environment": "from BIOMOL_GNINA_PATH",
   "check.gnina.source.detected": "detected automatically",
-  "check.hint.gnina": "Optional engine. To use it, build GNINA from github.com/gnina/gnina and point BIOMOL_GNINA_PATH at the executable, or pass --gnina-path.",
+  "check.hint.gnina": "Optional engine. To install it, run \"python scripts/setup_gnina.py --check\" and, if this machine is compatible, \"python scripts/setup_gnina.py\". A GNINA you compiled yourself works too: point BIOMOL_GNINA_PATH at the executable, or pass --gnina-path.",
   "gnina.rescoring": "Rescoring poses with GNINA…",
   "gnina.done": "GNINA rescoring completed.",
   "gnina.docking": "Running docking with GNINA…",
-  "gnina.docking.done": "Docking with GNINA finished."
+  "gnina.docking.done": "Docking with GNINA finished.",
+  "gnina.block.unavailable": "GNINA is not installed. This block stays unavailable until the engine exists on this machine: run \"python scripts/setup_gnina.py --check\" to see whether it is compatible. The engine is optional and no other protocol depends on it.",
+  "gnina.install.system": "This system is {0}; the published build is for {1}.",
+  "gnina.install.machine": "This architecture is {0}; the published build is for {1}.",
+  "gnina.install.driver": "No NVIDIA driver was found; the only published GNINA build is the CUDA one.",
+  "gnina.install.cuda": "The driver supports CUDA {0}; this build needs {1} or newer.",
+  "gnina.install.space": "Only {0} GB free; the install needs about {1} GB."
 }
