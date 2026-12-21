@@ -135,7 +135,9 @@ Cada linha publicada pelos blocos do GNINA grava a métrica e sua direção (`ra
 
 Para repetir uma campanha: mesma versão do motor, mesmo modelo, mesma estratégia, mesma semente, mesmo dispositivo e mesma caixa. Faltando a semente, a busca não é repetível por construção, e o resultado declara isso em vez de sugerir determinismo.
 
-O que **não** é reprodutível a partir da tabela: a composição do conjunto de treino da rede, a identidade bit a bit do binário compilado (a plataforma grava a versão informada pelo motor, não um digest do executável) e a soma em ponto flutuante entre dispositivos diferentes.
+O que **não** é reprodutível a partir da tabela: a composição do conjunto de treino da rede e a soma em ponto flutuante entre dispositivos diferentes.
+
+A identidade do binário não está na tabela, mas está registrada. O `sha256` do executável que rodou entra no registro de runtime do estágio, em `tools.gnina`, nos dois blocos; no docking ele entra também na chave de cache, junto das demais ferramentas científicas. A consequência prática é que um GNINA recompilado com outros pesos **não** é tomado por acerto de cache do anterior, mesmo que responda a mesma string de `--version` — que é justamente o caso em que a versão sozinha não bastaria. O caminho de instalação, esse não faz parte do experimento: o mesmo binário em outra pasta é o mesmo binário.
 
 A identidade de processamento cobre o resto: mudar o código de um bloco muda sua assinatura de cache, e resultados anteriores deixam de ser reaproveitáveis como resultados do novo cálculo. Veja [reaproveitar, recalcular, limpar e migrar](reuse_and_cleanup.md).
 
