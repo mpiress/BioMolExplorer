@@ -9,6 +9,24 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-21 — A skipped consensus now names the sources it read (#148)
+
+Since the consensus was generalized to any number of sources, a run that found
+no intersection still said *"Vina e DOCK6 não avaliaram compostos em comum"* —
+beside a `consensus_report.json` that correctly listed three. The report and the
+sentence disagreed in the same file, and the sentence sent a reader to check two
+tables when the gap could be in the third. Under `pairing='any-two'` it stated a
+requirement that was not even the rule in force.
+
+The message now names the sources it read, in the order they were declared, and
+the rule it applied. The published two-engine campaign keeps its own sentence
+word for word, because that sentence is recorded inside results that already
+exist. Both new sentences are in `patterns.json` and `patterns_pt.json`, so they
+translate in full.
+
+Found while running a three-source consensus on real tables for
+[#144](https://github.com/mpiress/BioMolExplorer/issues/144).
+
 ## 2026-12-21 — The real engine finds what 120 green tests could not (#144)
 
 GNINA was installed in [#146](https://github.com/mpiress/BioMolExplorer/issues/146)
