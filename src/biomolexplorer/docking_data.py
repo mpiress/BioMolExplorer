@@ -10,7 +10,34 @@ from pathlib import Path
 from .storage import copy_out
 
 RESULT_FILE = 'docking_results.csv'
+# The published two-engine campaign keeps this sentence, word for word: it is
+# recorded inside results that already exist, and it is the only configuration
+# that could ever have produced it before the consensus read any set of sources.
 NO_INTERSECTION = 'O consenso não foi executado: Vina e DOCK6 não avaliaram compostos em comum para o mesmo receptor. Selecione resultados com códigos de molécula e receptores correspondentes.'
+# Any other set says which sources it read and which rule it applied. Naming two
+# engines that were not the only ones involved sends a reader to check two
+# tables when the gap may be in the third, and under ``any-two`` it states a
+# requirement that is not even the one in force.
+NO_INTERSECTION_ALL = 'O consenso não foi executado: nenhum composto foi avaliado por todas as fontes ({0}) para o mesmo receptor. Selecione resultados com códigos de molécula e receptores correspondentes.'
+NO_INTERSECTION_ANY_TWO = 'O consenso não foi executado: nenhum composto foi avaliado por pelo menos duas das fontes ({0}) para o mesmo receptor. Selecione resultados com códigos de molécula e receptores correspondentes.'
+#: The sources and pairing the published campaign had.
+PUBLISHED_SOURCES = ('vina', 'dock6')
+
+
+def no_intersection(names=None, pairing='all'):
+    """Why the consensus produced no row, naming the sources and the rule.
+
+    The sources are written in the order they were declared, which is the order
+    the report lists them in and the order pose precedence falls back to, so a
+    reader comparing the two sees the same sequence.
+    """
+    declared = [str(name) for name in (names or ())]
+    if tuple(declared) == PUBLISHED_SOURCES and pairing == 'all':
+        return NO_INTERSECTION
+    if not declared:
+        return NO_INTERSECTION
+    sentence = NO_INTERSECTION_ANY_TWO if pairing == 'any-two' else NO_INTERSECTION_ALL
+    return sentence.format(', '.join(declared))
 
 
 def result_tables(paths):

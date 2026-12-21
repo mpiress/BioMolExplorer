@@ -3,6 +3,7 @@
 External engines are replaced at their command boundary; file/score processing is real.
 """
 import csv
+import json
 import math
 import tempfile
 import unittest
@@ -227,5 +228,54 @@ class DockingHandoffTests(unittest.TestCase):
         self.assertIn('não avaliaram compostos em comum',result['skipped_reason'])
         (vina/'M1.lig.pdbqt').write_text(ATOM+'REMARK VINA RESULT: nan 0 0\n')
         with self.assertRaisesRegex(ValueError,'não finito'):generate_consensus(*args,**kwargs)
+
+    def test_a_consensus_without_rows_names_the_sources_it_actually_read(self):
+        """The sentence beside the report must not name two other engines.
+
+        Before this, every skipped consensus said "Vina e DOCK6" -- including a
+        three-source run whose own ``consensus_report.json`` listed three, in
+        the same file. A reader seeing that goes and checks two tables when the
+        gap may be in the third. Under ``any-two`` it was worse: the sentence
+        stated a requirement that was not the rule in force.
+        """
+        root=self.store.project_dir(self.project_id)
+        vina=root/'v';dock6=root/'d';gnina=root/'g';out=root/'three'
+        for folder in (vina,dock6,gnina,out):folder.mkdir()
+        # One compound each, so no compound is seen by two sources, let alone three.
+        (vina/'M1.lig.pdbqt').write_text(ATOM+'REMARK VINA RESULT: -7 0 0\n')
+        (dock6/'M2_scored.mol2').write_text(MOL2+'########## Grid_Score: -5.0\n')
+        (gnina/'docking_results.csv').write_text(
+            'molecule_chembl_id,receptor_id,engine,score,ranking_metric,ranking_direction\n'
+            'M3,R_A,gnina,6.5,CNNaffinity,descending\n',encoding='utf-8')
+        arguments=dict(base_vina_path=str(vina),base_dock6_path=str(dock6),base_gnina_path=str(gnina))
+
+        result=generate_consensus(str(root),str(out),'example',**arguments)
+        self.assertEqual(result['rows'],0)
+        reason=result['skipped_reason']
+        for name in ('vina','dock6','gnina'):self.assertIn(name,reason)
+        self.assertNotIn('Vina e DOCK6',reason)
+        self.assertIn('todas as fontes',reason)
+        report=json.loads((out/'consensus_report.json').read_text(encoding='utf-8'))
+        # The report and the sentence beside it name the same sources, in order.
+        self.assertEqual([source['name'] for source in report['ranking_sources']],['vina','dock6','gnina'])
+        self.assertEqual(report['skipped_reason'],reason)
+
+        pair=generate_consensus(str(root),str(out),'example',pairing='any-two',**arguments)
+        self.assertIn('pelo menos duas',pair['skipped_reason'])
+        self.assertNotIn('todas as fontes',pair['skipped_reason'])
+
+    def test_the_published_two_engine_campaign_keeps_its_own_sentence(self):
+        # That sentence is recorded inside results that already exist, so it is
+        # reproduced word for word, not regenerated from the source list.
+        from biomolexplorer.docking_data import NO_INTERSECTION,no_intersection
+        self.assertEqual(no_intersection(['vina','dock6'],'all'),NO_INTERSECTION)
+        self.assertEqual(no_intersection([],'all'),NO_INTERSECTION)
+        self.assertEqual(no_intersection(None,'all'),NO_INTERSECTION)
+        # Any other set, or any other rule, says what it read and what it applied.
+        for names,pairing in ((['vina','dock6','gnina'],'all'),(['dock6','vina'],'all'),
+                              (['vina','dock6'],'any-two'),(['dock6','gnina'],'all')):
+            with self.subTest(names=names,pairing=pairing):
+                self.assertNotEqual(no_intersection(names,pairing),NO_INTERSECTION)
+                self.assertIn(', '.join(names),no_intersection(names,pairing))
 
 if __name__=='__main__':unittest.main()

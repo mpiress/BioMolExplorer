@@ -220,7 +220,7 @@ def consensus_sources(base_input_path,ranking_sources=None,base_vina_path=None,b
 def generate_consensus(base_input_path:str, base_output_path:str, target:str, repulsion_weight: float = 1.0,
                        base_vina_path:str=None, base_dock6_path:str=None, base_gnina_path:str=None,
                        ranking_sources=None, pairing:str='all', pose_order=None):
-    from biomolexplorer.docking_data import NO_INTERSECTION
+    from biomolexplorer.docking_data import no_intersection
     from biomolexplorer.consensus_io import read_scores, write_table
     from biomolexplorer.calculation_cache import copy_artifact
     from biomolexplorer.progress import report_progress
@@ -241,10 +241,14 @@ def generate_consensus(base_input_path:str, base_output_path:str, target:str, re
                            for source in declared],repulsion_weight,pairing=pairing,pose_order=precedence)
     if not rows:
         import json
+        # The report already declares the sources it read; the sentence beside
+        # it must not name two others. A reader who sees "Vina e DOCK6" over a
+        # report listing three goes and checks the wrong tables.
+        reason=no_intersection(names,pairing)
         (output/(target+'.csv')).unlink(missing_ok=True)
         (output/'consensus_report.json').write_text(json.dumps(
-            dict({'skipped_reason':NO_INTERSECTION},**configuration),ensure_ascii=False),encoding='utf-8')
-        return {'skipped_reason':NO_INTERSECTION,'rows':0}
+            dict({'skipped_reason':reason},**configuration),ensure_ascii=False),encoding='utf-8')
+        return {'skipped_reason':reason,'rows':0}
     if configuration:
         # The published two-engine campaign wrote no report when it had rows,
         # and still does not: its configuration is the one the columns already
