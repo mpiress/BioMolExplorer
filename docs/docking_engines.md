@@ -32,6 +32,12 @@ A consequência prática é a independência da evidência. Uma reavaliação **
 
 Por isso o bloco de reavaliação aceita apenas a estratégia `rescore`, a única que pontua sem mover o ligante. O GNINA aceitaria `refinement` e as variantes Metropolis, que otimizam a conformação enquanto a pontuam — mas uma pose refinada já não é a pose que o Vina publicou, e a comparação que o bloco existe para fazer passaria a ser entre uma pose medida e uma pose melhorada. A estratégia `none` fica de fora por outro motivo: sem a rede, a execução informa apenas a afinidade empírica, que é o número que o Vina já publicou, e o bloco custaria uma execução por pose para dizer o que a campanha já sabia.
 
+### Uma pose por arquivo
+
+O GNINA lê **uma** conformação por arquivo de ligante. Os motores não publicam assim: a Vina põe todas as poses de um composto num único PDBQT, envoltas em `MODEL`/`ENDMDL`, e o próprio GNINA publica seu docking em SD files de vários registros. O bloco de reavaliação recorta a pose citada antes de chamar o motor, copiando as linhas de átomo caractere por caractere, e publica em `conformer_index` e `conformers_in_file` qual pose leu e de quantas.
+
+Isso não é detalhe de implementação: entregar o arquivo publicado como está faz o GNINA recusar o PDBQT com `Unknown or inappropriate tag` — a campanha falha inteira — e, pior, faz o SD file **passar**, com o motor respondendo sobre todos os registros e o primeiro número sendo publicado sem dizer de qual pose veio. As duas coisas aconteceram em dados reais antes da correção; veja [gnina_real_engine_2026-12-21](validation/gnina_real_engine_2026-12-21/README.md), seções 2 e 3.
+
 No bloco de docking, todas as estratégias são aceitas, inclusive `none`: ali mover o ligante é o objetivo, e desligar a rede para deixar a função empírica decidir é uma campanha legítima — um docking Vinardo, por exemplo — e não um caso degenerado.
 
 ## 3. Métricas do GNINA e para que lado cada uma aponta
@@ -105,14 +111,18 @@ O verificador nunca bloqueia nada por causa do GNINA. Um motor ausente é report
 | `use_gpu` | Opcional **nos dois sentidos**: desmarcado, a plataforma passa `--no_gpu`; marcado, usa a GPU |
 | `gpu_device` | Qual GPU usar quando há mais de uma; só tem efeito com a GPU habilitada |
 | `cpu_count` | Núcleos por composto (docking) ou por pose (reavaliação); `0` deixa o GNINA decidir |
-| `seed` | Semente declarada torna a busca repetível; em branco, o GNINA sorteia a sua e o resultado registra que não houve semente |
+| `seed` | A semente que a busca recebe; em branco, o GNINA sorteia a sua e o resultado registra que não houve semente. **Ela sozinha não torna a execução repetível** — veja abaixo |
 | `timeout` | Um composto ou pose que exceder esse tempo é registrado como falha e não interrompe o lote |
 | `exhaustiveness` | Proporcional ao tempo. O padrão do GNINA é 8; a plataforma usa 20, como no Vina |
 | `num_modes` | Quantas poses por composto o GNINA pode devolver; todas ficam gravadas |
 
 Uma máquina sem GPU roda os dois blocos em CPU. Uma máquina com GPU só a usa quando a campanha pede, porque **qual dispositivo executou um cálculo faz parte do que precisa ser reprodutível** — cada linha publicada grava `hardware` como `cpu` ou `gpu`. O bloco de reavaliação roda em CPU por construção nesta versão.
 
-A GPU muda o tempo de execução, não o significado do escore. O que ela não garante é reprodução bit a bit: a soma em ponto flutuante de uma rede convolucional depende da ordem de redução, e a ordem depende do dispositivo. Para comparar duas execuções, compare-as no mesmo dispositivo, com a mesma semente e o mesmo modelo.
+A GPU muda o tempo de execução, não o significado do escore. Na reavaliação, medido no motor real, ela rende 2,4× e os números batem até a quarta casa decimal — não há busca ali, só a passagem pela rede. No docking a diferença é outra: 27× mais rápido e **resultados diferentes**.
+
+**A semente fixa a busca junto com a contagem de linhas de execução, não sozinha.** Duas execuções do docking no mesmo dispositivo, com a mesma semente, divergiram em 4 compostos de 5, e entre CPU e GPU divergiram nos 5, com a ordem final mudando em todas as posições. Com `cpu_count=1` as execuções voltam a ser idênticas. Quem quebra é o paralelismo, não a semente.
+
+Por isso a tabela do docking grava `cpu_threads`, `gpu_device` e `repeatable`, esta última verdadeira só quando há semente, sem GPU, com uma linha de execução. Para repetir um docking com GNINA: `cpu_count=1` e sem GPU — ao custo de abrir mão dos 27×. As medições estão em [gnina_real_engine_2026-12-21](validation/gnina_real_engine_2026-12-21/README.md), seção 10.
 
 ## 6. A caixa de busca é declarada, nunca derivada
 
@@ -150,7 +160,7 @@ Esta seção existe porque a tabela publicada mistura os quatro, com a mesma apa
 
 Cada linha publicada pelos blocos do GNINA grava a métrica e sua direção (`ranking_metric`, `ranking_direction`), a versão do motor (`gnina_version`), a estratégia (`cnn_scoring`), o modelo da rede (`cnn_model`), a função empírica (`empirical_scoring`), o dispositivo (`hardware`), a semente (`seed`) e, no docking, o esforço de busca (`exhaustiveness`, `num_modes`) e a caixa (`box_center`, `box_size`), além de `poses_generated` e do índice da pose citada.
 
-Para repetir uma campanha: mesma versão do motor, mesmo modelo, mesma estratégia, mesma semente, mesmo dispositivo e mesma caixa. Faltando a semente, a busca não é repetível por construção, e o resultado declara isso em vez de sugerir determinismo.
+Para repetir uma campanha de docking: mesma versão do motor, mesmo modelo, mesma estratégia, mesma caixa, mesma semente **e uma linha de execução, sem GPU**. A coluna `repeatable` diz se a execução publicada atende a essas condições; faltando qualquer uma delas, ela diz `False` em vez de sugerir determinismo. A reavaliação não faz busca, então repete em qualquer dispositivo, a menos das últimas casas decimais da rede.
 
 O que **não** é reprodutível a partir da tabela: a composição do conjunto de treino da rede e a soma em ponto flutuante entre dispositivos diferentes.
 
@@ -160,7 +170,7 @@ A identidade de processamento cobre o resto: mudar o código de um bloco muda su
 
 ## 10. Limites conhecidos
 
-- O GNINA não é verificado em caso real neste repositório. O ambiente de desenvolvimento não tem o executável nem `torch`, e a validação está declarada como bloqueada em [docs/validation/gnina_real_case_2026-12-20](validation/gnina_real_case_2026-12-20/README.md).
+- O docking com GNINA não é repetível em paralelo nem em GPU, mesmo com semente. A coluna `repeatable` declara isso por linha; veja a seção 5.
 - Não há comparação prospectiva entre os três motores com ativos e decoys. Nenhuma afirmação de superioridade preditiva é feita, e nenhuma deve ser derivada da existência do bloco.
 - O consenso não penaliza discordância entre fontes nem garante desempenho mínimo em cada alvo; veja os exemplos 4, 5 e 6 do [modelo](docking_consensus.md).
 - A reavaliação não produz evidência independente do motor que gerou a pose.

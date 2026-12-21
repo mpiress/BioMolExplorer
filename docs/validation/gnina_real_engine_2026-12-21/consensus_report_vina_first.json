@@ -1,0 +1,1 @@
+{"consensus_model": "target-balanced-ecr-v1", "pairing": "all", "pose_order": ["vina", "dock6", "gnina"], "ranking_sources": [{"name": "vina", "direction": "ascending"}, {"name": "dock6", "direction": "ascending"}, {"name": "gnina", "direction": "descending"}], "rows": 8}

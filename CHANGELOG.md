@@ -9,6 +9,36 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-21 — The real engine finds what 120 green tests could not (#144)
+
+GNINA was installed in [#146](https://github.com/mpiress/BioMolExplorer/issues/146)
+and run for the first time against the Alzheimer campaign. The first run of the
+rescoring block failed **30 real poses out of 30**: GNINA reads one conformation
+per ligand file and refuses the `MODEL`/`ENDMDL` wrapper that Vina publishes.
+The suite could not catch it — its stand-in engine was a shell script that never
+read the file, so whether a parser accepted the fixture was untestable by
+construction.
+
+Fixed in `gnina_engine.py`, which now hands the engine the cited conformation
+alone, atoms copied verbatim, for wrapped PDBQT and for multi-record SD files
+alike — the second being the quieter half of the same defect, where GNINA
+succeeds five times over and the caller publishes the first number without
+saying which pose it belongs to. The rescoring table gained `conformer_index`
+and `conformers_in_file`; the stand-in engine now parses like GNINA and records
+what it was handed.
+
+Also measured, and corrected in the docs: **a seed alone does not make GNINA
+docking repeatable.** Two runs on one device with `--seed 42` diverge on 4
+compounds of 5; with `--cpu 1` they are identical. The docking table gained
+`cpu_threads`, `gpu_device` and `repeatable`.
+
+Evidence:
+[gnina_real_engine_2026-12-21](docs/validation/gnina_real_engine_2026-12-21/README.md)
+— both modes on CPU and GPU with cost per compound, the four metric labels
+against raw output, a three-engine consensus on real tables, footprint
+precedence with three sources, and a rebuilt binary invalidating both
+operations.
+
 ## 2026-12-20 — GNINA, and the consensus that takes any number of sources (#5)
 
 The six fractions of [#5](https://github.com/mpiress/BioMolExplorer/issues/5),

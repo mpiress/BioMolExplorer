@@ -17,8 +17,10 @@ from pathlib import Path
 from unittest import mock
 
 from biomolexplorer.consensus_model import ASCENDING, DESCENDING
-from biomolexplorer.gnina_engine import (CNN_SCORING_VALUES, CORRELATED, METRICS, metric_sources,
-                                         pose_metrics, run_capturing, score_command, score_metrics)
+from biomolexplorer.gnina_engine import (CNN_SCORING_VALUES, CORRELATED, METRICS, answered_poses,
+                                         extract_model, extract_record, metric_sources, model_count,
+                                         pose_metrics, readable_ligand, record_count, run_capturing,
+                                         score_command, score_metrics)
 from biomolexplorer.gnina_tools import ENVIRONMENT_VARIABLE, gnina_executable, gnina_source, runnable
 from biomolexplorer.processes import ScientificToolError
 
@@ -275,6 +277,166 @@ class EnvironmentCheckTests(unittest.TestCase):
             checks = list(check_gnina())
         for language, expected in (('en', 'GNINA not found'), ('pt', 'GNINA não encontrado')):
             self.assertIn(expected, render(checks, None, None, language))
+
+
+#: Two conformations of one compound, as Vina writes them.  The real file that
+#: exposed this had ten; two is enough to tell the first from the rest.
+PUBLISHED = ('MODEL 1\n'
+             'REMARK VINA RESULT:    -8.839      0.000      0.000\n'
+             'ROOT\n'
+             'ATOM      1  C1  LIG A   1       1.000   2.000   3.000  1.00  0.00    +0.000 C\n'
+             'ENDROOT\n'
+             'TORSDOF 3\n'
+             'ENDMDL\n'
+             'MODEL 2\n'
+             'REMARK VINA RESULT:    -8.155      1.203      3.410\n'
+             'ROOT\n'
+             'ATOM      1  C1  LIG A   1       4.000   5.000   6.000  1.00  0.00    +0.000 C\n'
+             'ENDROOT\n'
+             'TORSDOF 3\n'
+             'ENDMDL\n')
+
+
+class PublishedPoseTests(unittest.TestCase):
+    """Reading one conformation out of a file that holds many.
+
+    GNINA reads a single conformation per ligand file and answers a MODEL tag
+    with "Unknown or inappropriate tag", so a pose as Vina publishes it cannot
+    reach the engine unchanged.  What may not change is the geometry: these
+    tests watch the atoms, not just the tags.
+    """
+
+    def test_the_conformations_are_counted(self):
+        self.assertEqual(model_count(PUBLISHED), 2)
+        self.assertEqual(model_count('ATOM      1  C1  LIG A   1\n'), 0)
+
+    def test_the_first_conformation_is_the_one_read_by_default(self):
+        extracted = extract_model(PUBLISHED)
+        self.assertIn('1.000   2.000   3.000', extracted)
+        self.assertNotIn('4.000   5.000   6.000', extracted)
+        self.assertIn('-8.839', extracted)
+
+    def test_a_later_conformation_can_be_named(self):
+        extracted = extract_model(PUBLISHED, 2)
+        self.assertIn('4.000   5.000   6.000', extracted)
+        self.assertNotIn('1.000   2.000   3.000', extracted)
+
+    def test_the_wrapper_goes_and_everything_else_stays(self):
+        extracted = extract_model(PUBLISHED)
+        self.assertNotIn('MODEL', extracted)
+        self.assertNotIn('ENDMDL', extracted)
+        for kept in ('ROOT', 'ENDROOT', 'TORSDOF 3', 'REMARK VINA RESULT'):
+            self.assertIn(kept, extracted)
+
+    def test_the_atom_lines_are_copied_character_for_character(self):
+        # Rescoring reports a pose where it already is.  A reformatted column,
+        # a rounded coordinate or a dropped charge would all be a moved pose
+        # reported as an original one.
+        original = [line for line in PUBLISHED.splitlines() if line.startswith('ATOM')][0]
+        self.assertIn(original, extract_model(PUBLISHED).splitlines())
+
+    def test_a_conformation_the_file_does_not_have_is_refused_with_both_numbers(self):
+        with self.assertRaises(ValueError) as refusal:
+            extract_model(PUBLISHED, 7)
+        self.assertIn('7', str(refusal.exception))
+        self.assertIn('2', str(refusal.exception))
+
+    def test_a_wrapped_file_is_rewritten_and_an_unwrapped_one_is_not(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            staging = base/'staging'; staging.mkdir()
+            wrapped = base/'pose.pdbqt'; wrapped.write_text(PUBLISHED)
+            handed = readable_ligand(wrapped, 1, staging)
+            self.assertEqual(handed.parent, staging)
+            self.assertNotEqual(handed, wrapped)
+            self.assertNotIn('MODEL', handed.read_text())
+            self.assertEqual(wrapped.read_text(), PUBLISHED)
+
+            plain = base/'plain.pdbqt'; plain.write_text('ATOM      1  C1  LIG A   1\n')
+            self.assertEqual(readable_ligand(plain, 1, base), plain)
+
+    def test_a_format_gnina_reads_whole_is_left_alone(self):
+        # DOCK6 publishes mol2, one pose per file, and GNINA reads it as it is.
+        with tempfile.TemporaryDirectory() as folder:
+            pose = Path(folder)/'pose.mol2'
+            pose.write_text('@<TRIPOS>MOLECULE\nLIG\n')
+            self.assertEqual(readable_ligand(pose, 1, folder), pose)
+
+
+#: Three poses of one compound in an SD file, as GNINA's own docking publishes
+#: them.  The coordinate on each record's first atom names the record.
+DOCKED = ''.join('LIG-%d\n  generated\n\n  1  0  0  0  0  0 V2000\n'
+                 '    %d.0000    0.0000    0.0000 C   0  0\nM  END\n'
+                 '> <minimizedAffinity>\n-%d.5\n\n$$$$\n' % (index, index, index)
+                 for index in (1, 2, 3))
+
+
+class DockedRecordTests(unittest.TestCase):
+    """Reading one record out of an SD file that holds several.
+
+    This is the quieter half of the same defect.  A wrapped PDBQT makes GNINA
+    fail loudly; a multi-record SD file makes it succeed three times, and a
+    caller with one row to fill reads the first block and publishes it.  The
+    numbers are real, they just belong to a pose nobody asked about.
+    """
+
+    def test_the_records_are_counted(self):
+        self.assertEqual(record_count(DOCKED), 3)
+        self.assertEqual(record_count('LIG\nM  END\n'), 0)
+
+    def test_each_record_can_be_named_and_comes_back_whole(self):
+        for index in (1, 2, 3):
+            extracted = extract_record(DOCKED, index)
+            self.assertEqual(record_count(extracted), 1)
+            self.assertIn('LIG-%d' % index, extracted)
+            self.assertIn('    %d.0000    0.0000' % index, extracted)
+            for other in {1, 2, 3}-{index}:
+                self.assertNotIn('LIG-%d' % other, extracted)
+
+    def test_a_record_the_file_does_not_have_is_refused_with_both_numbers(self):
+        with self.assertRaises(ValueError) as refusal:
+            extract_record(DOCKED, 9)
+        self.assertIn('9', str(refusal.exception))
+        self.assertIn('3', str(refusal.exception))
+
+    def test_a_multi_record_file_is_cut_down_and_a_single_one_is_not(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            many = base/'docked.sdf'; many.write_text(DOCKED)
+            handed = readable_ligand(many, 2, base)
+            self.assertNotEqual(handed, many)
+            self.assertIn('LIG-2', handed.read_text())
+            self.assertEqual(many.read_text(), DOCKED)
+
+            one = base/'single.sdf'; one.write_text(extract_record(DOCKED, 1))
+            self.assertEqual(readable_ligand(one, 1, base), one)
+
+    def test_an_answer_about_several_poses_is_refused_and_not_read(self):
+        # The last defence: whatever the file looked like, if the engine came
+        # back describing five poses then four of them were not the question,
+        # and there is no column on a row to say which one the number is from.
+        from biomolexplorer.gnina_engine import score_pose
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            engine = base/'gnina'
+            engine.write_text('#!/bin/sh\nfor i in 1 2 3; do\n'
+                              '  echo "Affinity: -6.0$i (kcal/mol)"\n  echo "CNNscore: 0.40$i "\n'
+                              '  echo "CNNaffinity: 5.5$i"\ndone\n')
+            engine.chmod(0o755)
+            pose = base/'pose.mol2'; pose.write_text('@<TRIPOS>MOLECULE\nLIG\n')
+            receptor = base/'r.pdb'; receptor.write_text('ATOM\n')
+            with self.assertRaises(ValueError) as refusal:
+                score_pose(str(engine), str(receptor), str(pose))
+            self.assertIn('3', str(refusal.exception))
+            self.assertIn('pose.mol2', str(refusal.exception))
+
+    def test_an_answer_about_several_poses_is_counted_from_the_output(self):
+        # GNINA prints one Affinity line per pose it was handed, so the count
+        # comes from what the engine did, not from what the caller believes.
+        one = 'Affinity: -6.04914 (kcal/mol)\nCNNscore: 0.40865 \nCNNaffinity: 5.51710\n'
+        self.assertEqual(answered_poses(one), 1)
+        self.assertEqual(answered_poses(one*5), 5)
+        self.assertEqual(answered_poses(''), 0)
 
 
 if __name__ == '__main__':

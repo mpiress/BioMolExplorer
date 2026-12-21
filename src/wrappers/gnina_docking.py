@@ -19,8 +19,17 @@ that disagree, so ``ranking_metric`` and ``ranking_direction`` travel on every
 row, and ``score`` holds the metric those columns name.
 
 Where it ran is part of the result.  ``hardware`` says cpu or gpu, ``seed``
-says whether the run is repeatable, and the model and strategy are recorded,
-because all four change what the numbers mean.
+says which seed the search was given, and the model and strategy are recorded,
+because all of them change what the numbers mean.
+
+A seed is not by itself a promise of repetition.  Measured against the real
+engine: with ``--seed 42`` and a single thread, two runs come back identical;
+with the same seed across sixteen threads, or on the GPU, four compounds out of
+five land on different minima, and the published order changes.  The search is
+pinned by the seed and the thread count together, so ``cpu_threads`` travels
+beside ``seed``, and ``repeatable`` says plainly whether this run's combination
+pins it.  Without that column a reader sees ``seed 42`` and concludes something
+the number does not support.
 
 Scientific dependencies are imported inside the functions; importing this
 module costs nothing beyond the standard library.
@@ -44,7 +53,8 @@ FOLDER = 'Gnina'
 EXTRA_FIELDS = ('CNNscore', 'CNNaffinity', 'minimizedAffinity', 'CNNvariance',
                 'ranking_metric', 'ranking_direction', 'conformer_index', 'poses_generated',
                 'method', 'gnina_version', 'cnn_scoring', 'cnn_model', 'empirical_scoring',
-                'hardware', 'seed', 'exhaustiveness', 'num_modes', 'box_center', 'box_size',
+                'hardware', 'seed', 'cpu_threads', 'gpu_device', 'repeatable',
+                'exhaustiveness', 'num_modes', 'box_center', 'box_size',
                 'pose_coordinates')
 
 
@@ -86,6 +96,11 @@ def perform_docking_gnina(base_input_path: str, target: str, base_output_path: s
     version = gnina_tools.gnina_version(executable)
     direction = METRICS[ranking_metric]['direction']
     hardware = 'gpu' if use_gpu else 'cpu'
+    # What the engine was told about threads, and whether this combination pins
+    # its search.  An empty thread count means the flag was left off and GNINA
+    # used every core it found, which does not pin it either.
+    threads = int(cpu_count) if cpu_count else ''
+    repeatable = bool(seed is not None and not use_gpu and threads == 1)
     output = Path(base_output_path)
     output.mkdir(parents=True, exist_ok=True)
     base_input_path = _receptor_bundle(base_input_path, target, output, pdb_code, pH,
@@ -172,6 +187,8 @@ def perform_docking_gnina(base_input_path: str, target: str, base_output_path: s
                        gnina_version=version, cnn_scoring=cnn_scoring, cnn_model=cnn_model or '',
                        empirical_scoring=scoring or '', hardware=hardware,
                        seed='' if seed is None else int(seed),
+                       cpu_threads=threads, gpu_device=int(gpu_device or 0) if use_gpu else '',
+                       repeatable=repeatable,
                        exhaustiveness=int(exhaustiveness), num_modes=int(num_modes),
                        box_center=' '.join(f'{value:g}' for value in job['center']),
                        box_size=' '.join(f'{value:g}' for value in job['size']),
@@ -199,6 +216,7 @@ def perform_docking_gnina(base_input_path: str, target: str, base_output_path: s
                            for name, declared in METRICS.items()},
                'hardware': hardware, 'gpu_device': int(gpu_device or 0) if use_gpu else None,
                'seed': None if seed is None else int(seed),
+               'cpu_threads': threads if threads != '' else None, 'repeatable': repeatable,
                'exhaustiveness': int(exhaustiveness), 'num_modes': int(num_modes),
                'box_size': [float(value) for value in (sizeof_box or [24, 24, 24])]}
     (output/SUMMARY).write_text(json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True),
