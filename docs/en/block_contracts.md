@@ -220,6 +220,36 @@ possible: the list is `RAW_KEYED`, in `tests/test_processing_identity.py`.
 Editing them invalidates results already computed. If the new block needs
 something from them, add the behavior in another module.
 
+### How wide the closure is
+
+The closure walk is syntactic: `ast` over the whole file, not over the branch
+that runs. An `import` written inside an `if` enters the closure even when the
+condition is never true for that operation. And because `input_validation` is
+seeded into **every** operation's closure, an import like that, written there,
+spreads one engine across eighteen identities.
+
+That is what happened with GNINA (#149): `input_validation` imports
+`gnina_engine` inside the branch that validates a GNINA pose, and
+`docking_data.score` does the same inside the branch that reads one. A docstring
+in the engine moved the identity of `retrieve_zinc`, which has never seen a
+pose, and each such move costs a hand-written audit. `GNINA_READERS`, in
+`stage_cache.py`, is the list of operations that can actually be handed a GNINA
+pose; for the rest the module is skipped. The equivalent rule for molecular
+dynamics is on the line above, and came first.
+
+Two things to respect when writing such a rule. The list cannot be guessed:
+`INPUT_PORTS`, in `artifact_contracts.py`, is the authoritative statement of
+what each operation accepts, and the fence in `tests/test_stage_cache.py`
+compares the list against it — admitting a new kind elsewhere breaks the suite
+instead of serving old results as new. And the boundary case is decided by
+reading the code, not the operation's name: `consensus` looked like it only
+passed through the engine via input validation, and it does not — with a pose
+folder and no table beside it, `consensus_io.read_scores` falls through to
+`docking_data.read_results(folder,'gnina')`, and the number that enters the
+ranking comes from `pose_metrics`. When in doubt, keep the operation on the
+list: invalidating too much costs a recomputation, and serving old results as
+new costs trust in the result.
+
 ## What to test
 
 | Verification | Where it lives today |
@@ -228,6 +258,7 @@ something from them, add the behavior in another module.
 | A difference names the field that diverged | the same file, one test per dimension |
 | The unit is recorded once, with its reason | the same file, one test per cache |
 | Processing identities do not move without an audit | `tests/test_processing_identity.py` |
+| An engine moves only the identities that read it, and the list matches the contract | `tests/test_stage_cache.py` (`GninaClosureTests`) |
 | The content contract refuses an invalid file | `tests/test_content_store.py` (`ValidationContractTests`) |
 | The ports accept and refuse what they declare | `tests/test_strict_pipeline_ports.py`, `tests/test_semantic_artifacts.py` |
 

@@ -186,3 +186,71 @@ class StageCacheTests(unittest.TestCase):
         _,second,calls=self.run_twice([source,downstream],change)
         self.assertEqual(len(calls),2)
         self.assertNotIn('reused',second['stages'][1])
+
+
+class GninaClosureTests(unittest.TestCase):
+    """Editing the GNINA engine moves only the identities that read it (#149).
+
+    ``input_validation`` is seeded into every operation's closure and imports
+    ``gnina_engine`` inside the branch that validates a GNINA pose;
+    ``docking_data.score`` does the same inside the branch that reads one. The
+    walk is syntactic, so both put the engine in all eighteen closures, and a
+    docstring in it used to move the identity of operations that cannot be
+    handed a pose at all. ``GNINA_READERS`` is the decision; this is the fence.
+    """
+    def digest_with_edited_engine(self,operation):
+        import biomolexplorer.stage_cache as cache
+        from biomolexplorer.stage_cache import operation_digest
+        target=cache.SOURCE_ROOT/'biomolexplorer'/'gnina_engine.py'
+        real=Path.read_bytes
+        def read(path):
+            value=real(path)
+            return value+b'\n# GNINA-only revision\n' if path==target else value
+        operation_digest.cache_clear()
+        try:
+            with patch.object(Path,'read_bytes',read):
+                return operation_digest(operation)
+        finally:operation_digest.cache_clear()
+
+    def digest(self,operation):
+        from biomolexplorer.stage_cache import operation_digest
+        operation_digest.cache_clear()
+        try:return operation_digest(operation)
+        finally:operation_digest.cache_clear()
+
+    def test_the_readers_are_exactly_what_the_input_contract_declares(self):
+        from biomolexplorer.artifact_contracts import INPUT_PORTS
+        from biomolexplorer.input_validation import output_kind
+        from biomolexplorer.operations import OPERATIONS
+        from biomolexplorer.stage_cache import GNINA_READERS
+        kinds={'gnina','gnina_docking'}
+        declared={operation for operation,ports in INPUT_PORTS.items()
+                  if any(kinds & set(accepted) for accepted in ports.values())}
+        produces={operation for operation in OPERATIONS if output_kind(operation) in kinds}
+        self.assertEqual(set(GNINA_READERS),declared|produces)
+
+    def test_an_engine_edit_does_not_move_an_operation_that_never_sees_a_pose(self):
+        for operation in ('retrieve_zinc','admet','graphs','docking_vina','prepare_structures'):
+            with self.subTest(operation=operation):
+                self.assertEqual(self.digest_with_edited_engine(operation),self.digest(operation))
+
+    def test_an_engine_edit_still_moves_every_operation_that_reads_one(self):
+        from biomolexplorer.stage_cache import GNINA_READERS
+        for operation in sorted(GNINA_READERS):
+            with self.subTest(operation=operation):
+                self.assertNotEqual(self.digest_with_edited_engine(operation),self.digest(operation))
+
+    def test_the_consensus_reads_a_bare_gnina_pose_folder_through_the_engine(self):
+        """Why ``consensus`` is a reader: the ranked number comes from here.
+
+        With no table beside the poses, ``read_scores`` falls through to
+        ``read_results(folder,'gnina')``, whose score is ``pose_metrics``.
+        """
+        import tempfile
+        from biomolexplorer.consensus_io import read_scores
+        with tempfile.TemporaryDirectory() as folder:
+            pose=Path(folder)/'MOL1_1ABC.lig.sdf'
+            pose.write_text('MOL1\n\n\n  0  0  0  0  0  0  0  0  0  0999 V2000\nM  END\n'
+                            '> <minimizedAffinity>\n-7.5\n\n$$$$\n')
+            rows=list(read_scores(folder,'gnina'))
+        self.assertEqual([row['score'] for row in rows],[-7.5])
