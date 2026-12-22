@@ -9,6 +9,38 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-21 — The SwissADME comparison: the descriptor is the whole distance (#111)
+
+The last open part of #111's scope 5 was a manual submission to SwissADME,
+manual because the service's terms of use forbid automated collection. Fifteen
+molecules went in: five from the real case of 2026-12-18, ten as controls with a
+published answer.
+
+Fed the descriptors the service itself returns, this implementation of the
+published contours reproduces the service's own classification in **29 of 30**
+calls; fed this platform's RDKit descriptors, in 22. That separates the two
+causes scope 5 existed to separate: the geometry answers for the service once it
+has the service's descriptor, and the eight differences are the descriptor
+alone. The ellipse reconstruction gains a second, independent validation — on
+the six molecules where the descriptors coincide, the margins come out equal to
+the article's published margins, four of them in the thousandths.
+
+Two things the submission settled that were open. Today's service does **not**
+fully reproduce the 2016 article: in 13 comparisons with a published answer, two
+diverge (gabapentin and maropitant on BBB), and in both this implementation
+sides with the article — for gabapentin the 2016 WLOGP is demonstrably the one
+the published confusion matrix requires. And quinacrine's `BBB−`, which the
+2026-12-18 report flagged as not robust, was on the wrong side: with the
+authors' own descriptor it is `BBB+`, and the service agrees. Its `HIA+`, the
+agreement that report celebrated, is confirmed with a comfortable margin.
+
+No code changes. What changes is what can be claimed, and `admet_research.md`
+now says it in both languages. "Equivalent to SwissADME" still cannot be
+claimed, and is not the goal.
+
+Evidence:
+[docs/validation/boiled_egg_swissadme_2026-12-21/](docs/validation/boiled_egg_swissadme_2026-12-21/).
+
 ## 2026-12-21 — A skipped consensus now names the sources it read (#148)
 
 Since the consensus was generalized to any number of sources, a run that found
