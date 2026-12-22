@@ -13,6 +13,46 @@ from .templates import RESOURCE_ROOT
 from .bindings import dependencies
 
 
+# Two imports of ``gnina_engine`` are local to a branch: one in
+# ``input_validation``, inside the branch that validates a GNINA pose, and one
+# in ``docking_data.score``, inside the branch that reads a GNINA pose file.
+# The closure walk is syntactic -- ``ast`` over the whole file, not the branch
+# that runs -- and ``input_validation`` is seeded into every operation, so both
+# imports put the GNINA engine in all eighteen closures. A docstring in that
+# engine then moved the identity of ``retrieve_zinc``, which has never seen a
+# pose, and each such move costs a hand-written audit of the compatibility map.
+#
+# These are the operations that may actually read what the engine writes:
+#
+#   ``docking_gnina``   produces GNINA poses; its wrapper and
+#                       ``gnina_docking_config`` import the engine at module
+#                       level, so this rule never reaches it.
+#   ``gnina_rescoring`` likewise, through ``wrappers/gnina.py`` and
+#                       ``gnina_config``.
+#   ``consensus``       declares ``base_gnina_path`` and accepts both GNINA
+#                       kinds. For a bare pose folder -- no table beside it --
+#                       ``consensus_io.read_scores`` falls through to
+#                       ``docking_data.read_results(folder,'gnina')``, which
+#                       calls ``score(path,'gnina')``, which is
+#                       ``pose_metrics``. The number that enters the ECR
+#                       ranking is therefore produced here, and a change in
+#                       how it is read must invalidate the consensus that
+#                       used it. This is the boundary case #149 asked about,
+#                       and the answer is a scientific dependency, not a
+#                       passing-through.
+#   ``pose_validation`` accepts ``gnina`` and ``gnina_docking`` poses. Its own
+#                       wrapper measures geometry and never reads a metric,
+#                       but the declared contract admits the artifact, and
+#                       serving a stale validation is worse than invalidating
+#                       one that did not need it.
+#
+# ``INPUT_PORTS`` is the authoritative statement of what each operation
+# accepts; ``tests/test_stage_cache.py`` (``GninaClosureTests``) pins this set
+# against it, so admitting a GNINA kind anywhere else fails loudly instead of
+# silently serving old results as new.
+GNINA_READERS = frozenset({'docking_gnina', 'gnina_rescoring', 'consensus', 'pose_validation'})
+
+
 def file_digest(path):
     with Path(path).open('rb') as stream:
         digest = hashlib.sha256()
@@ -142,6 +182,9 @@ def operation_digest(operation):
     while pending:
         module=pending.pop()
         if operation!='dynamics_dock6' and module in {'biomolexplorer.md_inputs','biomolexplorer.md_engine','biomolexplorer.md_analysis','biomolexplorer.md_config','biomolexplorer.md_cache','biomolexplorer.md_results'}:continue
+        # See GNINA_READERS: a branch that only runs for a GNINA pose is not a
+        # dependency of an operation that can never be given one.
+        if module=='biomolexplorer.gnina_engine' and operation not in GNINA_READERS:continue
         if module.startswith('biomolexplorer.ui.') or module.startswith('biomolexplorer.') and module.split('.')[1] in infrastructure:continue
         if module in visited:continue
         visited.add(module);path=SOURCE_ROOT.joinpath(*module.split('.')).with_suffix('.py')

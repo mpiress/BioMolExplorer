@@ -222,6 +222,36 @@ possível: a lista está em `RAW_KEYED`, em `tests/test_processing_identity.py`.
 Editá-los invalida resultados já calculados. Se o bloco novo precisa de algo
 deles, acrescente o comportamento em outro módulo.
 
+### A largura do fecho
+
+O caminhamento do fecho é sintático: `ast` sobre o arquivo inteiro, não sobre o
+ramo que executa. Um `import` escrito dentro de um `if` entra no fecho mesmo
+quando a condição nunca é verdadeira para aquela operação. Como
+`input_validation` está semeado no fecho de **toda** operação, um import
+assim, escrito ali, espalha um motor por dezoito identidades.
+
+Foi o que aconteceu com o GNINA (#149): `input_validation` importa
+`gnina_engine` dentro do ramo que valida uma pose do GNINA, e `docking_data.score`
+faz o mesmo dentro do ramo que lê uma. Um docstring no motor movia a identidade
+de `retrieve_zinc`, que nunca viu uma pose, e cada movimento desses custa uma
+auditoria escrita à mão. `GNINA_READERS`, em `stage_cache.py`, é a lista das
+operações que de fato podem receber uma pose do GNINA; para as demais, o módulo
+é pulado. A regra equivalente para a dinâmica molecular está na linha acima, e
+veio antes.
+
+Duas coisas a respeitar ao escrever uma regra dessas. A primeira é que a lista
+não pode ser adivinhada: `INPUT_PORTS`, em `artifact_contracts.py`, é a
+declaração autoritativa do que cada operação aceita, e a trava em
+`tests/test_stage_cache.py` compara a lista com ela — admitir uma espécie nova
+em outra operação quebra a suíte em vez de servir resultado velho como novo. A
+segunda é que o caso de fronteira se decide lendo o código, não o nome da
+operação: o `consensus` parecia só atravessar o motor pela validação de entrada,
+e não é o caso — com uma pasta de poses sem tabela ao lado,
+`consensus_io.read_scores` cai em `docking_data.read_results(pasta,'gnina')`, e o
+número que entra no ranqueamento sai de `pose_metrics`. Na dúvida, mantenha a
+operação na lista: invalidar demais custa um recálculo, e servir resultado velho
+como novo custa a confiança no resultado.
+
 ## O que testar
 
 | Verificação | Onde ela mora hoje |
@@ -230,6 +260,7 @@ deles, acrescente o comportamento em outro módulo.
 | Uma diferença nomeia o campo que divergiu | o mesmo arquivo, um teste por dimensão |
 | A unidade é registrada uma vez, com o motivo | o mesmo arquivo, um teste por cache |
 | As identidades do processamento não se movem sem auditoria | `tests/test_processing_identity.py` |
+| Um motor só move as identidades que o leem, e a lista bate com o contrato | `tests/test_stage_cache.py` (`GninaClosureTests`) |
 | O contrato de conteúdo recusa um arquivo inválido | `tests/test_content_store.py` (`ValidationContractTests`) |
 | As portas aceitam e recusam o que declaram | `tests/test_strict_pipeline_ports.py`, `tests/test_semantic_artifacts.py` |
 
