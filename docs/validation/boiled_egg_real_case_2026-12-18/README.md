@@ -44,6 +44,14 @@ de absorção, o que é coerente com um fármaco administrado por via oral; a
 heurística local, não. Essa é precisamente a diferença estrutural que a #111
 descreve ao exigir suporte a elipse rotacionada, agora observável em um caso.
 
+> **Resolvido em 21/12/2026.** A ressalva abaixo estava certa, e a submissão
+> manual ao SwissADME fechou a pergunta que ela deixava aberta: com o descritor
+> dos próprios autores, a quinacrina é **BBB+** (margem −0,2243), e o serviço diz
+> o mesmo (`BBB permeant: Yes`). O `BBB−` registrado nesta tabela está do lado
+> errado, por conta do nosso WLOGP, não do contorno. O `HIA+` está confirmado,
+> com margem folgada. Ver
+> [boiled_egg_swissadme_2026-12-21](../boiled_egg_swissadme_2026-12-21/), §6.
+
 **A classificação BBB− da quinacrina não é robusta.** A margem é +0,012, ou seja,
 a molécula está a doze milésimos de unidade normalizada de fora do contorno. A
 substituição de descritores desta plataforma desloca as moléculas por muito mais

@@ -1,0 +1,16 @@
+molecule_number,group,name,smiles,reference_name,tpsa_biomolexplorer,logp_biomolexplorer,hia_published,tpsa_published_hia,wlogp_published_hia,wlogp_delta_hia,bbb_published,tpsa_published_bbb,wlogp_published_bbb,wlogp_delta_bbb
+1,A,Donepezil,COc1cc2c(cc1OC)C(=O)C(CC1CCN(Cc3ccccc3)CC1)C2,Donepezil,38.77,4.3611,,,,,+,38.77,3.830,+0.531
+2,A,Tacrine,Nc1c2c(nc3ccccc13)CCCC2,Tacrine,38.91,2.6958,+,38.91,0.670,+2.026,,,,
+3,A,Galantamine,COc1ccc2c3c1O[C@H]1C[C@@H](O)C=C[C@@]31CCN(C)C2,,41.93,1.8503,,,,,,,,
+4,A,Rivastigmine,CCN(C)C(=O)Oc1cccc([C@H](C)N(C)C)c1,,32.78,2.7597,,,,,,,,
+5,A,Quinacrine,CCN(CC)CCCC(C)Nc1c2ccc(Cl)cc2nc2ccc(OC)cc12,,37.39,5.9724,,,,,,,,
+6,B,Gabapentin,NCC1(CC(O)=O)CCCCC1,Gabapentin,63.32,1.3703,,,,,-,63.32,-1.370,+2.740
+7,B,Apricitabine,Nc1ccn(C2COC(CO)S2)c(=O)n1,Apricitabine,115.67,-0.5941,+,115.64,5.340,-5.934,,,,
+8,B,Maropitant,COc1ccc(cc1CNC1C2CCN(CC2)C1C(c1ccccc1)c1ccccc1)C(C)(C)C,Maropitant (Pfizer-NK1r-antagonist-2),24.50,6.3772,,,,,+,24.50,5.840,+0.537
+9,B,Raloxifene,Oc1ccc(cc1)-c1sc2cc(O)ccc2c1C(=O)c1ccc(OCCN2CCCCC2)cc1,Raloxifene,98.24,6.0752,+,97.49,1.560,+4.515,,,,
+10,B,Itraconazole,CCC(C)n1ncn(-c2ccc(cc2)N2CCN(CC2)c2ccc(OCC3COC(Cn4cncn4)(O3)c3ccc(Cl)cc3Cl)cc2)c1=O,Itraconazole,104.70,5.5773,+,104.64,0.960,+4.617,,,,
+11,B,Conivaptan,Cc1nc2CCN(C(=O)c3ccc(NC(=O)c4ccccc4-c4ccccc4)cc3)c3ccccc3-c2[nH]1,Conivaptan,78.09,6.5073,+,78.02,4.730,+1.777,,,,
+12,B,Terbinafine,CN(CC=CC#CC(C)(C)C)Cc1cccc2ccccc12,Terbinafine,3.24,4.8773,+,3.24,4.810,+0.067,,,,
+13,B,Alniditan,C(CNCC1CCc2ccccc2O1)CNC1=NCCCN1,Alniditan,57.68,1.2988,,,,,-,57.68,0.540,+0.759
+14,B,Carteolol,CC(C)(C)NCC(O)COc1cccc2NC(=O)CCc12,Carteolol,70.59,1.6991,+,70.50,0.730,+0.969,-,70.59,1.130,+0.569
+15,B,Pfizer14-NK1r-antagonist,COc1cc2CC(C)N(c2cc1CNC1CCCNC1c1ccccc1)S(C)(=O)=O,Pfizer14-NK1r-antagonist,79.05,2.9887,,,,,-,79.05,2.830,+0.159
