@@ -228,27 +228,57 @@ condition is never true for that operation. And because `input_validation` is
 seeded into **every** operation's closure, an import like that, written there,
 spreads one engine across eighteen identities.
 
-That is what happened with GNINA (#149): `input_validation` imports
-`gnina_engine` inside the branch that validates a GNINA pose, and
-`docking_data.score` does the same inside the branch that reads one. A docstring
-in the engine moved the identity of `retrieve_zinc`, which has never seen a
-pose, and each such move costs a hand-written audit. `GNINA_READERS`, in
-`stage_cache.py`, is the list of operations that can actually be handed a GNINA
-pose; for the rest the module is skipped. The equivalent rule for molecular
-dynamics is on the line above, and came first.
+That is what happened with GNINA (#149) and then with every other kind (#154).
+`validate_file` is a dispatcher: one branch per artifact kind, each branch
+importing that kind's reader locally — `md_inputs` for the receptor,
+`zinc_retrieval` for the download list, `visualizations` for the image,
+`structure_selection` for the `.cif`, `gnina_engine` for the pose. With no rule
+at all, every identity carries the reader of every kind: a comment in the ZINC
+reader moved the identity of `admet`, which can only be given a compound table.
+Measured before the rule, 23 files moved 16 or more of the 18 identities.
 
-Two things to respect when writing such a rule. The list cannot be guessed:
-`INPUT_PORTS`, in `artifact_contracts.py`, is the authoritative statement of
-what each operation accepts, and the fence in `tests/test_stage_cache.py`
-compares the list against it — admitting a new kind elsewhere breaks the suite
-instead of serving old results as new. And the boundary case is decided by
-reading the code, not the operation's name: `consensus` looked like it only
-passed through the engine via input validation, and it does not — with a pose
-folder and no table beside it, `consensus_io.read_scores` falls through to
+The contract decides, not an operation's name. `INPUT_PORTS`, in
+`artifact_contracts.py`, declares what each operation accepts, `output_kind`
+what it produces, and `kind_readers`, in `stage_cache.py`, turns a set of kinds
+into the list of who may read one. Two maps say what serves which kind:
+
+- `KIND_MODULES` is module-level: files that exist only to serve their own
+  kinds, and therefore stay out of the closure of whoever cannot be given one,
+  whatever door leads to them. The `md_*` family and `gnina_engine` are these.
+- `DISPATCH_READERS` is door-level: files that serve other purposes too, of
+  which only the dispatcher's branch is gated. Blocking them by module would
+  hide a dependency that is real at another door, which is the failure that
+  serves old results as new. `visualizations`, for one, still moves the identity
+  of everything that draws: `admet` imports it through its own wrapper.
+
+An import added to the dispatcher and declared in neither map stays in every
+closure. The default errs towards invalidating too much, and
+`tests/test_stage_cache.py` (`DispatcherClosureTests`) fails until somebody
+declares, on purpose, the kind it serves — or, in `UNGATED`, why it cannot be
+gated.
+
+Three things to respect here. Gating a door is only sound where the branch
+cannot run: `md_inputs.validate_structure` passes `structures` back into the
+dispatcher, but refuses anything but `.pdb` before it, and `read_selected` is
+imported only for `.cif`/`.mmcif`. Check the chain at the caller, not the name.
+Some branches are reachable from outside the operation's own ports:
+`validate_bundle` sends any image inside a bundle of any kind to the
+visualization branch, which is why `visualizations` sits in `UNGATED`, declared
+and open, with the reason written down. And the boundary case is decided by
+reading the code: `consensus` looked like it only passed through the GNINA
+engine via input validation, and it does not — with a pose folder and no table
+beside it, `consensus_io.read_scores` falls through to
 `docking_data.read_results(folder,'gnina')`, and the number that enters the
 ranking comes from `pose_metrics`. When in doubt, keep the operation on the
 list: invalidating too much costs a recomputation, and serving old results as
 new costs trust in the result.
+
+The rule also repairs the opposite direction, which is the worse one. While the
+`md_*` exclusion keyed on the name `dynamics_dock6`, it covered less than the
+code runs: `gnina_rescoring` and `pose_validation` accept `receptor_pdb` and
+`molecular_poses`, both kinds reach `md_inputs.validate_structure`, and
+hardening that validation did not invalidate a rescoring made under the loose
+rule. An exclusion driven by the kind covers both directions at once.
 
 ## What to test
 
@@ -258,7 +288,8 @@ new costs trust in the result.
 | A difference names the field that diverged | the same file, one test per dimension |
 | The unit is recorded once, with its reason | the same file, one test per cache |
 | Processing identities do not move without an audit | `tests/test_processing_identity.py` |
-| An engine moves only the identities that read it, and the list matches the contract | `tests/test_stage_cache.py` (`GninaClosureTests`) |
+| A kind's reader moves only the identities the contract lets read it | `tests/test_stage_cache.py` (`DispatcherClosureTests`) |
+| Hardening a validation moves the identity of whoever runs it | the same file, the direction that serves old results as new |
 | The content contract refuses an invalid file | `tests/test_content_store.py` (`ValidationContractTests`) |
 | The ports accept and refuse what they declare | `tests/test_strict_pipeline_ports.py`, `tests/test_semantic_artifacts.py` |
 

@@ -230,27 +230,60 @@ quando a condição nunca é verdadeira para aquela operação. Como
 `input_validation` está semeado no fecho de **toda** operação, um import
 assim, escrito ali, espalha um motor por dezoito identidades.
 
-Foi o que aconteceu com o GNINA (#149): `input_validation` importa
-`gnina_engine` dentro do ramo que valida uma pose do GNINA, e `docking_data.score`
-faz o mesmo dentro do ramo que lê uma. Um docstring no motor movia a identidade
-de `retrieve_zinc`, que nunca viu uma pose, e cada movimento desses custa uma
-auditoria escrita à mão. `GNINA_READERS`, em `stage_cache.py`, é a lista das
-operações que de fato podem receber uma pose do GNINA; para as demais, o módulo
-é pulado. A regra equivalente para a dinâmica molecular está na linha acima, e
-veio antes.
+Foi o que aconteceu com o GNINA (#149) e, depois, com todas as outras espécies
+(#154). `validate_file` é um despachante: um ramo por espécie de artefato, cada
+ramo importando localmente o leitor daquela espécie — `md_inputs` para o
+receptor, `zinc_retrieval` para a lista de downloads, `visualizations` para a
+imagem, `structure_selection` para o `.cif`, `gnina_engine` para a pose. Sem
+regra nenhuma, toda identidade carrega o leitor de toda espécie: um comentário
+no leitor do ZINC movia a identidade do `admet`, que só pode receber uma tabela
+de compostos. Medidos antes da regra, 23 arquivos moviam 16 ou mais das 18
+identidades.
 
-Duas coisas a respeitar ao escrever uma regra dessas. A primeira é que a lista
-não pode ser adivinhada: `INPUT_PORTS`, em `artifact_contracts.py`, é a
-declaração autoritativa do que cada operação aceita, e a trava em
-`tests/test_stage_cache.py` compara a lista com ela — admitir uma espécie nova
-em outra operação quebra a suíte em vez de servir resultado velho como novo. A
-segunda é que o caso de fronteira se decide lendo o código, não o nome da
-operação: o `consensus` parecia só atravessar o motor pela validação de entrada,
-e não é o caso — com uma pasta de poses sem tabela ao lado,
-`consensus_io.read_scores` cai em `docking_data.read_results(pasta,'gnina')`, e o
-número que entra no ranqueamento sai de `pose_metrics`. Na dúvida, mantenha a
-operação na lista: invalidar demais custa um recálculo, e servir resultado velho
-como novo custa a confiança no resultado.
+Quem decide é o contrato, não o nome de uma operação. `INPUT_PORTS`, em
+`artifact_contracts.py`, declara o que cada operação aceita, `output_kind` o que
+ela produz, e `kind_readers`, em `stage_cache.py`, transforma um conjunto de
+espécies na lista de quem pode ler uma. Dois mapas dizem o que serve a que
+espécie:
+
+- `KIND_MODULES` é por módulo: arquivos que existem só para servir as suas
+  espécies, e que por isso ficam fora do fecho de quem não as recebe, seja qual
+  for a porta que leve até eles. É o caso da família `md_*` e do `gnina_engine`.
+- `DISPATCH_READERS` é por porta: arquivos que servem também a outros fins, e
+  dos quais só o ramo do despachante é fechado. Fechá-los por módulo esconderia
+  uma dependência verdadeira em outra porta, que é a falha que serve resultado
+  velho como novo. `visualizations`, por exemplo, continua movendo a identidade
+  de tudo que desenha: o `admet` o importa pelo próprio wrapper.
+
+Um import novo no despachante, declarado em nenhum dos mapas, fica no fecho de
+todo mundo. O padrão erra para o lado de invalidar demais, e
+`tests/test_stage_cache.py` (`DispatcherClosureTests`) falha até alguém declarar
+de propósito a espécie que ele serve — ou, em `UNGATED`, por que ele não pode ser
+fechado.
+
+Três coisas a respeitar ao mexer nisso. A primeira é que fechar uma porta só é
+sólido quando o ramo não pode executar: `md_inputs.validate_structure` devolve
+`structures` ao despachante, mas recusa o que não for `.pdb` antes disso, e
+`read_selected` só é importado para `.cif`/`.mmcif`. Confira a cadeia no
+chamador, não o nome. A segunda é que há ramo alcançável por fora das portas da
+operação: `validate_bundle` manda qualquer imagem dentro de um pacote de
+qualquer espécie para o ramo da visualização, e é por isso que `visualizations`
+está em `UNGATED`, declarado e aberto, com o motivo escrito. A terceira é que o
+caso de fronteira se decide lendo o código: o `consensus` parecia só atravessar o
+motor do GNINA pela validação de entrada, e não é o caso — com uma pasta de poses
+sem tabela ao lado, `consensus_io.read_scores` cai em
+`docking_data.read_results(pasta,'gnina')`, e o número que entra no ranqueamento
+sai de `pose_metrics`. Na dúvida, mantenha a operação na lista: invalidar demais
+custa um recálculo, e servir resultado velho como novo custa a confiança no
+resultado.
+
+A regra conserta também a direção contrária, que é a pior. Enquanto a exclusão
+da família `md_*` esteve presa ao nome `dynamics_dock6`, ela cobria menos do que
+o código executa: `gnina_rescoring` e `pose_validation` aceitam `receptor_pdb` e
+`molecular_poses`, as duas espécies caem no ramo que chama
+`md_inputs.validate_structure`, e endurecer aquela validação não invalidava um
+rescoring feito sob a regra frouxa. Uma exclusão dirigida pela espécie cobre as
+duas direções de uma vez.
 
 ## O que testar
 
@@ -260,7 +293,8 @@ como novo custa a confiança no resultado.
 | Uma diferença nomeia o campo que divergiu | o mesmo arquivo, um teste por dimensão |
 | A unidade é registrada uma vez, com o motivo | o mesmo arquivo, um teste por cache |
 | As identidades do processamento não se movem sem auditoria | `tests/test_processing_identity.py` |
-| Um motor só move as identidades que o leem, e a lista bate com o contrato | `tests/test_stage_cache.py` (`GninaClosureTests`) |
+| O leitor de uma espécie só move as identidades que o contrato deixa lê-la | `tests/test_stage_cache.py` (`DispatcherClosureTests`) |
+| Endurecer uma validação move a identidade de quem a executa | o mesmo arquivo, a direção que serve resultado velho como novo |
 | O contrato de conteúdo recusa um arquivo inválido | `tests/test_content_store.py` (`ValidationContractTests`) |
 | As portas aceitam e recusam o que declaram | `tests/test_strict_pipeline_ports.py`, `tests/test_semantic_artifacts.py` |
 
