@@ -53,7 +53,7 @@ e `graph_scope`. A visualização salva relaciona cada subconjunto ao seu arquiv
 em `compound_exports`. Análises de entradas diferentes continuam separadas.
 
 Os arquivos também aparecem em **Arquivos desta análise**. Nas configurações de
-Vina ou DOCK6, conecte a saída do bloco de grafos à entrada de compostos e escolha
+Vina, DOCK6 ou GNINA, conecte a saída do bloco de grafos à entrada de compostos e escolha
 os arquivos desejados no seletor. Os rótulos distinguem **Grafo completo**,
 **MCC / LCC · Componente 1** e **Componente N**, mantendo a análise/origem e o
 caminho do arquivo. É possível escolher um ou vários subconjuntos; a seleção

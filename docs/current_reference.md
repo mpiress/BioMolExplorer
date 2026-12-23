@@ -1,6 +1,6 @@
 # Referência do código atual
 
-2026-11-13, revisado em 2026-11-26 · BioMolExplorer 2.2.0
+2026-11-13, revisado em 2026-12-23 · BioMolExplorer 2.2.0
 
 Fonte da verdade: os arquivos presentes neste checkout, incluindo implementações ainda não commitadas. Esta é uma auditoria documental, não uma certificação de release nem uma afirmação de instalação das alterações. Relatórios históricos descrevem o estado na data indicada.
 
@@ -27,13 +27,14 @@ python -m biomolexplorer.log_report --help
 | `--log-dir` | `BIOMOL_LOG_DIR` ou `logs/` conforme o contexto |
 | `--worker-python` | Python atual quando omitido |
 | `--dock6-path` | Raiz explícita da instalação ou descoberta pelo resolvedor |
+| `--gnina-path` | Executável do GNINA, ou a pasta que o contém; motor opcional que todo projeto passa a oferecer |
 | `--language` | `en`; escolhas em `resources/i18n/locales.json` |
 
 A CLI científica não é um servidor REST. As rotas web oferecem recursos autorizados de relatório/visualização e o host Flet; requisições internas dos workers não são operações públicas da CLI.
 
 ## Operações ativas e valores padrão
  
-Há 16 operações científicas registradas e o bloco `import_results`, exclusivo do workspace. Chaves JSON desconhecidas são recusadas. Uma função pode conservar argumentos legados que o registro público não aceita. Campos obrigatórios abaixo são exigências da API; vínculos tipados podem fornecê-los na execução. `md_inputs`, `md_seed_path` e `md_cache_epoch` são metadados de execução/cache, não controles científicos comuns.
+Há 18 operações científicas registradas e o bloco `import_results`, exclusivo do workspace. Chaves JSON desconhecidas são recusadas. Uma função pode conservar argumentos legados que o registro público não aceita. Campos obrigatórios abaixo são exigências da API; vínculos tipados podem fornecê-los na execução. `md_inputs`, `md_seed_path` e `md_cache_epoch` são metadados de execução/cache, não controles científicos comuns.
 
 ### dynamics_dock6
 
@@ -292,6 +293,36 @@ Há 16 operações científicas registradas e o bloco `import_results`, exclusiv
 | `receptor_prepared` | não | `true` |
 | `dock6_mode` | não | `"auto"` |
 
+### docking_gnina
+
+`wrappers.gnina_docking.perform_docking_gnina`
+
+| Parâmetro | Obrigatório | Padrão da função |
+| --- | --- | --- |
+| `base_input_path` | sim | `—` |
+| `target` | sim | `—` |
+| `base_selected_mols` | sim | `—` |
+| `mol_filename` | sim | `—` |
+| `pdb_code` | não | `null` |
+| `pH` | não | `7.4` |
+| `sizeof_box` | não | `[24, 24, 24]` |
+| `exhaustiveness` | não | `20` |
+| `num_modes` | não | `10` |
+| `preparation_options` | não | `null` |
+| `receptor_prepared` | não | `true` |
+| `gnina_path` | não | `null` |
+| `ranking_metric` | não | `"CNNaffinity"` |
+| `cnn_scoring` | não | `"rescore"` |
+| `cnn_model` | não | `""` |
+| `scoring` | não | `""` |
+| `use_gpu` | não | `false` |
+| `gpu_device` | não | `0` |
+| `cpu_count` | não | `0` |
+| `seed` | não | `null` |
+| `timeout` | não | `3600.0` |
+
+A busca gera conformações próprias dentro da caixa declarada e a tabela publicada registra em `ranking_metric` e `ranking_direction` a métrica que a ordenou. `seed` sozinho não garante repetição: a coluna `repeatable` só é verdadeira com semente, uma única thread e sem GPU. `gnina_path` vazio entrega a escolha ao resolvedor, nesta ordem: o caminho que o projeto registrou (o que `--gnina-path` preenche), `BIOMOL_GNINA_PATH`, o `PATH` do worker científico e as pastas usuais de compilação. Um caminho configurado que não existe devolve nenhum: o bloco recusa em vez de executar outro binário.
+
 ### consensus
 
 `wrappers.docking.generate_consensus`
@@ -303,6 +334,34 @@ Há 16 operações científicas registradas e o bloco `import_results`, exclusiv
 | `repulsion_weight` | não | `1.0` |
 | `base_vina_path` | não | `null` |
 | `base_dock6_path` | não | `null` |
+| `base_gnina_path` | não | `null` |
+| `ranking_sources` | não | `null` |
+| `pairing` | não | `all` |
+| `pose_order` | não | `null` |
+
+`base_gnina_path` aceita os dois modos do GNINA e vale como uma fonte só. `ranking_sources` é a forma geral, para fontes nomeadas fora das três portas. `pairing` é `all` ou `any-two`. `pose_order` declara qual fonte fala pela linha; ausente, vale `('dock6', 'vina')`. O modelo e seus limites estão em [consenso de docking](docking_consensus.md).
+
+### gnina_rescoring
+
+`wrappers.gnina.rescore_poses`
+
+| Parâmetro | Obrigatório | Padrão da função |
+| --- | --- | --- |
+| `base_input_path` | sim | `—` |
+| `target` | não | `"MeuAlvo"` |
+| `base_selected_mols` | não | `null` |
+| `pose_inputs` | não | `null` |
+| `selected_receptors` | não | `null` |
+| `selected_ligands` | não | `null` |
+| `excluded_pairs` | não | `null` |
+| `gnina_path` | não | `null` |
+| `ranking_metric` | não | `"CNNaffinity"` |
+| `cnn_scoring` | não | `"rescore"` |
+| `cnn_model` | não | `""` |
+| `cpu_count` | não | `0` |
+| `timeout` | não | `600.0` |
+
+Reavalia poses que já existem sem mover um átomo: não há caixa, semente, exaustividade nem GPU nesta lista, porque não há busca. O score de origem continua na linha, ao lado das métricas da rede. A porta de entrada aceita poses de Vina, DOCK6, consenso e poses genéricas, e não as do próprio GNINA.
 
 ### pose_validation
 

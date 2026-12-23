@@ -3,7 +3,7 @@
 ## Tool used
 
 UCSF Chimera is the only preparation tool for Prepare for docking, Redocking,
-Vina docking and DOCK6 docking. Historical `auto` and `python` configurations
+Vina docking, DOCK6 docking and GNINA docking. Historical `auto` and `python` configurations
 are normalized to `legacy_chimera`, including saved projects and resumed runs.
 AmberTools and Meeko are not selectable preparation backends for these blocks.
 ChimeraX does not interpret the Chimera scripts.
@@ -27,7 +27,7 @@ No block uses a standalone AmberTools environment. Native Amber Score uses the u
 ChEMBL, PubChem, ZINC and uploaded compounds follow the same preparation route.
 RDKit may generate an initial SMILES conformer; Open Babel converts formats.
 Chimera assigns final charges and performs minimization. MOL2/PDBQT exports
-retain the chosen charge method. Vina and DOCK6 remain the docking engines.
+retain the chosen charge method. Vina, DOCK6 and GNINA are the docking engines; GNINA is optional and reads the same prepared PDBQT Vina receives.
 
 Redocking validates PDB, ligand, residue, chain and cofactors before the
 calculations. Install Chimera, Open Babel and the selected docking engine in the
@@ -61,7 +61,7 @@ the reference represents only an observed fragment.
 
 ## Concurrency and resource use
 
-Vina, DOCK6 and Prepare for docking share candidate preparation. Independent molecules use a bounded queue and private temporary Chimera directories. Charge methods, pH, minimization and chemical validation are unchanged. When both formats are requested, they are exported from the same prepared conformation without repeating charge calculation.
+Vina, DOCK6, GNINA and Prepare for docking share candidate preparation. Independent molecules use a bounded queue and private temporary Chimera directories. Charge methods, pH, minimization and chemical validation are unchanged. When both formats are requested, they are exported from the same prepared conformation without repeating charge calculation.
 
 Admission respects the worker CPU budget (normally two in the workspace), half the effective CPUs, available-memory estimates and a ceiling of four. CPU affinity/quotas and cgroup-v2 limits are considered. The estimate reserves at least 1 GiB and, when larger, 25% of available memory, with a 1 GiB allowance per process. Unknown or small available memory leads to serial preparation. This is a conservative admission policy, not a hard memory limit or a guarantee against OOM for every molecule.
 

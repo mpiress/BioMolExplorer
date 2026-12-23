@@ -393,7 +393,7 @@ and logs the problem without overwriting existing data.
 
 ## Exact active parameter reference
 
-Inventory extracted from the current registry without executing calculations. Required means required by the API; the UI may supply the value. Optional does not mean valid for every combination: validators check types, domains and dependencies. The CLI exposes 16 scientific operations; `import_results` is the 17th block type, managed by the workspace rather than the CLI. Names below are API keys, not translated UI labels.
+Inventory extracted from the current registry without executing calculations. Required means required by the API; the UI may supply the value. Optional does not mean valid for every combination: validators check types, domains and dependencies. The CLI exposes 18 scientific operations; `import_results` is the 19th block type, managed by the workspace rather than the CLI. Names below are API keys, not translated UI labels.
 
 ### API dynamics_dock6
 
@@ -507,6 +507,16 @@ Inventory extracted from the current registry without executing calculations. Re
 | --- | --- |
 | `base_input_path`, `target`, `base_selected_mols`, `dock6_app_path`, `charge_type`, `mol_filename` | `pdb_code`, `base_vina_path`, `density`, `radius`, `distance`, `conformer_search_type`, `plot_max_residues`, `pH`, `preparation_options`, `receptor_prepared`, `dock6_mode` |
 
+### API docking_gnina
+
+`wrappers.gnina_docking.perform_docking_gnina`
+
+| Required | Optional |
+| --- | --- |
+| `base_input_path`, `target`, `base_selected_mols`, `mol_filename` | `pdb_code`, `pH`, `sizeof_box`, `exhaustiveness`, `num_modes`, `preparation_options`, `receptor_prepared`, `gnina_path`, `ranking_metric`, `cnn_scoring`, `cnn_model`, `scoring`, `use_gpu`, `gpu_device`, `cpu_count`, `seed`, `timeout` |
+
+This block searches: it generates its own conformations inside the declared box, with the centre the preparation wrote and the same prepared ligand Vina receives. `ranking_metric` chooses among `CNNaffinity`, `CNNscore` and `minimizedAffinity`, and the published table records the metric and its direction, so the generalized consensus reads it as one more source. `use_gpu` and `gpu_device` are optional in both directions. `seed` alone promises no repetition: `repeatable` is true only with a seed, one thread and no GPU. Installation, modes and kinds of evidence are in [docking engines](docking_engines.md).
+
 ### API consensus
 
 `wrappers.docking.generate_consensus`
@@ -516,6 +526,16 @@ Inventory extracted from the current registry without executing calculations. Re
 | `base_input_path`, `target` | `repulsion_weight`, `base_vina_path`, `base_dock6_path`, `base_gnina_path`, `ranking_sources`, `pairing`, `pose_order` |
 
 `base_gnina_path` accepts both GNINA modes (docking and rescoring) and counts as a single source. `ranking_sources` is the general form, for named sources outside the three ports. `pairing` is `all` (every source must have seen the pair) or `any-two` (at least two). `pose_order` declares which source speaks for the row; absent, it is `('dock6', 'vina')` and the rest follow in declaration order. A `Vina` or `Dock6` folder beside the campaign is still searched when there is a campaign root; GNINA's is not — only the port connects that engine.
+
+### API gnina_rescoring
+
+`wrappers.gnina.rescore_poses`
+
+| Required | Optional |
+| --- | --- |
+| `base_input_path` | `target`, `base_selected_mols`, `pose_inputs`, `selected_receptors`, `selected_ligands`, `excluded_pairs`, `gnina_path`, `ranking_metric`, `cnn_scoring`, `cnn_model`, `cpu_count`, `timeout` |
+
+This block does not search: it rescores poses that already exist, without moving an atom. That is why there is no box, exhaustiveness, seed or GPU in this list. The score that produced the pose stays on the row, beside `CNNscore`, `CNNaffinity` and the empirical affinity, so the second reading never replaces the first. The input port accepts poses from Vina, DOCK6, the consensus and generic poses, and not GNINA's own. `target` is optional here, defaulting to `MeuAlvo`.
 
 ### API pose_validation
 

@@ -308,9 +308,9 @@ O recolhível **O que cada origem significa** separa as quatro naturezas de evid
 Os **avisos sobre a estrutura submetida** — sal ou mistura, estrutura carregada, estrutura grande ou polar — aparecem junto das heurísticas de barreira que eles limitam, e não em uma lista separada. Quando a análise usou ADMET-AI, os endpoints aparecem agrupados pela categoria dos metadados, com nome, tarefa, espécie, unidade e **valor bruto**, sem semáforo e sem corte de 0,5. `ML_Pgp_Broccatelli` é rotulado como inibição de P-gp, não como condição de substrato, e `ML_BBB_Martins` como modelo treinado distinto da heurística BBB local. Ao lado deles, a ficha declara que o domínio de aplicação **não foi avaliado** e que a incerteza **não foi fornecida**.
 
 Seleções de arquivos já salvas nos blocos dispensam nova escolha durante a execução. Em **Execuções**, cada etapa oferece **Remover todos os resultados**, com confirmação; os arquivos podem ser restaurados pelo histórico. A remoção preserva registro e log e fica bloqueada durante execuções ativas.
-### Vina, DOCK6 e consenso
+### Vina, DOCK6, GNINA e consenso
 
-**Docking com Vina** e **Docking com DOCK6** recebem compostos de qualquer bloco que publique moléculas: ChEMBL, PubChem, ZINC, ADMET, fingerprints, grafos, consenso ou importação do usuário. Selecione a tabela na entrada de compostos e conecte separadamente o receptor preparado. Não é obrigatório passar por grafos, ADMET ou pelo outro motor.
+**Docking com Vina**, **Docking com DOCK6** e **Docking com GNINA** recebem compostos de qualquer bloco que publique moléculas: ChEMBL, PubChem, ZINC, ADMET, fingerprints, grafos, consenso ou importação do usuário. Selecione a tabela na entrada de compostos e conecte separadamente o receptor preparado. Não é obrigatório passar por grafos, ADMET ou pelo outro motor.
 
 Para reutilizar conformações, conecte **Vina → DOCK6** ou **DOCK6 → Vina** na entrada de compostos, escolhendo `docking_results.csv` ou a pose desejada. A identidade e o SMILES são preservados; a conversão utiliza a conformação selecionada, sem gerar outra a partir do SMILES. Sem uma pose de entrada, a preparação gera um conformero 3D. DOCK6 usa o centro do sítio do receptor para selecionar esferas e posicionar ligantes recém-gerados; a entrada opcional de poses Vina continua disponível para refinamento de candidatos correspondentes.
 
@@ -328,7 +328,7 @@ Consulte a [formulação matemática e os limites do modelo](docking_consensus.m
 
 ### Validação física das poses
 
-O bloco **Validar poses**, na categoria **Docking**, avalia a plausibilidade física e geométrica das poses de Vina, DOCK6 ou do consenso antes de entregá-las aos blocos seguintes. Ele mede a pose como ela chegou: não realiza docking, não reposiciona o ligante e não altera scores.
+O bloco **Validar poses**, na categoria **Docking**, avalia a plausibilidade física e geométrica das poses de Vina, DOCK6, GNINA ou do consenso antes de entregá-las aos blocos seguintes. Ele mede a pose como ela chegou: não realiza docking, não reposiciona o ligante e não altera scores.
 
 1. Conecte os receptores preparados em **Dados de entrada** e as poses em **Poses para validar**.
 2. Escolha alvos e compostos, ou deixe a seleção vazia para validar tudo o que foi recebido. Um complexo específico pode ser removido da seleção.

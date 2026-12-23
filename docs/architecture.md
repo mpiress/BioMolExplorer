@@ -650,8 +650,10 @@ flowchart LR
     Inputs[Targets e compostos tipados] --> Preparation[Preparo Chimera ou checkpoints compatíveis]
     Preparation --> Vina[Docking Vina]
     Preparation --> Dock[Busca ou avaliação de pose conforme o modo DOCK6]
-    Vina --> Consensus[Uma linha ECR por composto]
+    Preparation --> Gnina[Docking GNINA, motor opcional]
+    Vina --> Consensus[Uma linha ECR por fonte conectada]
     Dock --> Consensus
+    Gnina --> Consensus
     Consensus --> Poses[Referências estruturais correspondentes ao alvo]
     Poses --> Sanitation[Saneamento genérico e parâmetros coerentes]
     Sanitation --> Amber[Amber Score nativo ou compatível em cópia local]

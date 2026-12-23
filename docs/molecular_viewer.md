@@ -19,8 +19,8 @@ Na aplicação desktop, a abertura continua pelo navegador externo.
 | PDB recuperado ou arquivo molecular | **Visualizar estrutura 3D** abre o arquivo selecionado |
 | Tabela de compostos | **3D** gera um conformero local do SMILES; não é uma pose de docking |
 | Redocking concluído | **3D** sobrepõe a melhor pose Vina, receptor e referência disponível |
-| Docking Vina ou DOCK6 | **3D** sobrepõe a melhor pose e seu receptor; uma referência preparada pode acompanhar o resultado |
-| Consenso | **3D Vina** e **3D DOCK6** abrem as poses de cada motor quando seus arquivos e receptores estão disponíveis |
+| Docking Vina, DOCK6 ou GNINA | **3D** sobrepõe a melhor pose e seu receptor; uma referência preparada pode acompanhar o resultado |
+| Consenso | Um botão 3D por fonte conectada — **3D Vina**, **3D DOCK6**, **3D GNINA** — abre as poses daquele motor quando seus arquivos e receptores estão disponíveis |
 
 PDB, PDBQT, MOL2 e SDF são aceitos pelo componente de estruturas. Na abertura de
 um arquivo com vários modelos, **Modelo** permite escolher o modelo. Na cena de
@@ -138,7 +138,7 @@ hidrofóbicos e van der Waals, exibe-se o par mais próximo por resíduo.
 **Footprint** é outra análise: em resultados DOCK6 e no consenso com um PDF
 associado, apresenta energias de van der Waals e eletrostáticas por resíduo,
 comparando a referência com a pose final. O contato van der Waals desenhado em
-3D não é essa energia. Consulte o [manual de docking e consenso](user_manual.md#vina-dock6-e-consenso).
+3D não é essa energia. Consulte o [manual de docking e consenso](user_manual.md#vina-dock6-gnina-e-consenso).
 
 ## Acesso, requisitos e atualização
 

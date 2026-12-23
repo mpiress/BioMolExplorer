@@ -9,6 +9,67 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-23 — The documentation the user is shown had not followed the third engine (#159)
+
+`docs/current_reference.md`, the page nearly every guide's header cites for "the
+exact registered parameters", named GNINA **zero times**. Both operation
+sections were missing, the `--gnina-path` flag was missing, and the consensus
+table listed neither `base_gnina_path` nor `ranking_sources`, `pairing` or
+`pose_order`. It declared 16 scientific operations; there are 18.
+`docs/backend_usage.md`, under a heading that promises an exact reference of the
+active parameters, documented 16 of the 18: `docking_gnina` and
+`gnina_rescoring` had no entry. A promise of exactness that omits two
+operations is worse than no promise.
+
+The landing page `index.html` had not been revisited since the engine shipped:
+the hero capability read "Docking (Vina / DOCK6)", the structural flow chip read
+"Vina → DOCK6 → Consensus", architecture layer 03 listed "Vina and DOCK6", and
+three operation cards described contracts that had since changed — the consensus
+as Vina/DOCK6 only, the preparation exporting "Vina, DOCK6 or both", and pose
+validation accepting Vina, DOCK6 or consensus poses when `INPUT_PORTS` also
+accepts `gnina` and `gnina_docking`. The installation block offered no
+`--gnina-path` although the flag has existed since #146.
+
+The Mermaid diagram in `architecture.md`, rendered in the guide and on the
+portal, drew two engines feeding the consensus. `molecular_viewer.md` named
+GNINA zero times while `pdb_view.py` accepts `.sdf` and the consensus table
+builds one 3D button per connected source. `docs/README.md` was missing **five
+published guides** from its hub, `docking_engines` among them — the main GNINA
+guide — and the root `README.md` still announced 17 block types.
+
+Discoverability was its own defect: of the 24 guides, exactly one was findable
+by searching the portal for "gnina", though nine documented it. Now eleven are.
+
+`scripts/validate_docs.py` grew two fences. Every page in `REFERENCE_PAGES` must
+carry a heading for each registered operation, in the spelling that page uses,
+so a page promising a per-operation reference cannot quietly omit one. And every
+count of operations, block types or portal cards is read from the registry and
+the builder rather than trusted: dated audit reports are exempt, because they
+state what was true when they were written, and every other page must agree with
+the code. The second fence immediately found two more stale counts in the root
+`README.md`, which the audit had not reached.
+
+Removed: `docs/pt/current_reference.html` and `docs/en/current_reference.html`,
+stale build output for a page that is no longer built. The only `href` they held
+pointed at each other, nothing on the site reaches them, and `build_docs.py`
+never regenerates them because `current_reference` is not in `GUIDES`. They
+claimed 15 scientific operations. The page now lives in Markdown only, like its
+peers `artifact_naming.md` and `docking_cache.md`.
+
+What this does not check: the 197 remaining "Vina and DOCK6" statements that do
+not name GNINA were read individually and are correct — redocking genuinely
+offers two engines, the consensus worked examples are deliberately `S=2`, the
+footprint is DOCK6's, and `block_contracts.md` quotes `INPUT_PORTS` verbatim.
+Prose is still verified by reading.
+
+One claim was withdrawn rather than published: that rescored GNINA poses open in
+3D. `ui/stage_results.py` dispatches a dedicated view for every scientific
+operation except `gnina_rescoring`, so the result is only a downloadable file.
+That is [#158](https://github.com/mpiress/BioMolExplorer/issues/158).
+
+- Fences: `scripts/validate_docs.py` (`REFERENCE_PAGES`, `COUNTS`)
+- Issue: [#159](https://github.com/mpiress/BioMolExplorer/issues/159)
+
 ## 2026-12-23 — The block documentation said a contract that was not the code's (#156)
 
 `docs/pose_validation.md` tabulated `base_selected_mols` as accepting `vina`,

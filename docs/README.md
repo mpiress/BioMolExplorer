@@ -15,10 +15,14 @@ Relatório desta composição: [auditoria integrada de 15/11/2026](documentation
 | [Workspace Flet](frontend.md) | Instalação da interface, contas, compartilhamento, projetos, pipelines e arquivos próprios | [HTML](pt/frontend.html) |
 | [Uso do backend](backend_usage.md) | Ambiente científico, CLI, serviços de tarefas, parâmetros e operações | [HTML](pt/backend_usage.html) |
 | [Arquitetura e revisão técnica](architecture.md) | Organização do código, contratos, correções, execução, verificações e limites | [HTML](pt/architecture.html) |
+| [Declarar um bloco novo](block_contracts.md) | Portas, tipos de artefato, contrato de conteúdo, assinatura de cache e identidade do processamento | [HTML](pt/block_contracts.html) |
+| [Decisões de arquitetura (ADRs)](architecture_decisions.md) | Processo, modelo e índice das decisões sobre artefatos, catálogo, cache e procedência | [HTML](pt/architecture_decisions.html) |
 | [Projetos e versões](projects.md) | Pastas, migração, colaboração, histórico, rollback e múltiplas entradas | [HTML](pt/projects.html) |
+| [Reaproveitar, recalcular, limpar e migrar](reuse_and_cleanup.md) | O que a próxima execução reaproveita, como pedir cálculo novo e o que pode ser apagado | [HTML](pt/reuse_and_cleanup.html) |
 | [Configuração do redocking](redocking_configuration.md) | Pares, cadeia, cofatores, preparação, RMSD, downloads e visualização 3D | [HTML](pt/redocking_configuration.html) |
+| [Motores de docking: instalação e modos](docking_engines.md) | Vina, DOCK6 e GNINA, instalação e configuração do GNINA, CPU e GPU, escore contra docking completo e tipos de evidência | [HTML](pt/docking_engines.html) |
 | [Recuperação flexível da informação](retrieval.md) | Critérios PDB, modos ChEMBL, filtros e rastreabilidade | [HTML](pt/retrieval.html) |
-| [Visualizador molecular e interações 3D](molecular_viewer.md) | Poses Vina/DOCK6, receptor e referência, estilos, superfície do sítio, hidrogênios, cores e identificação pelo mouse | [HTML](pt/molecular_viewer.html) |
+| [Visualizador molecular e interações 3D](molecular_viewer.md) | Poses Vina, DOCK6 e GNINA, receptor e referência, estilos, superfície do sítio, hidrogênios, cores e identificação pelo mouse | [HTML](pt/molecular_viewer.html) |
 | [Validação de poses](pose_validation.md) | Critérios físicos e geométricos, tolerâncias, relatório, tabela de resultados e limites | [HTML](pt/pose_validation.html) |
 | [Exploração da rede de similaridade](graph_explorer.md) | Busca exata e aproximada, perfis de componentes, sensibilidade e Gephi | [HTML](pt/graph_explorer.html) |
 | [ADMET por hipótese de pesquisa](admet_research.md) | Perfis, descritores, alertas, preditor opcional, EGG e limites científicos | [HTML](pt/admet_research.html) |
@@ -29,6 +33,8 @@ Relatório desta composição: [auditoria integrada de 15/11/2026](documentation
 
 [Porte nativo DMS e validação](dms_migration.md) · [HTML](pt/dms_migration.html): superfície SES em Python, contrato sphgen e referências do algoritmo C.
 
+[Preparação molecular e backends](molecular_preparation.md) · [HTML](pt/molecular_preparation.html): preparação ativa com Chimera, opções de receptor/ligante, formatos nativos e reúso verificado.
+
 ## English
 
 | Guide | Contents | Read in your browser |
@@ -38,10 +44,14 @@ Relatório desta composição: [auditoria integrada de 15/11/2026](documentation
 | [Flet workspace](en/frontend.md) | UI installation, accounts, sharing, projects, pipelines and user-supplied files | [HTML](en/frontend.html) |
 | [Backend usage](en/backend_usage.md) | Scientific environment, CLI, job services, parameters and operations | [HTML](en/backend_usage.html) |
 | [Architecture and technical review](en/architecture.md) | Code organization, contracts, fixes, execution, verification and limitations | [HTML](en/architecture.html) |
+| [Declaring a new block](en/block_contracts.md) | Ports, artifact types, content contract, cache signature and processing identity | [HTML](en/block_contracts.html) |
+| [Architecture decisions (ADRs)](en/architecture_decisions.md) | Process, template and index of the decisions on artifacts, catalog, caching and provenance | [HTML](en/architecture_decisions.html) |
 | [Projects and versions](en/projects.md) | Folders, migration, collaboration, history, rollback and multiple inputs | [HTML](en/projects.html) |
+| [Reuse, recompute, clean up and migrate](en/reuse_and_cleanup.md) | What the next run reuses, how to ask for a fresh calculation and what can be deleted safely | [HTML](en/reuse_and_cleanup.html) |
 | [Redocking configuration](en/redocking_configuration.md) | Pairs, chain, cofactors, preparation, RMSD, downloads and 3D viewing | [HTML](en/redocking_configuration.html) |
+| [Docking engines: installation and modes](en/docking_engines.md) | Vina, DOCK6 and GNINA, installing and configuring GNINA, CPU and GPU, scoring versus full docking and kinds of evidence | [HTML](en/docking_engines.html) |
 | [Flexible information retrieval](en/retrieval.md) | PDB criteria, ChEMBL modes, filters and traceability | [HTML](en/retrieval.html) |
-| [Molecular viewer and 3D interactions](en/molecular_viewer.md) | Vina/DOCK6 poses, receptor and reference, styles, binding-site surface, hydrogens, colors and hover identification | [HTML](en/molecular_viewer.html) |
+| [Molecular viewer and 3D interactions](en/molecular_viewer.md) | Vina, DOCK6 and GNINA poses, receptor and reference, styles, binding-site surface, hydrogens, colors and hover identification | [HTML](en/molecular_viewer.html) |
 | [Pose validation](en/pose_validation.md) | Physical and geometric criteria, tolerances, report, results table and limits | [HTML](en/pose_validation.html) |
 | [Similarity network explorer](en/graph_explorer.md) | Exact and approximate search, component profiles, threshold sensitivity and Gephi exports | [HTML](en/graph_explorer.html) |
 | [Hypothesis-driven ADMET](en/admet_research.md) | Profiles, descriptors, alerts, optional predictor, EGG and scientific limits | [HTML](en/admet_research.html) |
@@ -51,6 +61,8 @@ Relatório desta composição: [auditoria integrada de 15/11/2026](documentation
 [Molecular preparation with Chimera](en/chimera_migration.md) · [HTML](en/chimera_migration.html): active operations, settings, formats and diagnostics.
 
 [Native DMS port and validation](en/dms_migration.md) · [HTML](en/dms_migration.html): native Python SES surfaces, sphgen contract and C reference comparisons.
+
+[Molecular preparation and backends](en/molecular_preparation.md) · [HTML](en/molecular_preparation.html): active Chimera preparation, shared receptor/ligand settings, native formats and verified reuse.
 
 ## Manutenção / Maintenance
 
@@ -118,6 +130,6 @@ Generation retains the new design in both languages and requires no manual summa
 
 ## Acesso direto ao modelo de consenso / Direct consensus model access
 
-O [portal principal `index_doc.html`](../index_doc.html) agora reúne 19 cartões pesquisáveis, com os guias novos e destaque para o [modelo matemático do consenso](pt/docking_consensus.html). O guia explica ranks, transformação exponencial, média geométrica, cobertura ausente, média entre motores, exemplos completos e limites de interpretação. Também estão no catálogo a referência do código atual, o suporte estrutural AMBER e o relatório da auditoria anterior.
+O [portal principal `index_doc.html`](../index_doc.html) agora reúne 24 cartões pesquisáveis, com os guias novos e destaque para o [modelo matemático do consenso](pt/docking_consensus.html). O guia explica ranks, transformação exponencial, média geométrica, cobertura ausente, média entre motores, exemplos completos e limites de interpretação. Também estão no catálogo a referência do código atual, o suporte estrutural AMBER e o relatório da auditoria anterior.
 
-The [main `index_doc.html` portal](../index_doc.html) now offers 19 searchable cards, including the new references and a prominent link to the [mathematical consensus guide](en/docking_consensus.html). Its examples explain ranks, exponential relevance, geometric target aggregation, missing coverage, engine averaging and interpretation limits. Code reference, AMBER structural support and the previous audit report are also in the catalog.
+The [main `index_doc.html` portal](../index_doc.html) now offers 24 searchable cards, including the new references and a prominent link to the [mathematical consensus guide](en/docking_consensus.html). Its examples explain ranks, exponential relevance, geometric target aggregation, missing coverage, engine averaging and interpretation limits. Code reference, AMBER structural support and the previous audit report are also in the catalog.

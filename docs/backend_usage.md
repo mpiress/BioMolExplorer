@@ -399,7 +399,7 @@ arquivos e registram o problema, sem sobrescrever dados existentes.
 
 ## Referência exata dos parâmetros ativos
 
-Inventário extraído do registro atual, sem executar cálculos. Obrigatório significa exigido pela API; a interface pode preencher esse campo. Opcional não significa válido para toda combinação: os validadores verificam tipos, domínios e dependências. O CLI expõe 16 operações científicas; `import_results` é o 17º tipo de bloco, gerenciado pelo workspace e não pelo CLI. Nomes abaixo são chaves da API, não rótulos traduzidos da interface.
+Inventário extraído do registro atual, sem executar cálculos. Obrigatório significa exigido pela API; a interface pode preencher esse campo. Opcional não significa válido para toda combinação: os validadores verificam tipos, domínios e dependências. O CLI expõe 18 operações científicas; `import_results` é o 19º tipo de bloco, gerenciado pelo workspace e não pelo CLI. Nomes abaixo são chaves da API, não rótulos traduzidos da interface.
 
 ### API dynamics_dock6
 
@@ -513,6 +513,16 @@ Inventário extraído do registro atual, sem executar cálculos. Obrigatório si
 | --- | --- |
 | `base_input_path`, `target`, `base_selected_mols`, `dock6_app_path`, `charge_type`, `mol_filename` | `pdb_code`, `base_vina_path`, `density`, `radius`, `distance`, `conformer_search_type`, `plot_max_residues`, `pH`, `preparation_options`, `receptor_prepared`, `dock6_mode` |
 
+### API docking_gnina
+
+`wrappers.gnina_docking.perform_docking_gnina`
+
+| Obrigatórios | Opcionais |
+| --- | --- |
+| `base_input_path`, `target`, `base_selected_mols`, `mol_filename` | `pdb_code`, `pH`, `sizeof_box`, `exhaustiveness`, `num_modes`, `preparation_options`, `receptor_prepared`, `gnina_path`, `ranking_metric`, `cnn_scoring`, `cnn_model`, `scoring`, `use_gpu`, `gpu_device`, `cpu_count`, `seed`, `timeout` |
+
+Este bloco busca: gera conformações próprias dentro da caixa declarada, com o mesmo centro que a preparação escreveu e o mesmo ligante preparado que o Vina recebe. `ranking_metric` escolhe entre `CNNaffinity`, `CNNscore` e `minimizedAffinity`, e a tabela publicada registra a métrica e sua direção, de modo que o consenso generalizado a leia como mais uma fonte. `use_gpu` e `gpu_device` são opcionais nas duas direções. `seed` sozinho não promete repetição: `repeatable` só é verdadeiro com semente, uma thread e sem GPU. Instalação, modos e tipos de evidência estão em [motores de docking](docking_engines.md).
+
 ### API consensus
 
 `wrappers.docking.generate_consensus`
@@ -522,6 +532,16 @@ Inventário extraído do registro atual, sem executar cálculos. Obrigatório si
 | `base_input_path`, `target` | `repulsion_weight`, `base_vina_path`, `base_dock6_path`, `base_gnina_path`, `ranking_sources`, `pairing`, `pose_order` |
 
 `base_gnina_path` aceita os dois modos do GNINA (docking e reavaliação) e vale como uma fonte só. `ranking_sources` é a forma geral, para fontes nomeadas fora das três portas. `pairing` é `all` (toda fonte precisa ter visto o par) ou `any-two` (pelo menos duas). `pose_order` declara qual fonte fala pela linha; ausente, vale `('dock6', 'vina')` e as demais seguem na ordem de declaração. Uma pasta `Vina` ou `Dock6` ao lado da campanha ainda é procurada quando há raiz de campanha; a do GNINA, não — só a porta conecta esse motor.
+
+### API gnina_rescoring
+
+`wrappers.gnina.rescore_poses`
+
+| Obrigatórios | Opcionais |
+| --- | --- |
+| `base_input_path` | `target`, `base_selected_mols`, `pose_inputs`, `selected_receptors`, `selected_ligands`, `excluded_pairs`, `gnina_path`, `ranking_metric`, `cnn_scoring`, `cnn_model`, `cpu_count`, `timeout` |
+
+Este bloco não busca: reavalia poses que já existem, sem mover um átomo. Por isso não há caixa, exaustividade, semente nem GPU nesta lista. O score que produziu a pose continua na linha, ao lado de `CNNscore`, `CNNaffinity` e da afinidade empírica, de modo que a segunda leitura nunca substitui a primeira. A porta de entrada aceita poses de Vina, DOCK6, do consenso e poses genéricas, e não as do próprio GNINA. `target` é opcional aqui, com padrão `MeuAlvo`.
 
 ### API pose_validation
 

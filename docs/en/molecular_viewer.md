@@ -19,8 +19,8 @@ to open the external browser.
 | Retrieved PDB or molecular file | **View 3D structure** opens the selected file |
 | Compound table | **3D** generates a local SMILES conformer; it is not a docking pose |
 | Completed redocking | **3D** overlays the best Vina pose, receptor and available reference |
-| Vina or DOCK6 docking | **3D** overlays the best pose and its receptor; a prepared reference may accompany the result |
-| Consensus | **3D Vina** and **3D DOCK6** open each engine's poses when their files and receptors are available |
+| Vina, DOCK6 or GNINA docking | **3D** overlays the best pose and its receptor; a prepared reference may accompany the result |
+| Consensus | One 3D button per connected source — **3D Vina**, **3D DOCK6**, **3D GNINA** — opens that engine's poses when their files and receptors are available |
 
 The structure component accepts PDB, PDBQT, MOL2 and SDF. When opening a file
 with multiple models, **Model** selects a model. Result scenes automatically
@@ -137,7 +137,7 @@ contacts retain the closest pair per residue.
 **Footprint** is a separate analysis: DOCK6 results and consensus with an
 associated PDF show per-residue van der Waals and electrostatic energies,
 comparing the reference with the final pose. A van der Waals contact drawn in
-3D is not this energy. See the [docking and consensus manual](user_manual.md#vina-dock6-and-consensus).
+3D is not this energy. See the [docking and consensus manual](user_manual.md#vina-dock6-gnina-and-consensus).
 
 ## Access, requirements and updates
 
