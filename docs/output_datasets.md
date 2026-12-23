@@ -22,8 +22,8 @@ Consulte a [convenção compartilhada](artifact_naming.md).
 | Grafos | MCC/LCC, componente, grafo completo e relações |
 | Preparação | REC: receptor; LIG: ligante; centros de docking |
 | Redocking | RMSD e arquivos do complexo correspondente |
-| Vina/DOCK6 | SCORE: resultados; POSE: pose com identificador molecular |
-| Consenso | RANK: consenso dos resultados Vina e DOCK6 |
+| Vina/DOCK6/GNINA | SCORE: resultados; POSE: pose com identificador molecular. Os papéis são os mesmos nos três motores; o nome do conjunto distingue a origem (`Docking-GNINA`, `GNINA-Rescoring`) |
+| Consenso | RANK: consenso das fontes conectadas, duas ou mais |
 | Amber Score · DOCK6 | Score, contribuições energéticas, topologias/coordenadas, protocolo e comparação inicial/final disponível; não há dinâmica convencional nem RMSF |
 | Validação de poses | PoseValidation: relatório CSV/JSON da validação; POSE: poses aprovadas entregues; REC: receptores usados no teste estérico |
 

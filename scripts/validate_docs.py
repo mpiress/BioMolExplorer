@@ -60,6 +60,40 @@ for path in (root/'docs/user_manual.md',root/'docs/en/user_manual.md'):
         errors.append(f'{path.relative_to(root)}: missing or duplicate operation examples')
     for op,example in examples:
         if not 3<=len(example.splitlines())<=5:errors.append(f'{path.relative_to(root)}: {op} example must have 3 to 5 lines')
+# Pages that spell out, for one operation, which kinds a port accepts or
+# publishes, using the contract's own identifiers. The manuals say the same
+# thing in prose, on purpose, and are not checked here. #156 found a port table
+# that named four kinds of six, three months after the other two were added.
+PORT_PAGES={'docs/pose_validation.md':'pose_validation','docs/en/pose_validation.md':'pose_validation'}
+contracts=ast.parse((root/'src/biomolexplorer/artifact_contracts.py').read_text())
+ports={}
+for node in contracts.body:
+    if isinstance(node,ast.Assign) and any(getattr(t,'id','') in ('INPUT_PORTS','OUTPUT_PORTS') for t in node.targets):
+        for operation,declared in ast.literal_eval(node.value).items():
+            for port,kinds in declared.items():ports.setdefault(operation,{}).setdefault(port,set()).update(kinds)
+vocabulary={kind for declared in ports.values() for kinds in declared.values() for kind in kinds}
+for filename,operation in sorted(PORT_PAGES.items()):
+    text=(root/filename).read_text()
+    # A port that the page tabulates is checked in its own row: naming the kind
+    # elsewhere on the page does not make the table right, and the table is
+    # what a reader consults. A port described only in prose is checked against
+    # the whole page.
+    for port,kinds in sorted(ports[operation].items()):
+        row=next((line for line in text.splitlines() if re.match(rf'\|\s*`{port}`\s*\|',line)),None)
+        where=row if row is not None else text
+        missing=sorted(kind for kind in kinds if f'`{kind}`' not in where)
+        if missing:
+            place='the row that tabulates it' if row is not None else 'the page'
+            errors.append(f'{filename}: {operation}.{port} accepts or publishes {", ".join(missing)}, and {place} never names them')
+# A page that tabulates a port together with its kinds must be declared above,
+# so the next kind added to a contract cannot drift out of the documentation.
+for path in [*(root/'docs').glob('*.md'),*(root/'docs/en').glob('*.md')]:
+    name=str(path.relative_to(root))
+    if name in PORT_PAGES:continue
+    for line in path.read_text().splitlines():
+        cell=re.match(r'\|\s*`([a-z_0-9]+)`\s*\|',line)
+        if cell and any(cell.group(1) in declared for declared in ports.values()) and len([k for k in vocabulary if f'`{k}`' in line])>=2:
+            errors.append(f'{name}: tabulates the port {cell.group(1)} with its kinds but is not declared in PORT_PAGES');break
 for path in [root/'README.md',root/'docs/README.md',*(root/'docs').glob('*.md'),*(root/'docs/en').glob('*.md')]:
     for link in re.findall(r'\]\(([^\s)]+)\)',path.read_text()):
         u=urlsplit(link)

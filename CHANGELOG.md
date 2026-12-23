@@ -9,6 +9,40 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-23 — The block documentation said a contract that was not the code's (#156)
+
+`docs/pose_validation.md` tabulated `base_selected_mols` as accepting `vina`,
+`dock6`, `molecular_poses` and `scores`. `INPUT_PORTS` accepts those four plus
+`gnina` and `gnina_docking`, and `OUTPUT_PORTS` publishes `gnina_docking` the
+page never mentioned. Someone reading the documentation to learn what the block
+takes would have read it wrong, in both languages.
+
+`docs/frontend.md`, the interface guide, named GNINA **zero times** while the
+platform ships two GNINA blocks, a three-engine preset and a gate that closes
+both when the engine is absent. Its consensus paragraph still described "Vina
+relevance, DOCK6 relevance and their mean", the text from before #131
+generalised the ECR to N sources, and it offered "Prepare output for → Vina,
+DOCK6 or Vina and DOCK6" when the interface now reads "Vina and GNINA (same
+PDBQT)" and "Vina, GNINA and DOCK6".
+
+Also corrected: `docking_cache.md` credited two engines with the reuse levels
+that `docking_reuse` grants to three; `output_datasets.md` described the
+consensus dataset as the consensus of Vina and DOCK6; `architecture.md` listed
+`docking_engines` without saying that `vina` now covers GNINA's PDBQT; and the
+`pose_validation` example in both user manuals omitted GNINA.
+
+`scripts/validate_docs.py` grew the fence that keeps this from drifting again:
+every page declared in `PORT_PAGES` must name, **in the row that tabulates the
+port**, each kind the contract declares for it, and a page that tabulates a port
+with its kinds without being declared is itself an error. Naming the kind
+elsewhere on the page does not make the table right.
+
+What this does not check: the manuals describe the same contracts in prose, on
+purpose, and prose is still verified by reading.
+
+- Fence: `scripts/validate_docs.py` (`PORT_PAGES`)
+- Issue: [#156](https://github.com/mpiress/BioMolExplorer/issues/156)
+
 ## 2026-12-22 — The validation dispatcher no longer taxes every identity (#154)
 
 `validate_file` holds one branch per artifact kind, each importing that kind's

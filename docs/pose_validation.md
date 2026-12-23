@@ -2,7 +2,7 @@
 
 [Portal de documentos](../index_doc.html) · [English](en/pose_validation.md) · [Parâmetros da API](backend_usage.md#api-pose-validation)
 
-O bloco **Validar poses** avalia a plausibilidade física e geométrica das poses produzidas por AutoDock Vina, DOCK6 ou pelo consenso, antes que elas sigam para o Amber Score, para o consenso ou para um relatório. Ele **não realiza docking, não reposiciona o ligante, não minimiza a pose entregue e não altera scores**: cada pose é medida como foi recebida, e o resultado é um laudo por pose.
+O bloco **Validar poses** avalia a plausibilidade física e geométrica das poses produzidas por AutoDock Vina, DOCK6, GNINA ou pelo consenso, antes que elas sigam para o Amber Score, para o consenso ou para um relatório. Ele **não realiza docking, não reposiciona o ligante, não minimiza a pose entregue e não altera scores**: cada pose é medida como foi recebida, e o resultado é um laudo por pose.
 
 Os critérios seguem a formulação de PoseBusters (Buttenschoen, Morris e Deane, *Chemical Science* **15**, 3130–3139, 2024), implementada em `pose_geometry.py` com a identificação `posebusters_inspired_v1`. A implementação é própria, usa RDKit/NumPy/SciPy e não executa o pacote original; por isso o relatório registra a identificação do conjunto de critérios, não uma certificação PoseBusters.
 
@@ -13,7 +13,16 @@ Os critérios seguem a formulação de PoseBusters (Buttenschoen, Morris e Deane
 | Entrada | Conteúdo aceito | Uso |
 | --- | --- | --- |
 | `base_input_path` | Receptores preparados do redocking ou da preparação (`receptor_pdb`, `prepared_structures`, `structures`) | Contexto estérico do teste intermolecular |
-| `base_selected_mols` | Poses e tabelas de Vina, DOCK6 ou consenso (`vina`, `dock6`, `molecular_poses`, `scores`) | Poses a validar |
+| `base_selected_mols` | Poses e tabelas de Vina, DOCK6, GNINA ou consenso (`vina`, `dock6`, `gnina`, `gnina_docking`, `molecular_poses`, `scores`) | Poses a validar |
+
+As duas espécies do GNINA chegam por caminhos distintos: `gnina_docking` é a pose
+que o bloco **Docking com GNINA** gerou, e `gnina` é a pose reavaliada pelo bloco
+**Reavaliar poses com GNINA**, cujas coordenadas são as do motor de origem. As duas
+são medidas como qualquer outra — a geometria é lida do arquivo, e nenhuma métrica
+do GNINA (`CNNscore`, `CNNaffinity`, `minimizedAffinity`) participa do julgamento
+de validade. Na coluna `engine` do relatório, ambas aparecem como `gnina`, que é o
+nome de fonte que `pose_sources.ENGINE_POSE_COLUMNS` atribui à coluna
+`gnina_pose`. Das duas, só `gnina_docking` está entre as espécies que `validated_poses` declara publicar; uma pose aprovada que chegou como `gnina` segue pelas espécies genéricas da porta.
 
 O redocking entra por `base_input_path`, com os receptores que ele preparou e validou; suas poses **não** são aceitas em `base_selected_mols`, porque o ligante reposicionado é o controle do RMSD daquele protocolo, e não uma pose prospectiva a validar (`artifact_contracts.INTERNAL_PORTS`). O ligante cristalográfico do sítio, por sua vez, é excluído do teste estérico por `exclude_residues`, como descrito em 3.4.
 
@@ -94,7 +103,7 @@ Com `strict_filter` ativado, somente as poses aprovadas são entregues aos bloco
 | `poses/` | Cópias das poses entregues aos blocos seguintes |
 | `receptors/` | Receptores usados no teste estérico, em PDB |
 
-As portas de saída são `validated_poses` (`molecular_poses`, `vina`, `dock6`), `validation_report` (`scores`) e `receptors` (`receptor_pdb`). Cada pose publicada mantém um arquivo próprio: quando o motor nomeia a pose apenas pelo composto — como o DOCK6 faz — o nome da cópia é qualificado pelo receptor, para que três alvos do mesmo composto não colapsem em um único arquivo.
+As portas de saída são `validated_poses` (`molecular_poses`, `vina`, `dock6`, `gnina_docking`), `validation_report` (`scores`) e `receptors` (`receptor_pdb`). Cada pose publicada mantém um arquivo próprio: quando o motor nomeia a pose apenas pelo composto — como o DOCK6 faz — o nome da cópia é qualificado pelo receptor, para que três alvos do mesmo composto não colapsem em um único arquivo.
 
 Ordenação do relatório: reprovadas primeiro, depois por alvo, composto e pose. A ordem existe para colocar na frente as poses que exigem decisão.
 
@@ -133,7 +142,7 @@ Uma pose que passa em todos os testes é **PB-valid**. A exatidão é medida sep
 | `receptor_id` | Alvo da pose, pelo receptor preparado | Identificação |
 | `ligand_id` | Ligante informado pela origem | Identificação |
 | `compound_id` | Composto avaliado | Identificação |
-| `engine` | Motor que produziu a pose: `vina`, `dock6` ou consenso | Identificação |
+| `engine` | Motor que produziu a pose: `vina`, `dock6`, `gnina` ou consenso | Identificação |
 | `score` | Score bruto do motor de origem, preservado sem transformação | Nenhuma; o trabalho não usa o score para julgar validade |
 | `pose_valid` | Aprovação em todos os critérios efetivamente avaliados | Equivale a **PB-valid** restrito ao subconjunto implementado |
 | `valid_chemistry` | Sanitização RDKit da molécula lida | Teste de sanitização |

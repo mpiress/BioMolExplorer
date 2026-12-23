@@ -1,9 +1,11 @@
 # Reutilização de docking concluído
 
-Vina e DOCK6 possuem dois níveis de reaproveitamento: o experimento publicado
-completo e os checkpoints de preparação/cálculo. Se o primeiro nível é válido,
-o agendador não materializa novas entradas, não inicia um worker e não chama
-Chimera, Vina ou os programas de grid/minimização/docking do DOCK6.
+Vina, DOCK6 e GNINA possuem dois níveis de reaproveitamento: o experimento
+publicado completo e os checkpoints de preparação/cálculo. Os três passam pelo
+mesmo `docking_reuse`, que reconhece `docking_vina`, `docking_dock6` e
+`docking_gnina`. Se o primeiro nível é válido, o agendador não materializa novas
+entradas, não inicia um worker e não chama Chimera, Vina, o GNINA ou os programas
+de grid/minimização/docking do DOCK6.
 
 ## Causa da repetição
 
