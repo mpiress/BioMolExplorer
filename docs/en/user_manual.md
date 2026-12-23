@@ -651,7 +651,7 @@ Sort normalized scores and inspect each engine's poses.
 ### Validate poses (`pose_validation`)
 
 ```text
-Connect prepared receptors and poses from Vina, DOCK6 or consensus.
+Connect prepared receptors and poses from Vina, DOCK6, GNINA or consensus.
 Choose the targets and compounds, or validate everything received.
 Adjust the physical tolerances and decide whether only valid poses continue.
 Read the validation table, open the per-pose verdict and inspect the complex in 3D.

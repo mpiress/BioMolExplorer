@@ -656,7 +656,7 @@ Ordene os scores normalizados e inspecione as poses de cada motor.
 ### Validar poses (`pose_validation`)
 
 ```text
-Conecte receptores preparados e poses de Vina, DOCK6 ou consenso.
+Conecte receptores preparados e poses de Vina, DOCK6, GNINA ou consenso.
 Escolha os alvos e compostos ou valide tudo o que foi recebido.
 Ajuste as tolerâncias físicas e decida se apenas poses válidas seguem adiante.
 Leia a tabela de validação, abra o laudo por pose e inspecione o complexo em 3D.

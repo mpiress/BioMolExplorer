@@ -2,7 +2,7 @@
 
 [Documentation portal](../../index_doc.html) · [Português](../pose_validation.md) · [API parameters](backend_usage.md#api-pose-validation)
 
-**Validate poses** assesses the physical and geometric plausibility of poses produced by AutoDock Vina, DOCK6 or the consensus block before they reach Amber Score, the consensus or a report. It **does not dock, reposition, minimise the delivered pose or change scores**: every pose is measured as received, and the result is a per-pose verdict.
+**Validate poses** assesses the physical and geometric plausibility of poses produced by AutoDock Vina, DOCK6, GNINA or the consensus block before they reach Amber Score, the consensus or a report. It **does not dock, reposition, minimise the delivered pose or change scores**: every pose is measured as received, and the result is a per-pose verdict.
 
 The criteria follow the PoseBusters formulation (Buttenschoen, Morris and Deane, *Chemical Science* **15**, 3130–3139, 2024), implemented in `pose_geometry.py` and identified as `posebusters_inspired_v1`. The implementation is our own, uses RDKit/NumPy/SciPy and does not run the original package; the report therefore records the criteria set identifier rather than a PoseBusters certification.
 
@@ -13,7 +13,16 @@ The criteria follow the PoseBusters formulation (Buttenschoen, Morris and Deane,
 | Input | Accepted content | Use |
 | --- | --- | --- |
 | `base_input_path` | Receptors prepared by redocking or preparation (`receptor_pdb`, `prepared_structures`, `structures`) | Steric context of the intermolecular test |
-| `base_selected_mols` | Poses and tables from Vina, DOCK6 or consensus (`vina`, `dock6`, `molecular_poses`, `scores`) | Poses to validate |
+| `base_selected_mols` | Poses and tables from Vina, DOCK6, GNINA or consensus (`vina`, `dock6`, `gnina`, `gnina_docking`, `molecular_poses`, `scores`) | Poses to validate |
+
+The two GNINA kinds arrive by different paths: `gnina_docking` is the pose the
+**Docking with GNINA** block generated, and `gnina` is the pose rescored by the
+**Rescore poses with GNINA** block, whose coordinates are those of the engine that
+produced it. Both are measured like any other -- the geometry is read from the
+file, and no GNINA metric (`CNNscore`, `CNNaffinity`, `minimizedAffinity`) takes
+part in the validity verdict. In the report's `engine` column both appear as
+`gnina`, the source name that `pose_sources.ENGINE_POSE_COLUMNS` assigns to the
+`gnina_pose` column. Of the two, only `gnina_docking` is among the kinds `validated_poses` declares; an approved pose that arrived as `gnina` continues through the port's generic kinds.
 
 Redocking enters through `base_input_path`, with the receptors it prepared and validated; its poses are **not** accepted in `base_selected_mols`, because the repositioned ligand is the control for that protocol's RMSD and not a prospective pose to validate (`artifact_contracts.INTERNAL_PORTS`). The crystal ligand of the site, in turn, is excluded from the steric test by `exclude_residues`, as described in 3.4.
 
@@ -94,7 +103,7 @@ With `strict_filter` enabled, only approved poses are handed to the next blocks.
 | `poses/` | Copies of the poses handed to the next blocks |
 | `receptors/` | Receptors used in the steric test, as PDB |
 
-Output ports are `validated_poses` (`molecular_poses`, `vina`, `dock6`), `validation_report` (`scores`) and `receptors` (`receptor_pdb`). Every published pose keeps its own file: when the engine names a pose after the compound alone — as DOCK6 does — the copy is qualified by the receptor, so three targets of the same compound never collapse into a single file.
+Output ports are `validated_poses` (`molecular_poses`, `vina`, `dock6`, `gnina_docking`), `validation_report` (`scores`) and `receptors` (`receptor_pdb`). Every published pose keeps its own file: when the engine names a pose after the compound alone — as DOCK6 does — the copy is qualified by the receptor, so three targets of the same compound never collapse into a single file.
 
 Report ordering: rejected first, then by target, compound and pose. The order exists to put the poses that need a decision first.
 
@@ -133,7 +142,7 @@ A pose that passes every test is **PB-valid**. Accuracy is measured separately: 
 | `receptor_id` | Target of the pose, by prepared receptor | Identification |
 | `ligand_id` | Ligand reported by the source | Identification |
 | `compound_id` | Evaluated compound | Identification |
-| `engine` | Engine that produced the pose: `vina`, `dock6` or consensus | Identification |
+| `engine` | Engine that produced the pose: `vina`, `dock6`, `gnina` or consensus | Identification |
 | `score` | Raw score of the source engine, preserved untransformed | None; the work does not use the score to judge validity |
 | `pose_valid` | Approval on every criterion actually evaluated | Equivalent to **PB-valid** restricted to the implemented subset |
 | `valid_chemistry` | RDKit sanitization of the molecule as read | Sanitisation test |
