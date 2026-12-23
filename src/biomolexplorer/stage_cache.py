@@ -13,44 +13,96 @@ from .templates import RESOURCE_ROOT
 from .bindings import dependencies
 
 
-# Two imports of ``gnina_engine`` are local to a branch: one in
-# ``input_validation``, inside the branch that validates a GNINA pose, and one
-# in ``docking_data.score``, inside the branch that reads a GNINA pose file.
-# The closure walk is syntactic -- ``ast`` over the whole file, not the branch
-# that runs -- and ``input_validation`` is seeded into every operation, so both
-# imports put the GNINA engine in all eighteen closures. A docstring in that
-# engine then moved the identity of ``retrieve_zinc``, which has never seen a
-# pose, and each such move costs a hand-written audit of the compatibility map.
+# ``validate_file`` is a dispatcher: one branch per artifact kind, each branch
+# importing the reader of that kind locally. ``operation_digest`` seeds it into
+# every operation and walks it syntactically -- ``ast`` over the whole file,
+# not the branch that runs -- so without a rule every identity carries the
+# reader of every kind. A comment in the ZINC reader then moved the identity of
+# ``admet``, which can only ever be given a compound table, and each such move
+# costs a hand-written audit of the compatibility map (#154).
 #
-# These are the operations that may actually read what the engine writes:
+# What decides a branch is the contract, not the name of an operation:
+# ``INPUT_PORTS`` says which kinds an operation may be given and
+# ``output_kind`` says which it produces, and ``kind_readers`` turns a set of
+# kinds into the operations that may read one. Two maps say what serves which
+# kind.
 #
-#   ``docking_gnina``   produces GNINA poses; its wrapper and
-#                       ``gnina_docking_config`` import the engine at module
-#                       level, so this rule never reaches it.
-#   ``gnina_rescoring`` likewise, through ``wrappers/gnina.py`` and
-#                       ``gnina_config``.
-#   ``consensus``       declares ``base_gnina_path`` and accepts both GNINA
-#                       kinds. For a bare pose folder -- no table beside it --
-#                       ``consensus_io.read_scores`` falls through to
-#                       ``docking_data.read_results(folder,'gnina')``, which
-#                       calls ``score(path,'gnina')``, which is
-#                       ``pose_metrics``. The number that enters the ECR
-#                       ranking is therefore produced here, and a change in
-#                       how it is read must invalidate the consensus that
-#                       used it. This is the boundary case #149 asked about,
-#                       and the answer is a scientific dependency, not a
-#                       passing-through.
-#   ``pose_validation`` accepts ``gnina`` and ``gnina_docking`` poses. Its own
-#                       wrapper measures geometry and never reads a metric,
-#                       but the declared contract admits the artifact, and
-#                       serving a stale validation is worse than invalidating
-#                       one that did not need it.
+# ``KIND_MODULES`` is module-level: these files exist only to serve their own
+# kinds, so they stay out of a non-reader's closure whatever door leads to
+# them. The MD family was already excluded this way, but by the name
+# ``dynamics_dock6``, which covered less than it runs: ``gnina_rescoring`` and
+# ``pose_validation`` accept ``receptor_pdb`` and ``molecular_poses``, and both
+# kinds reach ``md_inputs.validate_structure``, so hardening that validation
+# did not invalidate a rescoring made under the loose rule. Keyed by kind,
+# ``md_inputs`` now belongs to those two closures as well. ``gnina_engine`` is
+# the case #149 decided, reached by a second door in ``docking_data.score``:
+# for a bare pose folder, ``consensus_io.read_scores`` falls through to
+# ``read_results(folder,'gnina')`` and the number that enters the ECR ranking
+# is produced by ``pose_metrics``, so the consensus depends on the engine
+# scientifically and not by passing through.
 #
-# ``INPUT_PORTS`` is the authoritative statement of what each operation
-# accepts; ``tests/test_stage_cache.py`` (``GninaClosureTests``) pins this set
-# against it, so admitting a GNINA kind anywhere else fails loudly instead of
-# silently serving old results as new.
-GNINA_READERS = frozenset({'docking_gnina', 'gnina_rescoring', 'consensus', 'pose_validation'})
+# ``DISPATCH_READERS`` is door-level: these files serve other purposes too, and
+# other operations import them for those purposes, so only the dispatcher's
+# branch is gated. Blocking them by module would hide a dependency that is
+# real at another door, which is the failure that serves old results as new.
+# ``visualizations`` is reached by ``wrappers/admet.py``, by
+# ``caad/complex_network.py`` and by ``docking_preparation``, and keeps moving
+# the identity of everything that draws a picture.
+#
+# Gating a door is only sound where the branch cannot run at all. Two branches
+# are reachable from outside the operation's own ports, and were checked:
+# ``md_inputs.validate_structure`` passes ``structures`` back into the
+# dispatcher, but refuses anything but ``.pdb`` before it, and
+# ``read_selected`` is imported only for ``.cif``/``.mmcif``; and
+# ``molecule_quality.sanitize_csv`` infers the kind from the table's own
+# columns, which reaches only the CSV branches, where nothing is imported.
+# ``UNGATED`` holds the branch where no set of kinds describes who may run it.
+#
+# An import added to the dispatcher and declared in none of the three maps
+# stays in every closure: the default errs towards invalidating too much, and
+# ``tests/test_stage_cache.py`` (``DispatcherClosureTests``) fails until
+# somebody declares the kind it serves, or why it cannot be gated, on purpose.
+DISPATCHER='biomolexplorer.input_validation'
+KIND_MODULES={
+    'biomolexplorer.md_inputs':frozenset({'receptor_pdb','molecular_poses'}),
+    'biomolexplorer.md_analysis':frozenset({'dynamics'}),
+    'biomolexplorer.md_cache':frozenset({'dynamics'}),
+    'biomolexplorer.md_cofactor_support':frozenset({'dynamics'}),
+    'biomolexplorer.md_config':frozenset({'dynamics'}),
+    'biomolexplorer.md_consensus':frozenset({'dynamics'}),
+    'biomolexplorer.md_engine':frozenset({'dynamics'}),
+    'biomolexplorer.md_residue_support':frozenset({'dynamics'}),
+    'biomolexplorer.md_results':frozenset({'dynamics'}),
+    'biomolexplorer.md_semantic':frozenset({'dynamics'}),
+    'biomolexplorer.md_torsion_support':frozenset({'dynamics'}),
+    'biomolexplorer.gnina_engine':frozenset({'gnina','gnina_docking'}),
+}
+DISPATCH_READERS={
+    'biomolexplorer.structure_selection':frozenset({'structures'}),
+    'biomolexplorer.zinc_retrieval':frozenset({'zinc_urls'}),
+}
+# Declared and deliberately not gated: the kind is reachable from outside the
+# operation's own ports, so no set of kinds describes who may run the branch.
+UNGATED={
+    'biomolexplorer.visualizations':
+        'validate_bundle sends any image or exported view inside a bundle of '
+        'any kind to the visualization branch, so every operation that takes a '
+        'bundle can run load_view, whatever its ports declare.',
+}
+
+
+@lru_cache(maxsize=None)
+def kind_readers(kinds):
+    """Operations the contract lets be given one of these kinds, or produce one."""
+    from .artifact_contracts import INPUT_PORTS
+    from .input_validation import output_kind
+    from .operations import OPERATIONS
+    readers=set()
+    for operation in OPERATIONS:
+        accepted=set()
+        for port in INPUT_PORTS.get(operation,{}).values():accepted|=set(port)
+        if accepted&kinds or output_kind(operation) in kinds:readers.add(operation)
+    return frozenset(readers)
 
 
 def file_digest(path):
@@ -181,10 +233,10 @@ def operation_digest(operation):
     visited=set();digest=hashlib.sha256(b'operation-contract-v2')
     while pending:
         module=pending.pop()
-        if operation!='dynamics_dock6' and module in {'biomolexplorer.md_inputs','biomolexplorer.md_engine','biomolexplorer.md_analysis','biomolexplorer.md_config','biomolexplorer.md_cache','biomolexplorer.md_results'}:continue
-        # See GNINA_READERS: a branch that only runs for a GNINA pose is not a
-        # dependency of an operation that can never be given one.
-        if module=='biomolexplorer.gnina_engine' and operation not in GNINA_READERS:continue
+        # See KIND_MODULES: a file that exists only to serve certain kinds is
+        # not a dependency of an operation that can never be given one.
+        served=KIND_MODULES.get(module)
+        if served is not None and operation not in kind_readers(served):continue
         if module.startswith('biomolexplorer.ui.') or module.startswith('biomolexplorer.') and module.split('.')[1] in infrastructure:continue
         if module in visited:continue
         visited.add(module);path=SOURCE_ROOT.joinpath(*module.split('.')).with_suffix('.py')
@@ -193,13 +245,16 @@ def operation_digest(operation):
         data=path.read_bytes();digest.update(module.encode());digest.update(data)
         tree=ast.parse(data)
         for node in ast.walk(tree):
-            # MD-specific validation cannot change retrieval, fingerprints or docking science.
-            if module=='biomolexplorer.input_validation' and isinstance(node,ast.ImportFrom) and (node.module or '')=='md_inputs' and operation!='dynamics_dock6':continue
             names=[]
             if isinstance(node,ast.Import):names=[a.name for a in node.names]
             elif isinstance(node,ast.ImportFrom):
                 base=node.module or ''
                 if node.level:base='.'.join(module.split('.')[:-node.level])+('.'+base if base else '')
+                # See DISPATCH_READERS: the dispatcher holds one branch per
+                # kind, and the branch for a kind this operation can never be
+                # given is not a dependency of it.
+                served=DISPATCH_READERS.get(base) if module==DISPATCHER else None
+                if served is not None and operation not in kind_readers(served):continue
                 names=[base]+[base+'.'+a.name for a in node.names]
             pending.extend(sorted(n for n in names if n.split('.')[0] in ('biomolexplorer','wrappers','kernel','caad','crawlers')))
     if operation=='consensus':

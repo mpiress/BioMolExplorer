@@ -1,0 +1,874 @@
+files in at least one closure: 91 of 267 .py files
+
+18  input_validation.py
+18  molecular_parsing.py
+18  molecule_quality.py
+16  cache_signature.py
+16  checkpoint_ledger.py
+16  visualizations.py
+14  calculation_cache.py
+14  content_store.py
+13  chimera_minimization.py
+13  chimera_mol2.py
+13  complex_classification.py
+13  compound_properties.py
+13  dock6_validation.py
+13  docking_data.py
+13  docking_preparation.py
+13  ligand_cache.py
+13  molecular_adapters.py
+13  molecular_core.py
+13  preparation_failures.py
+13  preparation_tools.py
+13  processes.py
+13  redocking_config.py
+13  structure_selection.py
+10  __init__.py
+ 8  admet_config.py
+ 7  docking_reuse.py
+ 7  provenance.py
+ 7  published_results.py
+ 7  redocking_reuse.py
+ 7  result_catalog.py
+ 7  result_state.py
+ 7  result_visibility.py
+ 7  reuse_decisions.py
+ 7  structure_sanitation.py
+ 7  templates.py
+ 6  chimera_charge_repair.py
+ 6  chimera_preparation.py
+ 6  consensus_model.py
+ 6  dock6_cache.py
+ 6  dock6_protocol.py
+ 6  docking_interactions.py
+ 6  docking_scene.py
+ 6  footprints.py
+ 6  ligand_mol2.py
+ 6  molecular_surface.py
+ 6  preparation_cache.py
+ 6  receptor_compatibility.py
+ 6  redocking_cache.py
+ 6  redocking_dock6.py
+ 6  redocking_preparation.py
+ 6  structure_cache.py
+ 6  vina_batch.py
+ 6  vina_session.py
+ 5  rate_limit.py
+ 5  retrieval.py
+ 4  consensus_io.py
+ 4  docking_accounting.py
+ 4  gnina_engine.py
+ 4  pdb_ligands.py
+ 4  zinc_retrieval.py
+ 3  docking_inputs.py
+ 3  md_inputs.py
+ 3  molecular_roles.py
+ 3  pose_sources.py
+ 3  selection_views.py
+ 2  gnina_tools.py
+ 2  molecular_cache.py
+ 2  pose_catalog.py
+ 2  storage.py
+ 1  admet_descriptors.py
+ 1  admet_outputs.py
+ 1  admet_predictors.py
+ 1  boiled_egg.py
+ 1  consensus_targets.py
+ 1  dataset_identity.py
+ 1  docking_tools.py
+ 1  egg_plot.py
+ 1  gnina_config.py
+ 1  gnina_docking_config.py
+ 1  md_analysis.py
+ 1  md_cache.py
+ 1  md_cofactor_support.py
+ 1  md_config.py
+ 1  md_consensus.py
+ 1  md_engine.py
+ 1  md_residue_support.py
+ 1  md_torsion_support.py
+ 1  pose_geometry.py
+ 1  pubchem_retrieval.py
+ 1  result_index.py
+ 1  table_sort.py
+
+{
+ "input_validation.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "fingerprints",
+  "gnina_rescoring",
+  "graphs",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_pubchem",
+  "retrieve_structures",
+  "retrieve_zinc",
+  "similarity"
+ ],
+ "molecular_parsing.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "fingerprints",
+  "gnina_rescoring",
+  "graphs",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_pubchem",
+  "retrieve_structures",
+  "retrieve_zinc",
+  "similarity"
+ ],
+ "molecule_quality.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "fingerprints",
+  "gnina_rescoring",
+  "graphs",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_pubchem",
+  "retrieve_structures",
+  "retrieve_zinc",
+  "similarity"
+ ],
+ "cache_signature.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "graphs",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_pubchem",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "checkpoint_ledger.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "graphs",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_pubchem",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "visualizations.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "graphs",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_pubchem",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "calculation_cache.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "content_store.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "chimera_minimization.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "chimera_mol2.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "complex_classification.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "compound_properties.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "expand_similar_compounds",
+  "graphs",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_pubchem",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "dock6_validation.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "docking_data.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "docking_preparation.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "ligand_cache.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "molecular_adapters.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "molecular_core.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "preparation_failures.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "preparation_tools.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "processes.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "redocking_config.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "structure_selection.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "expand_similar_compounds",
+  "gnina_rescoring",
+  "pose_validation",
+  "prepare_structures",
+  "redocking",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "__init__.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "gnina_rescoring",
+  "graphs",
+  "pose_validation",
+  "prepare_structures",
+  "redocking"
+ ],
+ "admet_config.py": [
+  "admet",
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "docking_reuse.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "provenance.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "published_results.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "redocking_reuse.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "result_catalog.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "result_state.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "result_visibility.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "reuse_decisions.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "structure_sanitation.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "templates.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "dynamics_dock6",
+  "prepare_structures",
+  "redocking"
+ ],
+ "chimera_charge_repair.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "chimera_preparation.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "consensus_model.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "gnina_rescoring",
+  "pose_validation"
+ ],
+ "dock6_cache.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "dock6_protocol.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "docking_interactions.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "docking_scene.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "footprints.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "ligand_mol2.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "molecular_surface.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "preparation_cache.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "receptor_compatibility.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "redocking_cache.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "redocking_dock6.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "redocking_preparation.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "structure_cache.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "vina_batch.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "vina_session.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina",
+  "prepare_structures",
+  "redocking"
+ ],
+ "rate_limit.py": [
+  "expand_similar_compounds",
+  "retrieve_compounds",
+  "retrieve_pubchem",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "retrieval.py": [
+  "expand_similar_compounds",
+  "retrieve_compounds",
+  "retrieve_pubchem",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "consensus_io.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina"
+ ],
+ "docking_accounting.py": [
+  "consensus",
+  "docking_dock6",
+  "docking_gnina",
+  "docking_vina"
+ ],
+ "gnina_engine.py": [
+  "consensus",
+  "docking_gnina",
+  "gnina_rescoring",
+  "pose_validation"
+ ],
+ "pdb_ligands.py": [
+  "expand_similar_compounds",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "zinc_retrieval.py": [
+  "expand_similar_compounds",
+  "retrieve_compounds",
+  "retrieve_structures",
+  "retrieve_zinc"
+ ],
+ "docking_inputs.py": [
+  "dynamics_dock6",
+  "gnina_rescoring",
+  "pose_validation"
+ ],
+ "md_inputs.py": [
+  "dynamics_dock6",
+  "gnina_rescoring",
+  "pose_validation"
+ ],
+ "molecular_roles.py": [
+  "dynamics_dock6",
+  "gnina_rescoring",
+  "pose_validation"
+ ],
+ "pose_sources.py": [
+  "dynamics_dock6",
+  "gnina_rescoring",
+  "pose_validation"
+ ],
+ "selection_views.py": [
+  "dynamics_dock6",
+  "gnina_rescoring",
+  "pose_validation"
+ ],
+ "gnina_tools.py": [
+  "docking_gnina",
+  "gnina_rescoring"
+ ],
+ "molecular_cache.py": [
+  "fingerprints",
+  "graphs"
+ ],
+ "pose_catalog.py": [
+  "gnina_rescoring",
+  "pose_validation"
+ ],
+ "storage.py": [
+  "fingerprints",
+  "similarity"
+ ],
+ "admet_descriptors.py": [
+  "admet"
+ ],
+ "admet_outputs.py": [
+  "admet"
+ ],
+ "admet_predictors.py": [
+  "admet"
+ ],
+ "boiled_egg.py": [
+  "admet"
+ ],
+ "consensus_targets.py": [
+  "dynamics_dock6"
+ ],
+ "dataset_identity.py": [
+  "admet"
+ ],
+ "docking_tools.py": [
+  "dynamics_dock6"
+ ],
+ "egg_plot.py": [
+  "admet"
+ ],
+ "gnina_config.py": [
+  "gnina_rescoring"
+ ],
+ "gnina_docking_config.py": [
+  "docking_gnina"
+ ],
+ "md_analysis.py": [
+  "dynamics_dock6"
+ ],
+ "md_cache.py": [
+  "dynamics_dock6"
+ ],
+ "md_cofactor_support.py": [
+  "dynamics_dock6"
+ ],
+ "md_config.py": [
+  "dynamics_dock6"
+ ],
+ "md_consensus.py": [
+  "dynamics_dock6"
+ ],
+ "md_engine.py": [
+  "dynamics_dock6"
+ ],
+ "md_residue_support.py": [
+  "dynamics_dock6"
+ ],
+ "md_torsion_support.py": [
+  "dynamics_dock6"
+ ],
+ "pose_geometry.py": [
+  "pose_validation"
+ ],
+ "pubchem_retrieval.py": [
+  "retrieve_pubchem"
+ ],
+ "result_index.py": [
+  "dynamics_dock6"
+ ],
+ "table_sort.py": [
+  "dynamics_dock6"
+ ]
+}

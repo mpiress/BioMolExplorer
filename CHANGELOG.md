@@ -9,6 +9,46 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-22 — The validation dispatcher no longer taxes every identity (#154)
+
+`validate_file` holds one branch per artifact kind, each importing that kind's
+reader locally, and the closure walk is syntactic, so every operation's identity
+carried the reader of every kind. Measured file by file, **23 files moved 16 or
+more of the 18 identities**: a comment in the ZINC reader moved `admet`, which
+can only be given a compound table.
+
+The rule now reads the contract instead of an operation's name. `KIND_MODULES`
+keeps files that serve only their own kinds out of a non-reader's closure by any
+door; `DISPATCH_READERS` gates the dispatcher's branch alone, for files that
+serve other purposes too; `kind_readers` derives who may read a kind from
+`INPUT_PORTS` and `output_kind`. `GNINA_READERS`, hand-written for #149, is
+gone: the same four names now fall out of the contract. An import added to the
+dispatcher and declared nowhere stays in every closure, and the fence fails
+until somebody declares the kind on purpose — or, in `UNGATED`, why the branch
+cannot be gated, as `validate_bundle`'s image branch cannot.
+
+The same rule repairs the opposite direction, the one that serves old results as
+new. While the `md_*` exclusion keyed on the name `dynamics_dock6`, it covered
+less than the code runs: `gnina_rescoring` and `pose_validation` accept
+`receptor_pdb` and `molecular_poses`, both kinds reach
+`md_inputs.validate_structure`, and hardening that validation moved neither
+identity. It does now.
+
+After the rule, `admet` is built from 16 package files instead of 31, `graphs`
+from 9 instead of 26, `retrieve_pubchem` from 10 instead of 27, while
+`gnina_rescoring` and `pose_validation` each gain three — the direction that was
+invalidating too little. Files that move 16 or more identities: from 23 to 6.
+The docking family loses one file only, because the rest reach it through its
+own wrappers, which is coupling and not a tax. Sixteen identities moved and are audited in
+`processing_compatibility.json`, including the hard one: `06bf4a68` was the
+identity of four retrieval operations at once and now splits into three, so the
+seventeen flat keys that reached it moved to the qualified section of each
+operation that had them.
+
+- Evidence: [docs/validation/dispatcher_closure_2026-12-22/](docs/validation/dispatcher_closure_2026-12-22/)
+- Fence: `tests/test_stage_cache.py` (`DispatcherClosureTests`), `tests/test_processing_identity.py`
+- Issue: [#154](https://github.com/mpiress/BioMolExplorer/issues/154)
+
 ## 2026-12-21 — The SwissADME comparison: the descriptor is the whole distance (#111)
 
 The last open part of #111's scope 5 was a manual submission to SwissADME,

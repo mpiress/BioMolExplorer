@@ -188,24 +188,25 @@ class StageCacheTests(unittest.TestCase):
         self.assertNotIn('reused',second['stages'][1])
 
 
-class GninaClosureTests(unittest.TestCase):
-    """Editing the GNINA engine moves only the identities that read it (#149).
+class DispatcherClosureTests(unittest.TestCase):
+    """A kind's reader moves only the identities the contract lets read it (#154).
 
-    ``input_validation`` is seeded into every operation's closure and imports
-    ``gnina_engine`` inside the branch that validates a GNINA pose;
-    ``docking_data.score`` does the same inside the branch that reads one. The
-    walk is syntactic, so both put the engine in all eighteen closures, and a
-    docstring in it used to move the identity of operations that cannot be
-    handed a pose at all. ``GNINA_READERS`` is the decision; this is the fence.
+    ``validate_file`` is a dispatcher with one branch per artifact kind, each
+    branch importing that kind's reader locally, and ``input_validation`` is
+    seeded into every operation's closure. The walk is syntactic, so without a
+    rule every identity carries the reader of every kind: a comment in the ZINC
+    reader moved ``admet``, which can only be given a compound table. The two
+    maps in ``stage_cache`` are the decision; this is the fence, in both
+    directions -- what must stop moving, and what must start.
     """
-    def digest_with_edited_engine(self,operation):
+    def digest_with_edit(self,filename,operation):
         import biomolexplorer.stage_cache as cache
         from biomolexplorer.stage_cache import operation_digest
-        target=cache.SOURCE_ROOT/'biomolexplorer'/'gnina_engine.py'
+        target=cache.SOURCE_ROOT/'biomolexplorer'/filename
         real=Path.read_bytes
         def read(path):
             value=real(path)
-            return value+b'\n# GNINA-only revision\n' if path==target else value
+            return value+b'\n# revision of one reader\n' if path==target else value
         operation_digest.cache_clear()
         try:
             with patch.object(Path,'read_bytes',read):
@@ -218,27 +219,77 @@ class GninaClosureTests(unittest.TestCase):
         try:return operation_digest(operation)
         finally:operation_digest.cache_clear()
 
-    def test_the_readers_are_exactly_what_the_input_contract_declares(self):
+    def test_every_declaration_resolves_to_what_the_contract_says(self):
+        """The readers of a kind are read off ``INPUT_PORTS``, not off a name."""
         from biomolexplorer.artifact_contracts import INPUT_PORTS
         from biomolexplorer.input_validation import output_kind
         from biomolexplorer.operations import OPERATIONS
-        from biomolexplorer.stage_cache import GNINA_READERS
-        kinds={'gnina','gnina_docking'}
-        declared={operation for operation,ports in INPUT_PORTS.items()
-                  if any(kinds & set(accepted) for accepted in ports.values())}
-        produces={operation for operation in OPERATIONS if output_kind(operation) in kinds}
-        self.assertEqual(set(GNINA_READERS),declared|produces)
+        from biomolexplorer.stage_cache import DISPATCH_READERS,KIND_MODULES,kind_readers
+        for module,kinds in sorted({**KIND_MODULES,**DISPATCH_READERS}.items()):
+            with self.subTest(module=module):
+                declared={operation for operation,ports in INPUT_PORTS.items()
+                          if any(set(kinds) & set(accepted) for accepted in ports.values())}
+                produces={operation for operation in OPERATIONS if output_kind(operation) in kinds}
+                self.assertEqual(set(kind_readers(kinds)),declared|produces)
 
-    def test_an_engine_edit_does_not_move_an_operation_that_never_sees_a_pose(self):
-        for operation in ('retrieve_zinc','admet','graphs','docking_vina','prepare_structures'):
-            with self.subTest(operation=operation):
-                self.assertEqual(self.digest_with_edited_engine(operation),self.digest(operation))
+    def test_every_local_import_of_the_dispatcher_declares_the_kind_it_serves(self):
+        """A branch added without a declared kind must fail here, not go quiet.
 
-    def test_an_engine_edit_still_moves_every_operation_that_reads_one(self):
-        from biomolexplorer.stage_cache import GNINA_READERS
-        for operation in sorted(GNINA_READERS):
+        Declaring nothing leaves the reader in every closure, which only
+        invalidates too much; the failure this guards against is the reverse.
+        """
+        import ast
+        import biomolexplorer.stage_cache as cache
+        from biomolexplorer.stage_cache import DISPATCH_READERS,KIND_MODULES,UNGATED
+        source=cache.SOURCE_ROOT/'biomolexplorer'/'input_validation.py'
+        tree=ast.parse(source.read_bytes())
+        local=set()
+        for function in [n for n in tree.body if isinstance(n,ast.FunctionDef)]:
+            for node in ast.walk(function):
+                if isinstance(node,ast.ImportFrom) and node.level and node.module:
+                    local.add('biomolexplorer.'+node.module)
+        # ``artifact_naming`` is infrastructure: the walk drops it for everyone.
+        self.assertTrue(local)
+        undeclared=local-set(KIND_MODULES)-set(DISPATCH_READERS)-set(UNGATED)-{'biomolexplorer.artifact_naming'}
+        self.assertEqual(undeclared,set())
+        self.assertTrue(all(reason.strip() for reason in UNGATED.values()))
+        # The MD family was excluded by the name of one operation; a new file
+        # in it must state the kind it serves rather than inherit that.
+        family={'biomolexplorer.'+path.stem for path in (cache.SOURCE_ROOT/'biomolexplorer').glob('md_*.py')}
+        self.assertEqual(family-set(KIND_MODULES),set())
+        self.assertEqual({kind for module in family-{'biomolexplorer.md_inputs'} for kind in KIND_MODULES[module]},
+                         {'dynamics'})
+
+    def test_an_edit_does_not_move_an_operation_that_cannot_be_given_the_kind(self):
+        for filename,operation in (('zinc_retrieval.py','admet'),('zinc_retrieval.py','graphs'),
+                                   ('structure_selection.py','admet'),('structure_selection.py','graphs'),
+                                   ('md_inputs.py','admet'),('md_inputs.py','docking_vina'),
+                                   ('gnina_engine.py','retrieve_zinc'),('gnina_engine.py','admet')):
+            with self.subTest(filename=filename,operation=operation):
+                self.assertEqual(self.digest_with_edit(filename,operation),self.digest(operation))
+
+    def test_an_edit_still_moves_every_operation_the_contract_admits(self):
+        from biomolexplorer.stage_cache import DISPATCH_READERS,KIND_MODULES,kind_readers
+        for filename,module in (('gnina_engine.py','biomolexplorer.gnina_engine'),
+                                ('md_inputs.py','biomolexplorer.md_inputs'),
+                                ('zinc_retrieval.py','biomolexplorer.zinc_retrieval'),
+                                ('structure_selection.py','biomolexplorer.structure_selection')):
+            kinds={**KIND_MODULES,**DISPATCH_READERS}[module]
+            for operation in sorted(kind_readers(kinds)):
+                with self.subTest(filename=filename,operation=operation):
+                    self.assertNotEqual(self.digest_with_edit(filename,operation),self.digest(operation))
+
+    def test_hardening_the_structure_validation_moves_what_runs_it(self):
+        """The direction that serves old results as new, which #154 found open.
+
+        ``gnina_rescoring`` and ``pose_validation`` accept ``receptor_pdb`` and
+        ``molecular_poses``; both kinds reach ``md_inputs.validate_structure``.
+        While the MD exclusion keyed on the name ``dynamics_dock6``, tightening
+        that validation left both identities where they were.
+        """
+        for operation in ('gnina_rescoring','pose_validation','dynamics_dock6'):
             with self.subTest(operation=operation):
-                self.assertNotEqual(self.digest_with_edited_engine(operation),self.digest(operation))
+                self.assertNotEqual(self.digest_with_edit('md_inputs.py',operation),self.digest(operation))
 
     def test_the_consensus_reads_a_bare_gnina_pose_folder_through_the_engine(self):
         """Why ``consensus`` is a reader: the ranked number comes from here.
