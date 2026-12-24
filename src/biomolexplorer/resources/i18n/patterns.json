@@ -494,5 +494,11 @@
   "GNINA em {0} não informa a versão: os resultados não seriam reproduzíveis.": "GNINA at {0} does not report its version: results would not be reproducible.",
   "As métricas do GNINA ({0}) vêm da mesma rede, avaliada uma vez: no consenso elas contam como um motor, não como várias evidências. O consenso lê a métrica que o bloco do GNINA usou para ranquear, declarada na própria tabela.": "GNINA’s metrics ({0}) come from the same network, evaluated once: in a consensus they count as one engine, not as several pieces of evidence. The consensus reads the metric the GNINA block ranked by, declared in the table itself.",
   "O consenso não foi executado: nenhum composto foi avaliado por todas as fontes ({0}) para o mesmo receptor. Selecione resultados com códigos de molécula e receptores correspondentes.": "Consensus was skipped: no compound was evaluated by all the sources ({0}) against the same receptor. Select results with matching compound IDs and receptors.",
-  "O consenso não foi executado: nenhum composto foi avaliado por pelo menos duas das fontes ({0}) para o mesmo receptor. Selecione resultados com códigos de molécula e receptores correspondentes.": "Consensus was skipped: no compound was evaluated by at least two of the sources ({0}) against the same receptor. Select results with matching compound IDs and receptors."
+  "O consenso não foi executado: nenhum composto foi avaliado por pelo menos duas das fontes ({0}) para o mesmo receptor. Selecione resultados com códigos de molécula e receptores correspondentes.": "Consensus was skipped: no compound was evaluated by at least two of the sources ({0}) against the same receptor. Select results with matching compound IDs and receptors.",
+  "Arquivo com {0} conformações: a de número {1} foi a avaliada, e é a que o 3D abre.": "File with {0} conformations: number {1} was the one scored, and the one 3D opens.",
+  "{0} pose(s) sem receptor associado: o complexo em 3D e os resíduos em contato não podem ser abertos nelas.": "{0} pose(s) without an associated receptor: the 3D complex and the residues in contact cannot be opened on them.",
+  "Métrica que ordenou a tabela: {0} · {1}": "Metric that ordered the table: {0} · {1}",
+  "Poses por motor de origem: {0}": "Poses by source engine: {0}",
+  "{0} poses reavaliadas · {1} pontuadas · {2} com falha": "{0} poses rescored · {1} scored · {2} with a failure",
+  "{0} poses reavaliadas · {1} pontuadas · {2} com falha · exibindo {3} de {4}": "{0} poses rescored · {1} scored · {2} with a failure · showing {3} of {4}"
 }

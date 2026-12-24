@@ -224,7 +224,7 @@ window.BioMolDockingScene = async function (config) {
       const check=document.createElement('input');check.type='checkbox';check.checked=layer.role!=='complex';
       const name=layer.role==='receptor' ? t("Receptor utilizado") : layer.role==='complex' ? t("Complexo cristalográfico") : layer.role==='reference' ?
         data.reference_kind==='crystal' ? t("Ligante cristalográfico") : t("Referência preparada") :
-        layer.selection==='lowest_score' ? t("Melhor pose") : t("Primeira pose sem score");
+        layer.selection==='lowest_score' ? t("Melhor pose") : layer.selection==='reported_conformer' ? t("Conformação avaliada") : t("Primeira pose sem score");
       label.append(check,document.createTextNode(name+(layer.role==='pose' ? ` · ${layer.score ?? '—'} · ${t("modelo")} ${layer.model || 1}` : '')));
       check.addEventListener('change',() => {state.layers.find(l => l.role===layer.role).visible=check.checked;draw();});el('layers').append(label);
     });

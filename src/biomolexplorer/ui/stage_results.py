@@ -117,6 +117,18 @@ class StageResults:
                     self.child=PoseValidationTable(self,report,await self.file_table())
                     if not self.valid():return
                     self.root.controls=[self.child.build()];self.loaded=True;self.ui.page.update();return
+            if operation=='gnina_rescoring' and self.stage['status']=='succeeded':
+                from biomolexplorer.rescoring_results import GninaRescoringResults
+                from .rescoring_results import GninaRescoringTable
+                report=await self.ui.call(GninaRescoringResults(self.ui.store).report,
+                    self.token,self.project_id,self.run_id,self.stage['id'])
+                if not self.valid():return
+                if report['rows']:
+                    # The rescoring table is the result of this block; its
+                    # report, poses and receptors stay reachable beneath it.
+                    self.child=GninaRescoringTable(self,report,await self.file_table())
+                    if not self.valid():return
+                    self.root.controls=[self.child.build()];self.loaded=True;self.ui.page.update();return
             if operation in ('retrieve_compounds','retrieve_pubchem','expand_similar_compounds') and self.stage['status']=='succeeded':
                 tables=await self.ui.call(CompoundTables(self.ui.store).tables,self.token,self.project_id,self.run_id,self.stage['id'])
                 if not self.valid():return

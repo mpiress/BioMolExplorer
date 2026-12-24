@@ -93,7 +93,11 @@ class StructureViewers:
             total+=path.stat().st_size
             if total>MAX_VIEW_BYTES:
                 raise ValueError('Visualização maior que o limite de 32 MB. Baixe o arquivo para consultá-lo localmente.')
-            validated.append(dict(role=entry['role'],path=str(path),format=path.suffix[1:].lower()))
+            # The conformation a report named travels with its layer: without
+            # it a multi-conformation file is shown by the lowest score, which
+            # is not necessarily the conformation the row was scored from.
+            validated.append(dict(role=entry['role'],path=str(path),format=path.suffix[1:].lower(),
+                                  **({'conformer':int(entry['conformer'])} if entry.get('conformer') else {})))
         roles={entry['role'] for entry in validated}
         if not {'receptor','pose'} <= roles:
             raise ValueError('O complexo receptor-ligante desta pose está indisponível.')

@@ -664,7 +664,7 @@ Check in the engine panel whether GNINA is available on this server, and in whic
 Connect prepared receptors and poses from Vina, DOCK6 or consensus.
 Choose the metric that orders the ranking: CNNaffinity, CNNscore or minimizedAffinity.
 Run on CPU; the coordinates of every pose are preserved.
-Compare the originating score and the GNINA metrics side by side in the published table.
+Compare the originating score and the GNINA metrics side by side in the block's results table, and open the pose in 3D with the residues in contact from there.
 ```
 
 ### Docking with GNINA (`docking_gnina`)

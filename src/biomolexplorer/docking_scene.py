@@ -6,7 +6,14 @@ from collections import defaultdict
 PROTEIN=set('ALA ARG ASN ASP CYS GLN GLU GLY HIS ILE LEU LYS MET PHE PRO SER THR TRP TYR VAL HID HIE HIP CYX SEC PYL'.split())
 
 
-def best_pose(text, fmt):
+def best_pose(text, fmt, conformer=None):
+    """The conformation a scene shows: the one a report names, or the best one.
+
+    A table that scored one conformation of a multi-conformation file has to be
+    able to say which, or the geometry on screen is not the geometry the numbers
+    beside it describe. ``conformer`` is that statement, 1-based and from the
+    report; without it the lowest-scoring conformation is chosen, as before.
+    """
     if fmt=='pdbqt' and re.search(r'^MODEL\s',text,re.M):
         blocks=re.findall(r'^MODEL\s.*?(?:^ENDMDL.*?$|\Z)',text,re.M|re.S)
     elif fmt=='mol2':
@@ -18,6 +25,13 @@ def best_pose(text, fmt):
     else:blocks=[text]
     if not blocks:raise ValueError('A conformação selecionada não contém átomos.')
     label='REMARK VINA RESULT' if fmt=='pdbqt' else 'Grid_Score'
+    if conformer is not None:
+        index=int(conformer)-1
+        if not 0<=index<len(blocks):raise ValueError('A conformação avaliada não existe neste arquivo.')
+        match=re.search(re.escape(label)+r':\s*([-+\d.eE]+)',blocks[index])
+        value=float(match[1]) if match else None
+        return blocks[index],dict(score=value if value is not None and math.isfinite(value) else None,
+                                  model=index+1,selection='reported_conformer')
     scored=[]
     for index,block in enumerate(blocks):
         match=re.search(re.escape(label)+r':\s*([-+\d.eE]+)',block)
@@ -104,7 +118,7 @@ def scene_payload(store,token,pid,spec,cutoff=4.,include_interactions=False):
         total+=len(data)
         if total>MAX_VIEW_BYTES:raise ValueError('Visualização maior que o limite de 32 MB. Baixe o arquivo para consultá-lo localmente.')
         text=data.decode('utf-8');fmt=entry['format'];info={}
-        if entry['role']=='pose':text,info=best_pose(text,fmt)
+        if entry['role']=='pose':text,info=best_pose(text,fmt,entry.get('conformer'))
         if entry.get('exclude_residue'):
             name,number,chain=entry['exclude_residue']
             text='\n'.join(line for line in text.splitlines() if not (line.startswith(('ATOM  ','HETATM')) and
