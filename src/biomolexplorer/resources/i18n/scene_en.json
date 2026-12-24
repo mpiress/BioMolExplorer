@@ -22,5 +22,6 @@
   "Primeira pose sem score": "First unscored pose",
   "modelo": "model",
   "Distância de contato (Å)": "Contact distance (Å)",
-  "Proximidade entre átomos pesados; não identifica tipos de ligação. Coordenadas originais, sem realinhamento.": "Heavy-atom proximity; does not identify bond types. Original coordinates, without realignment."
+  "Proximidade entre átomos pesados; não identifica tipos de ligação. Coordenadas originais, sem realinhamento.": "Heavy-atom proximity; does not identify bond types. Original coordinates, without realignment.",
+  "Conformação avaliada": "Scored conformation"
 }

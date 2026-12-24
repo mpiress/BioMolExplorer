@@ -9,6 +9,68 @@ This file starts with the scientific artifact architecture work of
 the git log, in `docs/validation/` and in
 [docs/current_reference.md](docs/current_reference.md).
 
+## 2026-12-23 — The rescoring result had no reading in the workspace (#158)
+
+`gnina_rescoring` ran, cached and published correctly and was the only
+registered scientific operation with no results view: `ui/stage_results.py`
+dispatched a dedicated view for `dynamics_dock6`, the four docking and consensus
+operations, `redocking`, `pose_validation`, the three retrievals and `admet`,
+and had no branch for this one. Its execution fell through to the generic file
+listing, so the reader was handed a CSV to download and nothing else, while the
+wrapper writes thirty columns per pose.
+
+Three readings the block exists to offer were unreachable. The comparison
+between the two readings — `source_score` and the network's metrics on one line
+— is the block's declared purpose and existed only inside the file. The pose in
+3D was never opened by anything: `rescore_poses` writes `published_pose_file`
+and no component of the interface read that column. And `status` and `error`
+were written per row and shown nowhere.
+
+New: `biomolexplorer/rescoring_results.py` reads the report with the project's
+authorization and resolves each pose to the copy the block published, and
+`ui/rescoring_results.py` renders it as the block's own table — the producing
+engine and its untouched score beside `CNNscore`, `CNNaffinity` and
+`minimizedAffinity`, a per-pose panel with the provenance of the row, 3D and
+**Resíduos** from the published copy, and failures on screen in red with the
+engine's message and inside the count.
+
+The 3D button raised a question the other tables never had to answer. A pose
+file may hold several conformations, GNINA scored one of them, and a scene
+chooses the lowest-scoring one — which for a Vina PDBQT happens to be the same
+conformation, by a convention of Vina's output rather than by anything the code
+guarantees. `conformer_index` now travels with the pose through
+`issue_scene` into `best_pose`, and the layer is labelled **Conformação
+avaliada**, so the geometry on screen is the geometry the metrics beside it
+describe. It is sent only where the report counted more than one conformation;
+elsewhere the viewer's own choice stands.
+
+That line in `docking_scene.py` cost six cache identities — `consensus`, the
+three docking operations, `prepare_structures` and `redocking` — because
+`redocking_dock6.heavy_atom_rmsd` calls `best_pose` to pick the pose whose RMSD
+it measures, which is genuine science and makes the closure not narrowable. The
+move is routing-only and audited as such: the two calls inside a closure pass no
+conformation, and the no-conformation path was compared before and after the
+edit over six inputs, loaded side by side from `git archive HEAD`, with the same
+result in all of them. `scene_payload`, the other function touched, is reached by
+no wrapper at all — only by `pdb_view` and the interface. Four hops, 74 flat and
+19 qualified re-pointings, snapshot updated.
+
+Six mutations were run against the new tests and six were caught — but not at
+first: dropping the conformer in `scene_payload` passed, because the tests
+covered the ticket and `best_pose` and not the scene the browser receives. The
+test added for it immediately failed for a different reason, a missing `format`
+key in the layers this view builds, which would have broken **Resíduos** in
+production.
+
+Documented: `molecular_viewer.md`, `user_manual.md` and `frontend.md` in both
+languages — including the line deliberately omitted in #159 because it was not
+true then.
+
+- Views: `src/biomolexplorer/rescoring_results.py`, `src/biomolexplorer/ui/rescoring_results.py`
+- Tests: `tests/test_gnina_rescoring_results.py`
+- Audit: `audit_2026_12_23_issue_158_scene_conformer` in `resources/processing_compatibility.json`
+- Issue: [#158](https://github.com/mpiress/BioMolExplorer/issues/158)
+
 ## 2026-12-23 — The documentation the user is shown had not followed the third engine (#159)
 
 `docs/current_reference.md`, the page nearly every guide's header cites for "the

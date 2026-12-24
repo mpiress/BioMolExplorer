@@ -669,7 +669,7 @@ Confira, no painel do motor, se o GNINA está disponível neste servidor e em qu
 Conecte receptores preparados e poses de Vina, DOCK6 ou consenso.
 Escolha a métrica que ordena o ranqueamento: CNNaffinity, CNNscore ou minimizedAffinity.
 Execute em CPU; as coordenadas de cada pose são preservadas.
-Compare, na tabela publicada, o escore de origem e as métricas do GNINA lado a lado.
+Compare, na tabela de resultados do bloco, o escore de origem e as métricas do GNINA lado a lado, e abra daí a pose em 3D com os resíduos em contato.
 ```
 
 ### Docking com GNINA (`docking_gnina`)

@@ -21,11 +21,16 @@ to open the external browser.
 | Completed redocking | **3D** overlays the best Vina pose, receptor and available reference |
 | Vina, DOCK6 or GNINA docking | **3D** overlays the best pose and its receptor; a prepared reference may accompany the result |
 | Consensus | One 3D button per connected source — **3D Vina**, **3D DOCK6**, **3D GNINA** — opens that engine's poses when their files and receptors are available |
+| GNINA rescoring | **3D** opens the receptor–pose complex from the copy the block published, and **Residues** lists the geometric contacts. Poses with no associated receptor open on their own; the complex and the residues stay unavailable on them |
 
 The structure component accepts PDB, PDBQT, MOL2 and SDF. When opening a file
 with multiple models, **Model** selects a model. Result scenes automatically
 choose the lowest-scoring pose; without a score, they show the first pose,
-explicitly labeled as such. These scenes do not offer **Model** selection. To
+explicitly labeled as such. When the block's report states which conformation
+was evaluated — the case of GNINA rescoring, which scores one conformation per
+file — the scene opens that conformation and labels it **Scored conformation**,
+so the geometry on screen is the one the metrics beside it describe. These
+scenes do not offer **Model** selection. To
 inspect other poses, open the corresponding file under **View simulation** or
 download it.
 

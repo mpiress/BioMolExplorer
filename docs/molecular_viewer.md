@@ -21,13 +21,18 @@ Na aplicação desktop, a abertura continua pelo navegador externo.
 | Redocking concluído | **3D** sobrepõe a melhor pose Vina, receptor e referência disponível |
 | Docking Vina, DOCK6 ou GNINA | **3D** sobrepõe a melhor pose e seu receptor; uma referência preparada pode acompanhar o resultado |
 | Consenso | Um botão 3D por fonte conectada — **3D Vina**, **3D DOCK6**, **3D GNINA** — abre as poses daquele motor quando seus arquivos e receptores estão disponíveis |
+| Reavaliação com GNINA | **3D** abre o complexo receptor–pose a partir da cópia que o bloco publicou, e **Resíduos** lista os contatos geométricos. Poses sem receptor associado abrem sozinhas; o complexo e os resíduos ficam indisponíveis nelas |
 
 PDB, PDBQT, MOL2 e SDF são aceitos pelo componente de estruturas. Na abertura de
 um arquivo com vários modelos, **Modelo** permite escolher o modelo. Na cena de
 resultados, a pose é selecionada automaticamente pelo menor score; sem score,
-usa-se a primeira pose, identificada como tal. Essa seleção não oferece o campo
-**Modelo**. Para consultar outras poses, abra o arquivo correspondente da lista
-**Ver simulação** ou baixe-o.
+usa-se a primeira pose, identificada como tal. Quando o relatório do bloco
+declara qual conformação foi avaliada — é o caso da reavaliação com GNINA, que
+pontua uma conformação por arquivo —, a cena abre essa conformação e a rotula
+**Conformação avaliada**, para que a geometria na tela seja a que as métricas ao
+lado descrevem. Essa seleção não oferece o campo **Modelo**. Para consultar
+outras poses, abra o arquivo correspondente da lista **Ver simulação** ou
+baixe-o.
 
 O consenso pode calcular scores sem anexos estruturais. Para visualizar uma pose
 com seu receptor, ambos precisam continuar disponíveis e associados ao resultado.
