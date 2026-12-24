@@ -34,7 +34,7 @@ This table is the sole indexed component source: `graph_component` distinguishes
 
 Numbers belong to that analysis's visualization. Each CSV retains `molecule_chembl_id`, `canonical_smiles` and other molecular properties and adds `degree`, `graph_analysis_id`, `graph_component`, `graph_is_mcc` and `graph_scope`. `compound_exports` maps each saved subset to its file. Analyses from different inputs remain separate.
 
-Files also appear in **Files from this analysis**. In Vina or DOCK6 settings, connect the graph output to the compound input and select files in the picker. Labels distinguish **Full graph**, **MCC / LCC · Component 1** and **Component N**, preserving analysis, origin and path. You may select one or several subsets; saved selections retain file identity when a pipeline is reopened.
+Files also appear in **Files from this analysis**. In Vina, DOCK6 or GNINA settings, connect the graph output to the compound input and select files in the picker. Labels distinguish **Full graph**, **MCC / LCC · Component 1** and **Component N**, preserving analysis, origin and path. You may select one or several subsets; saved selections retain file identity when a pipeline is reopened.
 
 ### Send a component to another block
 

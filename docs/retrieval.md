@@ -202,7 +202,7 @@ Conecte `compounds.csv` a ADMET, fingerprints, similaridade/grafos por seu fluxo
 ## Controles compartilhados de estruturas
 
 **Hidrogênios do ligante** mostra ou oculta os H presentes no arquivo. O mesmo
-componente visualiza poses Vina/DOCK6 com receptor e referência, traçados
+componente visualiza poses Vina, DOCK6 e GNINA com receptor e referência, traçados
 tracejados por tipo e identificação pelo mouse quando há química suficiente
 para classificar interações. Consulte o [guia do visualizador](molecular_viewer.md)
 para distinguir conformeros, poses, contatos e energias de footprint.

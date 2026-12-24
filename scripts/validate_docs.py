@@ -94,6 +94,32 @@ for path in [*(root/'docs').glob('*.md'),*(root/'docs/en').glob('*.md')]:
         cell=re.match(r'\|\s*`([a-z_0-9]+)`\s*\|',line)
         if cell and any(cell.group(1) in declared for declared in ports.values()) and len([k for k in vocabulary if f'`{k}`' in line])>=2:
             errors.append(f'{name}: tabulates the port {cell.group(1)} with its kinds but is not declared in PORT_PAGES');break
+# The pages that promise a per-operation reference, and the heading each one
+# spells. A promise of exactness is checked against the registry, not trusted:
+# #156 found a port table four kinds behind, and the same audit found both
+# GNINA operations missing from the two pages every guide cites for parameters,
+# three weeks after the engine shipped.
+REFERENCE_PAGES={'docs/backend_usage.md':'### API {}','docs/en/backend_usage.md':'### API {}',
+                 'docs/current_reference.md':'### {}','docs/en/current_reference.md':'### {}'}
+for filename,heading in sorted(REFERENCE_PAGES.items()):
+    text=(root/filename).read_text()
+    documented={name for name in active if re.search(r'^'+re.escape(heading.format(name))+r'$',text,re.M)}
+    missing=sorted(active-documented)
+    if missing:
+        errors.append(f'{filename}: promises a reference per operation and never names '+', '.join(missing))
+# A count of what the registry holds is a fact, so it is read from the registry.
+# Dated audit reports state what was true when they were written and are left
+# alone; every other page must agree with the code.
+COUNTS=((r'(\d+)\s+(?:registered scientific operations|scientific operations|operações científicas)',len(active),'scientific operations','the registry holds'),
+        (r'(\d+)(?:º|th|st|nd|rd)?\s+(?:tipos? de bloco|block types?)',len(active)+1,'block types','the registry holds'),
+        (r'(\d+)\s+(?:cartões pesquisáveis|searchable cards)',len(guides),'searchable cards','the builder publishes'))
+for path in sorted({root/'README.md',root/'docs/README.md',*(root/'docs').glob('*.md'),*(root/'docs/en').glob('*.md')}):
+    if path.name.startswith('documentation_audit_') or path.name=='ARTIFACT_REFACTOR_STATUS.md':continue
+    text=path.read_text()
+    for pattern,expected,what,source in COUNTS:
+        for found in sorted({int(value) for value in re.findall(pattern,text)}):
+            if found!=expected:
+                errors.append(f'{path.relative_to(root)}: says {found} {what}, and {source} {expected}')
 for path in [root/'README.md',root/'docs/README.md',*(root/'docs').glob('*.md'),*(root/'docs/en').glob('*.md')]:
     for link in re.findall(r'\]\(([^\s)]+)\)',path.read_text()):
         u=urlsplit(link)

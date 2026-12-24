@@ -1,6 +1,6 @@
 # Current source reference
 
-2026-11-13, revised on 2026-11-26 · BioMolExplorer 2.2.0
+2026-11-13, revised on 2026-12-23 · BioMolExplorer 2.2.0
 
 Source of truth: the files currently present in this checkout, including uncommitted implementations. This is a documentation audit, not a release certification or a claim that changes have been installed. Historical validation reports describe their dated state.
 
@@ -27,13 +27,14 @@ python -m biomolexplorer.log_report --help
 | `--log-dir` | `BIOMOL_LOG_DIR` or context-dependent `logs/` |
 | `--worker-python` | Current Python when omitted |
 | `--dock6-path` | Explicit installation root or resolver discovery |
+| `--gnina-path` | GNINA executable, or the folder holding it; the optional engine every project then offers |
 | `--language` | `en`; choices from packaged `resources/i18n/locales.json` |
 
 The scientific CLI is not a REST server. Web routes expose authenticated report/viewer resources plus the Flet host; internal worker requests are not user-facing CLI operations.
 
 ## Active operations and defaults
  
-There are 16 registered scientific operations and the workspace-only `import_results` block. Unknown JSON keys are rejected. A callable may retain legacy arguments that the public operation registry does not accept. Required values below are API requirements; typed pipeline bindings can supply inputs at execution. `md_inputs`, `md_seed_path` and `md_cache_epoch` are runtime/cache metadata, not ordinary scientific controls.
+There are 18 registered scientific operations and the workspace-only `import_results` block. Unknown JSON keys are rejected. A callable may retain legacy arguments that the public operation registry does not accept. Required values below are API requirements; typed pipeline bindings can supply inputs at execution. `md_inputs`, `md_seed_path` and `md_cache_epoch` are runtime/cache metadata, not ordinary scientific controls.
 
 ### dynamics_dock6
 
@@ -292,6 +293,36 @@ There are 16 registered scientific operations and the workspace-only `import_res
 | `receptor_prepared` | no | `true` |
 | `dock6_mode` | no | `"auto"` |
 
+### docking_gnina
+
+`wrappers.gnina_docking.perform_docking_gnina`
+
+| Parameter | Required | Callable default |
+| --- | --- | --- |
+| `base_input_path` | yes | `—` |
+| `target` | yes | `—` |
+| `base_selected_mols` | yes | `—` |
+| `mol_filename` | yes | `—` |
+| `pdb_code` | no | `null` |
+| `pH` | no | `7.4` |
+| `sizeof_box` | no | `[24, 24, 24]` |
+| `exhaustiveness` | no | `20` |
+| `num_modes` | no | `10` |
+| `preparation_options` | no | `null` |
+| `receptor_prepared` | no | `true` |
+| `gnina_path` | no | `null` |
+| `ranking_metric` | no | `"CNNaffinity"` |
+| `cnn_scoring` | no | `"rescore"` |
+| `cnn_model` | no | `""` |
+| `scoring` | no | `""` |
+| `use_gpu` | no | `false` |
+| `gpu_device` | no | `0` |
+| `cpu_count` | no | `0` |
+| `seed` | no | `null` |
+| `timeout` | no | `3600.0` |
+
+The search generates its own conformations inside the declared box, and the published table records in `ranking_metric` and `ranking_direction` the metric that ordered it. `seed` alone is not a promise of repetition: the `repeatable` column is true only with a seed, a single thread and no GPU. An empty `gnina_path` leaves the choice to the resolver, in this order: the path the project recorded (what `--gnina-path` fills in), `BIOMOL_GNINA_PATH`, the scientific worker's `PATH`, and the usual build directories. A configured path that does not exist resolves to none: the block refuses rather than running a different binary.
+
 ### consensus
 
 `wrappers.docking.generate_consensus`
@@ -303,6 +334,34 @@ There are 16 registered scientific operations and the workspace-only `import_res
 | `repulsion_weight` | no | `1.0` |
 | `base_vina_path` | no | `null` |
 | `base_dock6_path` | no | `null` |
+| `base_gnina_path` | no | `null` |
+| `ranking_sources` | no | `null` |
+| `pairing` | no | `all` |
+| `pose_order` | no | `null` |
+
+`base_gnina_path` accepts both GNINA modes and counts as a single source. `ranking_sources` is the general form, for named sources outside the three ports. `pairing` is `all` or `any-two`. `pose_order` declares which source speaks for the row; absent, it is `('dock6', 'vina')`. The model and its limits are in [docking consensus](docking_consensus.md).
+
+### gnina_rescoring
+
+`wrappers.gnina.rescore_poses`
+
+| Parameter | Required | Callable default |
+| --- | --- | --- |
+| `base_input_path` | yes | `—` |
+| `target` | no | `"MeuAlvo"` |
+| `base_selected_mols` | no | `null` |
+| `pose_inputs` | no | `null` |
+| `selected_receptors` | no | `null` |
+| `selected_ligands` | no | `null` |
+| `excluded_pairs` | no | `null` |
+| `gnina_path` | no | `null` |
+| `ranking_metric` | no | `"CNNaffinity"` |
+| `cnn_scoring` | no | `"rescore"` |
+| `cnn_model` | no | `""` |
+| `cpu_count` | no | `0` |
+| `timeout` | no | `600.0` |
+
+It rescores poses that already exist without moving an atom: there is no box, seed, exhaustiveness or GPU in this list, because there is no search. The originating score stays on the row, beside the network's metrics. The input port accepts poses from Vina, DOCK6, the consensus and generic poses, and not GNINA's own.
 
 ### pose_validation
 

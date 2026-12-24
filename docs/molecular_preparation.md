@@ -3,7 +3,7 @@
 ## Ferramenta utilizada
 
 UCSF Chimera é a única ferramenta de preparação nos blocos Preparar para docking,
-Redocking, Docking Vina e Docking DOCK6. As opções históricas `auto` e `python`
+Redocking, Docking Vina, Docking DOCK6 e Docking GNINA. As opções históricas `auto` e `python`
 são normalizadas para `legacy_chimera`, inclusive em projetos já salvos e na
 retomada de execuções. Não existe seleção de AmberTools ou Meeko nesses blocos.
 ChimeraX não substitui o executável `chimera` nesses scripts.
@@ -31,7 +31,7 @@ Moléculas de ChEMBL, PubChem, ZINC e arquivos próprios usam o mesmo preparo.
 RDKit pode gerar uma conformação inicial de SMILES; Open Babel faz conversões
 de formato. A atribuição final de cargas e a minimização ficam no Chimera.
 MOL2 e PDBQT são exportados da conformação preparada, preservando o método de
-cargas escolhido. Vina e DOCK6 continuam como motores de docking.
+cargas escolhido. Vina, DOCK6 e GNINA são os motores de docking; o GNINA é opcional e lê o mesmo PDBQT preparado que o Vina recebe.
 
 Redocking valida PDB, ligante, resíduo, cadeia e cofatores antes dos cálculos.
 Chimera/Open Babel precisam estar disponíveis no ambiente do worker. No redocking,
@@ -68,7 +68,7 @@ Quando a referência contém apenas o fragmento observado, o arquivo interno
 
 ## Concorrência e consumo de recursos
 
-O preparo de candidatos é compartilhado por Vina, DOCK6 e pelo bloco Preparar para docking. Moléculas independentes usam uma fila limitada; cada Chimera trabalha em uma pasta temporária própria. Os métodos de carga `gas`/`am1`, pH, minimização e validação química permanecem os mesmos. Quando são solicitados ambos os formatos, eles são exportados da mesma conformação preparada, sem repetir o cálculo de cargas.
+O preparo de candidatos é compartilhado por Vina, DOCK6, GNINA e pelo bloco Preparar para docking. Moléculas independentes usam uma fila limitada; cada Chimera trabalha em uma pasta temporária própria. Os métodos de carga `gas`/`am1`, pH, minimização e validação química permanecem os mesmos. Quando são solicitados ambos os formatos, eles são exportados da mesma conformação preparada, sem repetir o cálculo de cargas.
 
 O número de tarefas é limitado pelo orçamento de CPU do worker (normalmente dois no workspace), por metade das CPUs efetivamente disponíveis, por estimativa de memória disponível e por um teto de quatro. Quotas/afinidade de CPU e limites cgroup v2 são considerados. A estimativa reserva pelo menos 1 GiB e 25% da memória disponível quando aplicável, estimando 1 GiB por processo; se a memória não puder ser consultada ou for pequena, o preparo fica serial. Essa política é conservadora, não um limite rígido de memória nem uma garantia contra OOM para qualquer molécula.
 

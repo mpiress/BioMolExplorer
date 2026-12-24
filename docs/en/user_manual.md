@@ -303,9 +303,9 @@ The collapsible **What each origin means** separates the four natures of evidenc
 
 The **warnings about the submitted structure** — salt or mixture, charged structure, large or polar structure — appear next to the barrier heuristics they bound, rather than in a list of their own. When the analysis used ADMET-AI, its endpoints are grouped by the category of their metadata, with name, task, species, unit and **raw value**, with no traffic light and no 0.5 cutoff. `ML_Pgp_Broccatelli` is labelled as P-gp inhibition rather than substrate status, and `ML_BBB_Martins` as a trained model distinct from the local BBB heuristic. Beside them the card states that the applicability domain was **not assessed** and that uncertainty was **not provided**.
 
-### Vina, DOCK6 and consensus
+### Vina, DOCK6, GNINA and consensus
 
-**Docking with Vina** and **Docking with DOCK6** accept compounds from any block publishing molecules: ChEMBL, PubChem, ZINC, ADMET, fingerprints, graphs, consensus or user imports. Select a table at the compound input and connect the prepared receptor separately. Graphs, ADMET and the other engine are optional.
+**Docking with Vina**, **Docking with DOCK6** and **Docking with GNINA** accept compounds from any block publishing molecules: ChEMBL, PubChem, ZINC, ADMET, fingerprints, graphs, consensus or user imports. Select a table at the compound input and connect the prepared receptor separately. Graphs, ADMET and the other engine are optional.
 
 Reuse conformations by connecting **Vina → DOCK6** or **DOCK6 → Vina** at the compound input and selecting `docking_results.csv` or a specific pose. Identity and SMILES are retained; conversion uses the selected conformation instead of generating one from SMILES. Without an input pose, preparation generates a 3D conformer. DOCK6 uses the receptor site center to select spheres and position newly generated ligands; its optional Vina pose input remains available for refining corresponding candidates.
 
@@ -323,7 +323,7 @@ See the [mathematical model and limitations](docking_consensus.md) and, for inst
 
 ### Physical pose validation
 
-**Validate poses**, under **Docking**, assesses the physical and geometric plausibility of Vina, DOCK6 or consensus poses before handing them to the next blocks. It measures the pose as received: no docking, no repositioning, no score changes.
+**Validate poses**, under **Docking**, assesses the physical and geometric plausibility of Vina, DOCK6, GNINA or consensus poses before handing them to the next blocks. It measures the pose as received: no docking, no repositioning, no score changes.
 
 1. Connect the prepared receptors to **Input data** and the poses to **Poses to validate**.
 2. Choose targets and compounds, or leave the selection empty to validate everything received. A specific complex can be removed from the selection.

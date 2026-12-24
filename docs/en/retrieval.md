@@ -193,7 +193,7 @@ Connect `compounds.csv` to ADMET, fingerprints, similarity/graphs through their 
 
 **Receptor style** and **Ligand style** choose representations independently.
 **Ligand hydrogens** shows or hides H present in the file. The same component
-views Vina/DOCK6 poses with receptor/reference overlays, dashed traces by type and
+views Vina, DOCK6 and GNINA poses with receptor/reference overlays, dashed traces by type and
 hover identification when sufficient chemistry is available for classification.
 See the [viewer guide](molecular_viewer.md) to distinguish conformers, poses,
 contacts and footprint energies.

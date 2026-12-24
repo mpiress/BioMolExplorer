@@ -1,22 +1,22 @@
 {
   "installation": {
     "group": "start",
-    "search": "setup install configuração setup ambiente chimera dock6 instalar dependências",
+    "search": "setup install configuração setup ambiente chimera dock6 instalar dependências gnina instalação do gnina setup_gnina GPU CUDA",
     "icon": "<div class=\"topic-icon green\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M12 3v11m0 0 4-4m-4 4-4-4\"></path><path d=\"M4 17v4h16v-4\"></path></svg></div>"
   },
   "user_manual": {
     "group": "start",
-    "search": "manual tutorial primeiro estudo plataforma operações molecular dynamics dinâmica Amber Score DOCK6 execução lazy pausa cancelamento",
+    "search": "manual tutorial primeiro estudo plataforma operações molecular dynamics dinâmica Amber Score DOCK6 execução lazy pausa cancelamento GNINA consenso de três motores",
     "icon": "<div class=\"topic-icon green\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><rect height=\"7\" rx=\"1\" width=\"7\" x=\"3\" y=\"3\"></rect><rect height=\"7\" rx=\"1\" width=\"7\" x=\"14\" y=\"3\"></rect><rect height=\"7\" rx=\"1\" width=\"7\" x=\"3\" y=\"14\"></rect><rect height=\"7\" rx=\"1\" width=\"7\" x=\"14\" y=\"14\"></rect></svg></div>"
   },
   "frontend": {
     "group": "workflows",
-    "search": "workspace Flet interface colaboração projetos pipelines usuários",
+    "search": "workspace Flet interface colaboração projetos pipelines usuários GNINA bloco indisponível motores",
     "icon": "<div class=\"topic-icon blue\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><rect height=\"16\" rx=\"2\" width=\"18\" x=\"3\" y=\"5\"></rect><path d=\"M3 10h18M7 3h4\"></path></svg></div>"
   },
   "backend_usage": {
     "group": "developer",
-    "search": "backend CLI command line scripts python services Amber Score dynamics_dock6 parâmetros API CLI",
+    "search": "backend CLI command line scripts python services Amber Score dynamics_dock6 parâmetros API CLI docking_gnina gnina_rescoring GNINA",
     "icon": "<div class=\"topic-icon blue\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z\"></path><path d=\"M4 19.5V6.5A2.5 2.5 0 0 1 6.5 4\"></path><path d=\"M8 8h8M8 11h7\"></path></svg></div>"
   },
   "architecture": {
@@ -26,7 +26,7 @@
   },
   "block_contracts": {
     "group": "developer",
-    "search": "bloco block contratos contracts portas ports assinatura signature validadores validators checkpoint ledger identidade processing identity ADR-004",
+    "search": "bloco block contratos contracts portas ports assinatura signature validadores validators checkpoint ledger identidade processing identity ADR-004 GNINA gnina_docking",
     "icon": "<div class=\"topic-icon blue\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M4 7h7v7H4z\"></path><path d=\"M13 10h7v7h-7z\"></path><path d=\"M11 10.5h2\"></path></svg></div>"
   },
   "projects": {
@@ -71,7 +71,7 @@
   },
   "molecular_viewer": {
     "group": "results",
-    "search": "viewer 3D interações poses receptor ligand visualization",
+    "search": "viewer 3D interações poses receptor ligand visualization GNINA SDF",
     "icon": "<div class=\"topic-icon violet\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z\"></path><path d=\"M4 19.5V6.5A2.5 2.5 0 0 1 6.5 4\"></path><path d=\"M8 8h8M8 11h7\"></path></svg></div>"
   },
   "admet_research": {
@@ -81,18 +81,18 @@
   },
   "molecular_preparation": {
     "group": "science",
-    "search": "molecular preparation backend Chimera receptor ligand reuse",
+    "search": "molecular preparation backend Chimera receptor ligand reuse GNINA PDBQT compartilhado",
     "icon": "<div class=\"topic-icon mint\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"></circle><circle cx=\"12\" cy=\"12\" r=\"3\"></circle><path d=\"M12 1v5M12 18v5M1 12h5M18 12h5\"></path></svg></div>"
   },
   "scientific_documentation": {
     "hub": "scientific",
     "group": "science_methods",
-    "search": "scientific methodology ciência método ADMET ADMET-AI Morgan ECFP MACCS pharmacophore Tanimoto Dice consensus ECR Vina DOCK6 footprint AMBER interactions networks equations referências",
+    "search": "scientific methodology ciência método ADMET ADMET-AI Morgan ECFP MACCS pharmacophore Tanimoto Dice consensus ECR Vina DOCK6 footprint AMBER interactions networks equations referências GNINA CNNaffinity",
     "icon": "<div class=\"topic-icon mint\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M9 3h6M10 3v6l-6 9a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3l-6-9V3\"></path><path d=\"M7 15h10\"></path></svg></div>"
   },
   "docking_consensus": {
     "group": "docking",
-    "search": "consensus consenso ECR rank quantile coverage Vina DOCK6 multialvo target",
+    "search": "consensus consenso ECR rank quantile coverage Vina DOCK6 multialvo target GNINA fontes de ranqueamento ranking_sources pairing pose_order",
     "icon": "<div class=\"topic-icon mint\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M4 5h16M4 12h16M4 19h16\"></path></svg></div>"
   },
   "docking_engines": {
@@ -107,7 +107,7 @@
   },
   "pose_validation": {
     "group": "docking",
-    "search": "pose validation validar poses PoseBusters clash choque estérico planaridade geometria energia interna tolerâncias RDKit",
+    "search": "pose validation validar poses PoseBusters clash choque estérico planaridade geometria energia interna tolerâncias RDKit GNINA gnina_docking espécies aceitas",
     "icon": "<div class=\"topic-icon mint\"><svg aria-hidden=\"true\" class=\"icon\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.75\" viewbox=\"0 0 24 24\"><path d=\"M4 12.5 9 17.5 20 6.5\"></path><circle cx=\"12\" cy=\"12\" r=\"9.2\" opacity=\".35\"></circle></svg></div>"
   },
   "architecture_decisions": {
